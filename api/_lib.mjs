@@ -6,14 +6,16 @@ const GUEST_LIMIT = 30;   // запросов к ИИ в сутки на оди�
 const USER_LIMIT = 40;
 
 export const sha = text => createHash('sha256').update(text).digest('hex');
-export const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const givenKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const isPublic = key => key?.startsWith('sb_publishable_');
+// С открытым ключом база всё равно откажет, поэтому не тратим на неё время
+export const serviceKey = () => isPublic(givenKey()) ? undefined : givenKey();
 
 // Как сервер ладит с базой: видно в заголовке ответа X-Base, сам ключ туда не попадает
 let trouble = '';
 export function baseState() {
-  const key = serviceKey();
-  if (!key) return 'no-key';
-  if (key.startsWith('sb_publishable_')) return 'public-key';
+  if (!givenKey()) return 'no-key';
+  if (isPublic(givenKey())) return 'public-key';
   return trouble || 'ok';
 }
 
