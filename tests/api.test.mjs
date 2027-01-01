@@ -33,14 +33,15 @@ test('отказ другому сайту, длинному и неверном
     assert.equal((await call(h, { message: 'a', mode: 'constructor' })).status, 400);
 });
 test('лимиты: на адрес, на всех гостей и общий', async () => {
+    process.env.AI_DAILY_LIMIT = '165';   // гостям две трети, то есть 110
     sent = []; const h = await load();
     const ask = (n, ip, headers) => call(h, { message: n, mode: 'translate' }, { 'x-real-ip': ip, ...headers });
-    for (let i = 0; i < 30; i++) assert.equal((await ask('a' + i, '3.3.3.3')).status, 200);
+    for (let i = 0; i < 100; i++) assert.equal((await ask('a' + i, '3.3.3.3')).status, 200);
     assert.equal((await ask('b', '3.3.3.3')).status, 429);
-    // гостям отведено 40 запросов из 60, один уже потрачен в первой проверке
+    // гостям отведено 110 запросов из 165, один уже потрачен в первой проверке
     for (let i = 0; i < 9; i++) assert.equal((await ask('c' + i, '2.2.2.2')).status, 200);
     assert.equal((await ask('d', '2.2.2.2')).status, 429);
-    assert.equal(sent.length, 39);
+    assert.equal(sent.length, 109);
 });
 test('без входа пять фраз на браузер, неудачный ответ не считается', async () => {
     process.env.AI_DAILY_LIMIT = '200';
