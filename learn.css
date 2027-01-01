@@ -29,26 +29,28 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .chat-area { grid-area: chat; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .sidebar-right { grid-area: device; min-width: 0; min-height: 0; padding: 14px 14px 14px 0; }
 #deviceRoom { width: 100%; height: 100%; position: relative; overflow: hidden; }
-.chat-header { display: flex; align-items: center; gap: 14px; padding: 16px 20px 10px; }
-.header-text { flex: 1; min-width: 0; }
-.header-text h1 { font-size: 1.15rem; letter-spacing: -.01em; }
-.header-text p { font-size: .82rem; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#learnBadges { display: flex; gap: 2px 12px; flex-wrap: wrap; font-size: .82rem; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-#learnBadges b { color: var(--ink); }
-.header-text:has(#learnBadges:not(:empty)) p { display: none; }
-.ln-login { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 150px; padding: 8px 16px; border: 1px solid #8fa3ac; border-radius: 22px; background: #fff; font-size: .95rem; font-weight: 700; flex-shrink: 0; }
-.ln-login:hover { border-color: var(--ink); }
-.ln-login span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.header-text h1 { white-space: nowrap; }
-.ln-login.in { max-width: 112px; padding: 8px 14px; border-color: transparent; background: #cfeed6; } .ln-login.in svg { display: none; }
-.ln-note .ln-login { display: flex; margin-top: 12px; max-width: none; }
-.menu-toggle { width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: none; }
-.menu-toggle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chat-header { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 62px 4px 20px; }
+.chat-header h1 { flex: 0 0 auto; font-size: 1.02rem; letter-spacing: -.01em; white-space: nowrap; }
+#learnBadges { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; overflow: hidden; font-size: .85rem; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#learnBadges span { display: inline-flex; align-items: center; gap: 4px; } #learnBadges b { color: var(--ink); } #learnBadges em, .ln-now em { font-style: normal; color: var(--gold); }
+.ln-ring { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, var(--page) 0 5px, transparent 5.5px), conic-gradient(var(--gold) var(--done), #c3d2d9 0); }
+@media (max-width: 1500px) { .ln-days { display: none !important; } }
+/* Вход виден, но не кричит: значок и слово без рамки. После входа буква имени */
+#headLogin { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; border: 0; background: none; font-size: .9rem; font-weight: 600; color: var(--soft); flex-shrink: 0; } #headLogin:hover { color: var(--ink); }
+#headLogin svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#headLogin i, #headLogin.in svg { display: none; } #headLogin.in i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: #fff; font-style: normal; font-weight: 700; }
+.ln-note .ln-login { display: flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 8px 18px; border: 1px solid #8fa3ac; border-radius: 22px; background: #fff; font-size: .95rem; font-weight: 700; color: var(--ink); } .ln-note .ln-login:hover { border-color: var(--ink); }
+.ln-result .ln-keep { margin: 18px 0 0; font-size: .88rem; } .ln-keep button { min-height: 44px; border: 0; padding: 0; background: none; color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* Автор и методика внизу маршрута */
+.ln-author { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 20px; padding: 10px 16px 10px 10px; border: 0; border-radius: 16px; background: #dbe6eb; text-align: left; } .ln-author:hover { background: #cfdde4; }
+.ln-author img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; } .ln-author span { flex: 1; } .ln-author b, .ln-author small { display: block; } .ln-author small { color: var(--soft); }
+.ln-author i, .ln-next i { font-style: normal; font-size: 1.6rem; line-height: 1; }
+.sidebar[data-part=about] .stats, .sidebar[data-part=account] :is(.profile, .method-info) { display: none; } .sidebar .method-info { margin-top: 0 !important; } .sidebar[data-part=account] .stats { padding-top: 6px; }
 
 .ln-tabs { grid-area: nav; display: flex; gap: 2px; padding: 4px 8px 8px; }
 .ln-tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; min-height: 52px; padding: 6px 2px; font-size: .8rem; color: var(--soft); border-radius: 14px; }
 .ln-tab:hover { color: var(--ink); }
-.ln-tab.active { background: var(--go); color: #fff; font-weight: 700; }
+.ln-tab.active { background: #fbd9d0; color: #a32a17; font-weight: 700; }
 .ln-tab svg, .ln-stages svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .only-narrow { display: none; }
 
@@ -57,7 +59,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 #chatView { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* ---------- Маршрут ---------- */
-.ln-hero, .ln-welcome, .ln-task, .ln-result { background: var(--paper); border-radius: 20px; padding: 20px; }
+.ln-hero, .ln-welcome, .ln-task, .ln-result, .ln-panel { background: var(--paper); border-radius: 20px; padding: 20px; }
+.ln-now { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; } .ln-now h2 { margin: 2px 0 0 !important; } .ln-now small { flex-shrink: 0; padding-bottom: 3px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.ln-hero > .ln-btn:first-of-type { margin-bottom: 12px; }
+.ln-next { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; padding: 12px 18px; border: 0; border-radius: 16px; background: #ffe9cf; text-align: left; } .ln-next:hover { background: #ffdfb8; } .ln-next span { flex: 1; } .ln-next small, .ln-next b { display: block; } .ln-next small { color: var(--soft); }
+.ln-panel { margin-top: 12px; padding: 16px 18px; } .ln-panel h3 { font-size: 1rem; } .ln-panel .ln-chips { margin-top: 10px; flex-wrap: nowrap; } .ln-panel .ln-chip { flex: 1; padding: 10px 4px; }
 .ln-kicker { font-size: .85rem; color: var(--soft); }
 .ln-hero h2, .ln-task h2, .ln-result h2, .ln-welcome h2 { font-size: clamp(1.45rem, 2vw, 1.8rem); line-height: 1.15; letter-spacing: -.02em; margin: 2px 0 12px; }
 .ln-stages { list-style: none; margin: 0 -8px 14px; }
@@ -105,10 +111,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .ln-chip { border: 1px solid var(--rule); background: none; border-radius: 22px; padding: 10px 15px; font-size: .9rem; min-height: 44px; }
 .ln-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-.ln-welcome { padding: 26px 22px; margin-top: 8px !important; }
+.ln-welcome { padding: 20px; }
 .ln-welcome h2 { font-size: clamp(1.7rem, 2.6vw, 2.2rem); line-height: 1.08; }
 .ln-welcome p { color: var(--soft); line-height: 1.5; }
-.ln-welcome h3 { font-size: 1.1rem; margin: 26px 0 10px; }
+.ln-welcome h3 { font-size: 1.1rem; margin: 18px 0 0; }
 .ln-choice { width: 100%; display: block; text-align: left; border: 0; border-radius: 16px; padding: 16px 18px; margin-top: 10px; background: #ffe0a3; }
 .ln-choice:nth-of-type(2) { background: #bfe9d0; } .ln-choice:nth-of-type(3) { background: #c5dcff; }
 .ln-choice:hover { box-shadow: inset 0 0 0 3px var(--ink); }
@@ -178,11 +184,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .ln-row b { color: var(--teal); }
 .ln-row small { color: var(--soft); margin-top: 2px; }
 .ln-tag { color: var(--ok); font-size: .85rem; }
-.ln-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; }
-.ln-cards b { display: block; font-size: 2rem; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ln-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 16px 18px; border-radius: 20px; background: var(--paper); }
+.ln-cards b { display: block; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .ln-cards span { color: var(--soft); font-size: .9rem; }
 .ln-week { display: flex; gap: 8px; }
-.ln-week div { flex: 1; height: 134px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; color: var(--soft); }
+.ln-week div { flex: 1; height: 122px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; color: var(--soft); }
 .ln-week em { font-style: normal; }
 .ln-week i { width: 100%; max-width: 38px; min-height: 3px; background: #a9c4ce; border-radius: 5px 5px 0 0; }
 .ln-week i.goal { background: var(--gold); }
@@ -281,20 +287,25 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .quiz .wheel text, .role .wheel text, .role .strip-cell > *, .quiz .strip-cell > *, .quiz #wheelsDisplay .txt-box { visibility: hidden; }
 .quiz .calc-wheels-deck, .quiz .turn-keys, .quiz .tv-panel, .role .calc-wheels-deck, .role .turn-keys, .role .tv-panel { opacity: .4; pointer-events: none; }
 /* Экран с персонажами над уроком на телефоне: те же размеры, уменьшенные вдвое */
-#lessonTv { flex: 0 0 auto; height: min(30vh, 250px); margin: 0 0 12px; overflow: hidden; }
+#lessonTv { flex: 0 0 auto; height: min(27vh, 250px); margin: 0 0 12px; overflow: hidden; }
 #lessonTv[hidden] { display: none; }
 #lessonTv #tvScreen { width: 200%; height: 200%; transform: scale(.5); transform-origin: 0 0; }
 #lessonTv .tv-play { display: none; } #lessonTv .tv-sub b { font-size: 42px; } #lessonTv .tv-sub span { font-size: 34px; } #lessonTv .tv-hint { font-size: 30px; }
 
-/* Знакомство с аппаратом */
-#coach { position: absolute; z-index: 70; width: 340px; padding: 16px 20px 18px; border-radius: 18px; background: #fff; color: #14202a; box-shadow: 0 10px 34px #000a; }
-#coach[hidden], .playing #coach { display: none; }
-#coach::after { content: ''; position: absolute; top: 100%; left: var(--arrow); margin-left: -12px; border: 12px solid transparent; border-top-color: #fff; border-bottom: 0; }
-#coach b { font-size: 16px; color: #c23a26; } #coach p { margin: 4px 0 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
-#coach button { position: absolute; top: 4px; right: 4px; width: 46px; height: 46px; border: 0; background: none; font-size: 20px; color: #5b6b75; }
-.coached { outline: 5px solid #fff; outline-offset: 3px; animation: coached 1.4s ease-in-out infinite; }
-@keyframes coached { 50% { outline-color: #ffcf33; outline-offset: 7px; } }
-@media (prefers-reduced-motion: reduce) { .coached { animation: none; } }
+/* Живые подсказки: затемнение с окном, рамка, карточка с парнем и рука */
+#guide { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
+#guide > div, .gd-card { position: absolute; left: 0; top: 0; } .gd-block, .gd-dim { right: 0; bottom: 0; pointer-events: auto; } .gd-dim.dark { background: #0d1418c7; }
+.gd-ring { border: 4px solid #ffcf33; border-radius: 18px; box-shadow: 0 0 0 200vmax #0d1418c7; } #guide { overflow: hidden; }
+.gd-card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 14px; align-items: center; width: min(400px, 100vw - 16px); padding: 12px 14px; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 12px 40px #0009; pointer-events: auto; }
+.gd-card p { font-size: 1.06rem; font-weight: 600; line-height: 1.32; text-wrap: pretty; }
+.gd-face { position: relative; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: #cfe3ea; } .gd-face canvas { position: absolute; left: 50%; top: -2px; width: 134px; height: 134px; transform: translateX(-50%); }
+.gd-keys { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; } .gd-keys button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; background: none; color: var(--soft); font-weight: 700; } .gd-keys [data-go] { background: var(--go); color: #fff; }
+.gd-hand { width: 52px; z-index: 2; } .gd-hand svg { display: block; fill: #fff; stroke: #14202a; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 4px 6px #0009); transform-origin: 45% 0; } .act .gd-hand svg { animation: tap 1.1s ease-in-out infinite; }
+@keyframes tap { 0%, 55%, 100% { transform: none; } 30% { transform: translateY(5px) scale(.88); } }
+@media (max-height: 420px) { .gd-card { grid-template-columns: 60px minmax(0, 1fr); padding: 8px 12px; gap: 2px 12px; width: min(380px, 56vw); } .gd-face { width: 60px; height: 60px; } .gd-face canvas { width: 96px; height: 96px; } .gd-card p { font-size: .95rem; } }
+/* «?» на всех экранах на одном месте, справа вверху */
+#guideBtn { position: fixed; z-index: 60; top: 12px; left: calc(clamp(310px, 27vw, 450px) - 50px); width: 36px; height: 36px; border: 2px solid #9db2bb; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.05rem; font-weight: 800; line-height: 1; } #guideBtn::after { content: ''; position: absolute; inset: -6px; } #guideBtn:hover { border-color: var(--ink); }
+.constructing ~ #guideBtn { display: none; }
 .shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-9px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-5px); } }
 .calculator-device .reset-btn-outside { position: absolute; top: 62px; right: 14px; z-index: 30; }
@@ -457,7 +468,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
     [data-view=wheel] .chat-area { display: none; }
     .only-narrow { display: flex; }
     .ln-tabs { background: var(--paper); padding: 4px 4px max(4px, env(safe-area-inset-bottom)); gap: 2px; }
-    .chat-header { padding: 12px 16px 8px; }
+    .chat-header { min-height: 48px; padding: 2px 54px 0 16px; gap: 10px; }
+    #guideBtn { top: 8px; left: auto; right: 10px; }
+    /* На колёсах «?» стоит справа от строки темы */
+    #keyTheme { margin-right: calc(50px / var(--scale, .5)) !important; }
     #learnView { padding: 4px 12px 20px; }
 }
 @media (max-height: 500px) and (max-width: 1099px) {
@@ -495,3 +509,4 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .ln-hear .ln-foot { display: flex; flex-wrap: wrap; gap: 8px; } .ln-btn.wide + .ln-btn.ghost.wide, .ln-task .ln-btn.ghost.wide { margin-top: 8px; }
 .ln-hear .ln-foot .ln-btn { padding: 12px 16px; }
 @media (max-height: 500px) and (orientation: landscape) { .ln-hear { padding: 12px 16px; } .ln-hear h2 { display: none; } .ln-hear ul { margin-bottom: 8px; } .ln-hear li { padding: 4px 10px; } .ln-hear .ln-wait { margin-top: 4px; } .ln-hear li b { font-size: 1rem; } .ln-hear li span { font-size: .88rem; } }
+#dictList > .ln-note:first-child { margin: 4px 0 0; } #dictList > .ln-note + .ln-h { margin-top: 14px; }

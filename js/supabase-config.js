@@ -199,7 +199,7 @@ async function updateAuthUI() {
             updateStatsTitle();
         }
     } else {
-        if (loginBtn) loginBtn.style.display = 'block';
+        if (loginBtn) loginBtn.style.display = 'inline-flex';
         if (logoutBtn) logoutBtn.style.display = 'none';
     }
 
@@ -212,7 +212,8 @@ function drawHeadLogin() {
     if (!button) return;
     const signed = !!window.currentUserId, name = (localStorage.getItem('userName') || '').trim().split(/\s+/)[0];
     button.classList.toggle('in', signed);
-    button.querySelector('span').textContent = signed ? name || 'Аккаунт' : 'Войти';
+    button.querySelector('i').textContent = signed ? (name || 'Я')[0].toUpperCase() : '';
+    button.querySelector('span').textContent = signed ? '' : 'Войти';
     button.setAttribute('aria-label', signed ? 'Ваш аккаунт' : 'Войти через Google');
 }
 
@@ -238,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Такие кнопки есть в шапке и в «Итогах»
     document.addEventListener('click', e => {
         if (!e.target.closest('.ln-login')) return;
-        if (window.currentUserId) document.getElementById('menuToggle').click();
+        if (window.currentUserId) openMenu('account');
         else window.signInWithGoogle();
     });
 

@@ -7,7 +7,7 @@ const bank = C.buildBank(window.WHEELS_LIBRARY);
 const all = [
     ...bank.map(b => ({ text: b.kk, voice: b.circle === 'middle' ? 'f' : 'm' })),
     ...C.BASICS.map(b => ({ text: b.kk, voice: 'f' })),
-    ...Object.values(C.GAME_DEMO).map(text => ({ text, voice: 'r' })),
+    ...[...Object.values(C.GAME_DEMO), ...require('../js/guide.js').texts].map(text => ({ text, voice: 'r' })),
     ...bank.map(b => ({ text: b.ru, voice: b.circle === 'middle' ? 'w' : 'r' }))
 ].map(p => ({ ...p, name: C.audioName(p.text, p.voice) }));
 console.log(JSON.stringify([...new Map(all.map(p => [p.name, p])).values()]));

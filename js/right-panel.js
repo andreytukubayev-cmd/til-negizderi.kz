@@ -515,7 +515,6 @@ function toggleLink() {
 /* ---------- Игра: найти на колесе ответ, после верного диалог разыгрывается на экране ---------- */
 // onDone(ошибок) зовётся после последнего диалога
 function startMission(rounds = 3, onDone = null, onStep = null, demo = !localStorage.getItem('tn_gamedemo2')) {
-    endCoach();
     device.game = { rounds, done: 0, errors: 0, used: [], onDone, onStep, solved: false };
     device.linked = false;
     window.Scene.stop();
@@ -778,43 +777,6 @@ function stopMission() {
     settled();
 }
 
-/* ---------- Знакомство: три шага, каждый засчитывается нажатием нужной кнопки ---------- */
-const COACH = [
-    ['#keyScene', 'Нажмите «Смотреть»: парень и девушка разыграют диалог с колёс'],
-    ['[data-turn=middle]', 'Теперь поверните колесо. Оно встанет, и девушка скажет другой ответ'],
-    ['#keyGame', 'И игра: парень спрашивает, а вы находите подходящий ответ']
-];
-let coachStep = -1;
-function startCoach(force) {
-    if (!force && (coachStep >= 0 || localStorage.getItem('tn_coach') || !localStorage.getItem('tn_group')) || device.game || window.isConstructorMode || window.Learn?.inLesson) return;
-    if (!document.getElementById('deviceRoom').clientWidth) return;
-    coachStep = 0;
-    drawCoach();
-}
-function endCoach() {
-    if (coachStep < 0) return;
-    coachStep = -1;
-    localStorage.setItem('tn_coach', '1');
-    drawCoach();
-}
-function drawCoach() {
-    const box = document.getElementById('coach'), step = COACH[coachStep];
-    document.querySelectorAll('.coached').forEach(el => el.classList.remove('coached'));
-    box.hidden = !step;
-    if (!step) return;
-    const target = document.querySelector(step[0]), stage = document.querySelector('.calculator-device');
-    target.classList.add('coached');
-    box.querySelector('b').textContent = `Шаг ${coachStep + 1} из ${COACH.length}`;
-    box.querySelector('p').textContent = step[1];
-    const a = stage.getBoundingClientRect(), b = target.getBoundingClientRect(), wide = stage.offsetWidth;
-    const middle = (b.left + b.width / 2 - a.left) / stageScale, left = Math.max(12, Math.min(wide - 352, middle - 170));
-    box.style.left = `${left}px`;
-    box.style.bottom = `${(a.bottom - b.top) / stageScale + 20}px`;
-    box.style.setProperty('--arrow', `${middle - left}px`);
-}
-window.startCoach = startCoach;
-window.pauseCoach = () => { coachStep = -1; drawCoach(); };
-
 /* ---------- Размер: аппарат рисуется один раз и масштабируется целиком ---------- */
 let stageScale = 1;
 // A: колёса с экраном фраз слева, телевизор справа. B: телевизор сверху, колёса снизу (телефон).
@@ -834,10 +796,9 @@ function fitDevice() {
     stage.dataset.layout = layout;
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
+    stage.style.setProperty('--scale', stageScale);
     stage.style.setProperty('--tv', `${playing ? Math.max(330, height - 64 - 80 - 92 - 650) : Math.max(390, height - 64 - 96 - 668)}px`);
     stage.style.transform = `translate(${(w - width * stageScale) / 2}px, ${(h - height * stageScale) / 2}px) scale(${stageScale})`;
-    if (coachStep >= 0) drawCoach();
-    else startCoach();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -889,11 +850,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!device.game) return startMission(3, null, null, true);
         device.game.used.pop();   // после показа этот же раунд начинается заново
         showDemo();
-    });
-    document.querySelector('#coach button').addEventListener('click', endCoach);
-    document.querySelector('.calculator-device').addEventListener('click', e => {
-        if (coachStep < 0 || !e.target.closest(COACH[coachStep][0])) return;
-        if (++coachStep === COACH.length) endCoach(); else drawCoach();
     });
 });
 

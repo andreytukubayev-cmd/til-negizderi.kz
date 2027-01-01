@@ -215,7 +215,7 @@ async function respond(mode, message) {
 }
 
 /* ---------- Имя и история ---------- */
-const HINT = '💡 Напишите фразу, нажмите «Спросить» и выберите: перевести её, составить диалоги или обсудить ситуацию.';
+const HINT = 'Напишите, что хотите сказать, и нажмите «Спросить». Я переведу фразу, составлю диалоги или обсужу с вами ситуацию.';
 
 async function startChat() {
     document.getElementById('messages').innerHTML = '';
@@ -226,11 +226,11 @@ async function startChat() {
         localStorage.setItem('userName', userName);
         updateStatsTitle();
         for (const m of await loadChatHistory()) addMessage(m.content, m.role === 'user' ? 'user' : 'bot');
-        addMessage(`👋 С возвращением, ${userName}!\n\n${HINT}`, 'bot');
+        addMessage(`**С возвращением, ${userName}!** ${HINT}`, 'bot');
     } else if (userName) {
-        addMessage(`👋 Здравствуйте, ${userName}!\n\n${HINT}`, 'bot');
+        addMessage(`**Здравствуйте, ${userName}!** ${HINT}`, 'bot');
     } else {
-        addMessage(`👋 **Здравствуйте!** Перевожу фразы на казахский и подсказываю, что сказать в разных ситуациях.\n\n${HINT}`, 'bot');
+        addMessage(`**Здравствуйте!** ${HINT}`, 'bot');
     }
     updateStats();
     // С чего начать, если в голову ничего не приходит: готовые ситуации сразу дают диалоги
