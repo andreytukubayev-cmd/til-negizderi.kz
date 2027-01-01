@@ -18,6 +18,7 @@ with t as (
   from t
 )
 select relname as "таблица", case
+    when relname = 'bms_logs' then 'не относится к сайту: показания для страницы /bms/'
     when not can_read and not can_write then 'в порядке: закрыта для посетителей'
     when not protected then 'ПРОВЕРИТЬ: защита строк выключена, данные может менять или читать любой'
     when can_write and open_write then 'ПРОВЕРИТЬ: менять может не только автор'
