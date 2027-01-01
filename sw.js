@@ -1,5 +1,5 @@
 // Уроки работают без интернета: сначала сеть, при её отсутствии сохранённая копия
-const CACHE = 'til-v10';
+const CACHE = 'til-v11';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(

@@ -312,8 +312,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 /* Разделённый экран: два окна рядом, говорящий раскрывается шире */
 .tv-split { position: absolute; inset: 0; display: flex; gap: 6px; background: #0b0f12; }
 .tv-near, .tv-far { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex-grow .5s ease, filter .5s ease; }
-#tvScreen .place { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; filter: blur(2px); }
-#tvScreen .tv-far .place { object-position: 75% 50%; }
+#tvScreen .place { position: absolute; left: 0; width: 100%; height: 130%; max-width: none; object-fit: cover; filter: blur(1.2px); }
 #tvScreen .face { position: absolute; left: 50%; bottom: 0; height: 86%; width: auto; max-width: none; transform: translateX(-50%); visibility: hidden; }
 #tvScreen .face.on { visibility: visible; }
 #tvScreen canvas.face { min-width: 100%; object-fit: cover; object-position: 50% 0; }
@@ -418,3 +417,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 @media (max-width: 700px) and (orientation: portrait) { .ln-listen { margin: 8px auto 12px !important; } .ln-listen .ln-round { width: 60px; height: 60px; } .ln-opts { gap: 8px; } .ln-opt { padding: 11px 14px; min-height: 48px; } }
 .msg-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; } .msg-ideas span { flex: 1 0 100%; font-size: .9rem; color: var(--soft); }
 @media (max-height: 500px) and (orientation: landscape) { .ln-listen { margin: 4px auto 10px !important; } .ln-listen .ln-round { width: 52px; height: 52px; } .ln-opts { grid-template-columns: 1fr 1fr; gap: 8px; } .ln-opt { padding: 8px 12px; min-height: 48px; } }
+/* ---------- Слушать подряд ---------- */
+.ln-hear ul { list-style: none; margin: 0 0 16px; padding: 0; } .ln-hear li { padding: 10px 12px; border-radius: 12px; opacity: .55; transition: opacity .3s, background .3s; }
+.ln-hear li.now { background: #ffe9cf; opacity: 1; } .ln-hear li.past { opacity: .8; } .ln-hear li b { display: block; font-size: 1.15rem; } .ln-hear li span { display: block; }
+.ln-hear .ln-wait { height: 4px; margin-top: 8px; border-radius: 2px; background: #0001; overflow: hidden; visibility: hidden; } .ln-hear .now .ln-wait { visibility: visible; } .ln-wait i { display: block; width: 0; height: 100%; background: var(--ok); }
+.ln-hear .ln-foot { display: flex; flex-wrap: wrap; gap: 8px; } .ln-btn.wide + .ln-btn.ghost.wide, .ln-task .ln-btn.ghost.wide { margin-top: 8px; }
+.ln-hear .ln-foot .ln-btn { padding: 12px 16px; }
+@media (max-height: 500px) and (orientation: landscape) { .ln-hear { padding: 12px 16px; } .ln-hear h2 { display: none; } .ln-hear ul { margin-bottom: 8px; } .ln-hear li { padding: 4px 10px; } .ln-hear .ln-wait { margin-top: 4px; } .ln-hear li b { font-size: 1rem; } .ln-hear li span { font-size: .88rem; } }

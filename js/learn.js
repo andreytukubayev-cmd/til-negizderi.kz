@@ -441,6 +441,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', on);
         });
+        if (name !== 'learn') endListen();
         $('chatView').hidden = name !== 'chat';
         $('learnView').hidden = name === 'chat' || name === 'wheel';
         // К незаконченному занятию можно вернуться с колёс и из словаря
@@ -471,8 +472,74 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     };
     const icon = kind => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg>`;
 
+    /* ---------- Слушать: диалоги темы идут подряд, нажимать ничего не нужно ---------- */
+    let listening = null, awake = null;
+    const themeDialog = (theme, n) => ['outer', 'middle', 'inner'].map(r => window.WHEELS_LIBRARY[theme][r][n]);
+    // Экран телефона не гаснет, пока идёт прослушивание
+    async function keepAwake(on) {
+        try {
+            if (on && !awake) { awake = true; awake = await navigator.wakeLock.request('screen'); if (!listening) keepAwake(false); }
+            else if (!on && awake) { const lock = awake; awake = null; await lock.release?.(); }
+        } catch (e) { awake = null; }
+    }
+    function startListen(theme) {
+        openTheme = theme;
+        stopMic();
+        window.pauseCoach();
+        if (window.Device?.game) window.stopMission();
+        if (window.currentTheme !== theme) window.loadTheme(theme);
+        listening = { theme, n: 0, line: -1, state: 'play' };
+        keepAwake(true);
+        playListen();
+    }
+    function playListen() {
+        const l = listening, { theme, n } = l;
+        l.state = 'play'; l.line = -1;
+        dock();
+        window.Device.follow({ theme, sector: n }, false);
+        window.Scene.play(theme, themeDialog(theme, n), {
+            repeat: true,
+            onLine: i => { l.line = i; drawListen(); },
+            onRepeat: ms => { const bar = $('learnView').querySelector('.now .ln-wait i'); if (bar) { bar.style.transition = `width ${ms}ms linear`; bar.getBoundingClientRect(); bar.style.width = '100%'; } },
+            onStop: () => { if (listening === l && l.state === 'play') { l.state = 'pause'; drawListen(); } },
+            onEnd: () => {
+                if (listening !== l) return;
+                if (n < 5) { l.n++; return playListen(); }
+                l.state = 'end'; l.line = -1;
+                C.addXp(progress, 5);
+                save();
+                window.Sfx.win();
+                drawListen();
+            }
+        });
+        drawListen();
+    }
+    function endListen() {
+        if (!listening) return;
+        const playing = listening.state === 'play';
+        listening = null;
+        keepAwake(false);
+        if (playing) window.Scene.stop();
+        dock();
+    }
+    function drawListen() {
+        const { theme, n, line, state } = listening, list = themesOf(theme.split('_')[0]), after = list[list.indexOf(theme) + 1];
+        $('learnView').innerHTML = state === 'end' ? `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Вы прослушали всю тему</h2>
+                <p class="ln-note">Плюс 5 очков. Теперь фразы легче узнать в занятии.</p>
+                <button type="button" class="ln-btn wide" data-listen-end>К занятиям темы</button>
+                <button type="button" class="ln-btn ghost wide" data-listen="${esc(theme)}">Послушать ещё раз</button>
+                ${after ? `<button type="button" class="ln-btn ghost wide" data-listen="${esc(after)}">Слушать дальше: ${esc(titleOf(after))}</button>` : ''}</section>`
+            : `<section class="ln-task ln-hear"><p class="ln-kicker">${esc(titleOf(theme))}. Диалог ${n + 1} из 6</p><h2>Слушайте и повторяйте</h2>
+                <ul>${themeDialog(theme, n).map((l, i) => `<li class="${i === line ? 'now' : i < line ? 'past' : ''}"><b lang="kk">${esc(l.kk)}</b><span>${esc(l.ru)}</span><span class="ln-wait"><i></i></span></li>`).join('')}</ul>
+                ${window.Device?.sound === false ? '<p class="ln-note" role="alert">Звук выключен. Его включает ручка «Звук» на экране с колёсами.</p>' : ''}
+                <div class="ln-foot"><button type="button" class="ln-btn" data-listen-pause>${state === 'pause' ? 'Продолжить' : 'Пауза'}</button>
+                <button type="button" class="ln-btn ghost" data-listen-next>Дальше</button>
+                <button type="button" class="ln-btn ghost" data-listen-end>Закончить</button></div></section>`;
+    }
+
     let routed = null;
     function renderRoute() {
+        if (listening) return drawListen();
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
         if (!window.Learn) return;
         const extra = g => ['own', 'custom'].includes(g) && !themesOf(g).length;
@@ -502,6 +569,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                         ${icon(s.kind)}<span><b>${s.name}</b><small>${s.about}</small></span>${stars ? star(stars) : ''}</button></li>`;
                 }).join('')}</ol>
                 <button type="button" class="ln-btn wide" data-stage="${Math.max(0, next)}" data-theme="${esc(id)}">${next < 0 ? 'Пройти ещё раз' : fresh ? 'Начать первый диалог' : C.themeStars(progress, id) ? 'Продолжить' : 'Начать'}</button>
+                <button type="button" class="ln-btn ghost wide" data-listen="${esc(id)}">Просто слушать тему</button>
                 ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : window.Sets.adminTools(id)}
                 ${waiting ? `<button type="button" class="ln-btn ghost wide" data-review>Вспомнить ${Math.min(waiting, 15)} ${plural(Math.min(waiting, 15), 'фразу', 'фразы', 'фраз')}</button>` : ''}
             </section>
@@ -526,6 +594,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     // Единственное место, откуда запускается любой этап
     function startStage(theme, n) {
+        endListen();
         openTheme = theme;
         stopMic();
         if (window.Device?.game) window.stopMission();
@@ -695,7 +764,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
     // На телефоне экран с персонажами переезжает к уроку и словарю
     function dock() {
-        const here = narrow.matches && (view === 'dict' || view === 'learn' && session || view === 'chat' && chatStage), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
+        const here = narrow.matches && (view === 'dict' || view === 'learn' && (session || listening && listening.state !== 'end') || view === 'chat' && chatStage), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
         $('lessonTv').hidden = !here;
         if (screen.parentElement !== home) home.prepend(screen);
         if (here) window.Scene.prepare(window.currentTheme);
@@ -796,6 +865,10 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if ('slow' in d) return voiceButton(d.slow, true);
         if ('checkSets' in d) { checking = true; return render(); }
         if (d.group) { checking = false; group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); window.startCoach(); $('learnView').scrollTop = 0; return; }
+        if (d.listen) { endListen(); startListen(d.listen); $('learnView').scrollTop = 0; return; }
+        if ('listenPause' in d) { if (listening.state === 'pause') return playListen(); return window.Scene.stop(); }
+        if ('listenNext' in d) { const l = listening; l.state = 'skip'; window.Scene.stop(); l.n = (l.n + 1) % 6; return playListen(); }
+        if ('listenEnd' in d) { endListen(); render(); $('learnView').scrollTop = 0; return; }
         if (d.stage) return startStage(d.theme, Number(d.stage));
         if (d.open) { openTheme = d.open; render(); $('learnView').scrollTop = 0; return; }
         if ('abort' in d) { if (window.Device?.game) window.stopMission(); window.Scene.stop(); return render(); }

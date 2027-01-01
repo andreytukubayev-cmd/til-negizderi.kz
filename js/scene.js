@@ -5,18 +5,33 @@ window.Scene = (() => {
     const $ = s => document.querySelector(`#tvScreen ${s}`);
 
     // Один фон на все диалоги темы
+    const PLACES = {
+        canteen: 'stud_stolovaya prof_stolovaya', station: 'stud_aeroport', library: 'stud_biblioteka', dorm: 'stud_obshezhitie',
+        gym: 'stud_sportzal', clinic: 'stud_bolnica', street: 'stud_transport', yard: 'stud_vyhodnye prof_subbotnik', police: 'spec_policia',
+        classroom: 'stud_para stud_proekt prof_urok prof_plan_otchet prof_povishenie_kvalif',
+        meeting: 'stud_soveshanie prof_soveshanie prof_konferenciya prof_metodobiedinenie prof_rodit_sobran spec_planovoe_soveschanie spec_tender spec_atestacia',
+        cabinet: 'stud_dekanat prof_zhurnal prof_konflikt_kollegi spec_proverka_kontrol spec_dokumentooborot spec_sluzhebnaya spec_konflikt_nachalnik spec_telefon_grazhdanin spec_telefon_kollegi',
+        office: 'stud_stipendiya spec_priem_grazhdan spec_tson', campus: 'prof_konflikt_stud'
+    };
+    // Что видно над головами: середина кадра у парня, у девушки (доля ширины) и сдвиг вверх (доля высоты)
+    const VIEWS = {
+        canteen: [.45, .67, .2], station: [.75, .22, .1], library: [.7, .17, .16], dorm: [.22, .8, .3], gym: [.72, .12, .15], clinic: [.755, .345, .3],
+        street: [.84, .12, .1], yard: [.2, .78, .1], police: [.35, .74, .24], classroom: [.555, .78, .3], meeting: [.37, .78, .3], cabinet: [.3, .75, .28],
+        office: [.25, .78, .2], campus: [.9, .2, .25]
+    };
+    // У наборов пользователей место угадываем по названию
+    const WORDS = [
+        ['canteen', /столов|кафе|ресторан|магазин|рын(ок|к)|базар|еда|обед|покупк/], ['station', /аэропорт|вокзал|поезд|самол/],
+        ['street', /автобус|такси|дорог|улиц|транспорт|останов/], ['clinic', /аптек|больниц|врач|здоров|поликлиник|лекарств/], ['library', /библиот|книг/],
+        ['gym', /спорт|трениров|фитнес/], ['dorm', /общежит|сосед|дом|квартир|семь/], ['police', /полиц|штраф/], ['yard', /выходн|парк|прогул|погод|знаком|природ/],
+        ['meeting', /совещ|собран|конференц|встреч/], ['classroom', /урок|школ|универ|колледж|заняти|лекци|экзамен/], ['cabinet', /работ|офис|документ|собесед|начальн|телефон|звон/],
+        ['office', /банк|цон|почт|приём|прием/]
+    ];
     function placeOf(theme) {
-        // У наборов пользователей место угадываем по названию
-        const title = /^(own|custom)_|\s|^[А-ЯЁ]/.test(theme) ? String(window.WHEELS_LIBRARY[theme]?.titleRu || theme).toLowerCase() : '';
-        if (/столов|кафе|ресторан|магазин|рынок|рынк|базар|еда|обед/.test(title)) return 'canteen';
-        if (/аэропорт|вокзал|автобус|такси|поезд|дорог|поездк/.test(title)) return 'station';
-        if (/урок|школ|универ|колледж|заняти|лекци|библиот|экзамен/.test(title)) return 'classroom';
-        if (/работ|офис|банк|аптек|больниц|врач|документ|собесед|совещ/.test(title)) return 'office';
-        if (/stolovaya/.test(theme)) return 'canteen';
-        if (/aeroport|transport|vyhodnye/.test(theme)) return 'station';
-        if (/para|biblioteka|proekt|urok|metodobiedinenie|povishenie|konferenciya|plan_otchet/.test(theme)) return 'classroom';
-        if (/^spec_|dekanat|stipendiya|bolnica|soveshanie|zhurnal/.test(theme)) return 'office';
-        return 'campus';
+        const ready = Object.keys(PLACES).find(p => PLACES[p].split(' ').includes(theme));
+        if (ready) return ready;
+        const title = String(window.WHEELS_LIBRARY[theme]?.titleRu || theme).toLowerCase();
+        return WORDS.find(([, w]) => w.test(title))?.[0] || 'campus';
     }
 
     let set = '', lines = [], at = -1, timer = 0, options = {}, busy = false;
@@ -31,7 +46,8 @@ window.Scene = (() => {
         if (place === set) return;
         set = place;
         for (const side of ['near', 'far']) {
-            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="">`;
+            const [near, far, up] = VIEWS[place], x = ((side === 'near' ? near : far) - .1) / .8 * 100;
+            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="" style="top:${-up * 100}%;object-position:${Math.min(100, Math.max(0, x))}% 50%">`;
             $(`.tv-${side}`).append(actors[side].canvas);
             actors[side].load();
         }
@@ -110,6 +126,7 @@ window.Scene = (() => {
         window.Learn.hush();
         if (n >= lines.length) {
             const { onEnd } = options;
+            options = {};
             stop();
             return onEnd?.();
         }
@@ -118,8 +135,16 @@ window.Scene = (() => {
         look(who);
         if (options.mine === n) return yourTurn(kk, ru);
         caption(kk, ru);
+        options.onLine?.(n);
         // Сначала раскрывается окно говорящего, потом персонаж начинает говорить
-        timer = setTimeout(() => utterBoth({ kk, ru }, who, () => { timer = setTimeout(() => step(n + 1), 500); }), 450);
+        timer = setTimeout(() => utterBoth({ kk, ru }, who, () => {
+            if (!options.repeat) { timer = setTimeout(() => step(n + 1), 500); return; }
+            // Тишина, чтобы повторить вслух: чем длиннее фраза, тем дольше
+            const wait = Math.min(9000, 1800 + kk.length * 95);
+            hint('Повторите вслух', 'ok');
+            options.onRepeat?.(wait);
+            timer = setTimeout(() => { hint(''); step(n + 1); }, wait);
+        }), 450);
     }
 
     // Роль: реплику произносит сам человек, потом сравнивает себя с образцом
@@ -173,6 +198,7 @@ window.Scene = (() => {
         buttons(list);
     }
     function stop() {
+        const { onStop } = options;
         clearTimeout(timer);
         run++;
         if (busy) window.Learn.hush();
@@ -183,6 +209,7 @@ window.Scene = (() => {
         look('');
         if (set) { caption('', ''); hint(''); buttons(null); }
         playing(false);
+        onStop?.();   // диалог прервали на середине
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -196,5 +223,5 @@ window.Scene = (() => {
         });
         show();
     });
-    return { prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (at >= 0 && options.mine !== at) step(at + 1); } };
+    return { placeOf, prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (at >= 0 && options.mine !== at) step(at + 1); } };
 })();
