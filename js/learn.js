@@ -310,7 +310,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (player) { player.pause(); player = null; }
     }
     // Возвращает false, если озвучить фразу нечем
-    function say(kk, { voice, slow, onEnd } = {}) {
+    function say(kk, { voice, slow, onStart, onEnd } = {}) {
         hush();
         const id = playId, name = fileFor(kk, voice), end = () => { if (id === playId) onEnd?.(); };
         if (!name) return false;
@@ -321,6 +321,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             player = new Audio(url);
             player.playbackRate = slow ? 0.7 : 1;
             player.onended = () => { URL.revokeObjectURL(url); end(); };
+            onStart?.({ name, player });
             return player.play();
         }).catch(e => { console.warn('Не удалось озвучить:', e.message); setTimeout(end, 1500); });
         return true;
