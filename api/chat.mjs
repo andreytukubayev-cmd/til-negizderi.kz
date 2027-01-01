@@ -80,7 +80,8 @@ const fail = (res, status, code, error) => res.status(status).json({ success: fa
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return fail(res, 405, 'method', 'Method not allowed');
-  if (!sameSite(req)) return fail(res, 403, 'origin', 'Запрос с другого сайта');
+  // Браузер всегда подписывает такой запрос адресом сайта. Без подписи приходят только программы
+  if (!req.headers.origin || !sameSite(req)) return fail(res, 403, 'origin', 'Запрос с другого сайта');
 
   const message = typeof req.body?.message === 'string' ? req.body.message.replace(/\s+/g, ' ').trim() : '';
   const mode = req.body?.mode;
@@ -100,7 +101,12 @@ export default async function handler(req, res) {
       ? 'На сегодня бесплатные запросы к ИИ закончились. Войдите через Google, чтобы получить ещё.'
       : 'На сегодня ваши запросы к ИИ закончились. Завтра они появятся снова.');
   }
-  if (!await take('all', Number(process.env.AI_DAILY_LIMIT) || 150)) {
+  // Гостям две трети общего запаса: незнакомцы не смогут оставить без ИИ тех, кто вошёл
+  const total = Number(process.env.AI_DAILY_LIMIT) || 150;
+  if (who.guest && !await take('guests', Math.ceil(total * 2 / 3))) {
+    return fail(res, 429, 'limit', 'Сегодня запросы для гостей закончились. Войдите через Google, чтобы продолжить.');
+  }
+  if (!await take('all', total)) {
     return fail(res, 429, 'limit', 'Сегодня ИИ уже ответил на максимум вопросов. Завтра он снова будет доступен.');
   }
 

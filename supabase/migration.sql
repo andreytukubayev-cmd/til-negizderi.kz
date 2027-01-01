@@ -1,5 +1,6 @@
 -- Выполнить один раз: Supabase → SQL Editor → вставить всё → Run.
--- Только добавляет новые таблицы. Существующие таблицы и данные не меняются.
+-- Добавляет новые таблицы. Старые данные остаются на месте. Запускать повторно безопасно.
+-- После выполнения старая версия сайта работает как раньше, только новую тему в ней создать нельзя.
 
 -- Прогресс обучения: каждый видит и меняет только свой
 create table if not exists public.learning_progress (
@@ -98,6 +99,9 @@ do $$ begin
     revoke insert on public.themes from anon, authenticated;
   end if;
 end $$;
+
+-- Вернуть старый порядок, если новую версию сайта откатили:
+-- grant insert on public.themes to authenticated;
 
 -- Назначить себя хозяином сайта: один раз войти на сайт через Google, потом подставить свою почту и выполнить
 -- insert into public.site_admins select id from auth.users where email = 'ВАША_ПОЧТА' on conflict do nothing;

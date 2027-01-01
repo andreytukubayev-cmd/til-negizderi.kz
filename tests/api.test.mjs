@@ -1,17 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 
 process.env.DEEPSEEK_API_KEY = 'test';
-process.env.AI_DAILY_LIMIT = '33';
-// Vercel собирает файл как ES-модуль, поэтому и тест загружает его так же
-const source = readFileSync(new URL('../api/chat.js', import.meta.url));
-const load = async () => (await import(`data:text/javascript;base64,${source.toString('base64')}#${Math.random()}`)).default;
+process.env.AI_DAILY_LIMIT = '60';
+const { default: handler } = await import('../api/chat.mjs');
+const load = async () => handler;
 
 function call(handler, body, headers = {}) {
     return new Promise(resolve => {
         const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { resolve({ code: this.code, ...d, errorCode: d.code, status: this.code }); } };
-        handler({ method: 'POST', body, headers: { host: 'site.kz', 'x-real-ip': '1.1.1.1', ...headers } }, res);
+        handler({ method: 'POST', body, headers: { host: 'site.kz', origin: 'https://site.kz', 'x-real-ip': '1.1.1.1', ...headers } }, res);
     });
 }
 let sent = [];
@@ -34,13 +32,19 @@ test('отказ другому сайту, длинному и неверном
     assert.equal((await call(h, { message: { a: 1 }, mode: 'translate' })).status, 400);
     assert.equal((await call(h, { message: 'a', mode: 'constructor' })).status, 400);
 });
-test('лимиты: на адрес и общий', async () => {
+test('лимиты: на адрес, на всех гостей и общий', async () => {
     sent = []; const h = await load();
-    for (let i = 0; i < 30; i++) assert.equal((await call(h, { message: 'a' + i, mode: 'translate' })).status, 200);
-    assert.equal((await call(h, { message: 'b', mode: 'translate' })).status, 429);
-    for (let i = 0; i < 3; i++) assert.equal((await call(h, { message: 'c' + i, mode: 'translate' }, { 'x-real-ip': '2.2.2.2' })).status, 200);
-    assert.equal((await call(h, { message: 'd', mode: 'translate' }, { 'x-real-ip': '2.2.2.2' })).status, 429);
-    assert.equal(sent.length, 33);
+    const ask = (n, ip, headers) => call(h, { message: n, mode: 'translate' }, { 'x-real-ip': ip, ...headers });
+    for (let i = 0; i < 30; i++) assert.equal((await ask('a' + i, '3.3.3.3')).status, 200);
+    assert.equal((await ask('b', '3.3.3.3')).status, 429);
+    // гостям отведено 40 запросов из 60, один уже потрачен в первой проверке
+    for (let i = 0; i < 9; i++) assert.equal((await ask('c' + i, '2.2.2.2')).status, 200);
+    assert.equal((await ask('d', '2.2.2.2')).status, 429);
+    assert.equal(sent.length, 39);
+});
+test('программа без подписи браузера получает отказ', async () => {
+    const h = await load();
+    assert.equal((await call(h, { message: 'a', mode: 'translate' }, { origin: undefined })).status, 403);
 });
 test('ответ из общего кэша не тратит запрос к ИИ', async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x';

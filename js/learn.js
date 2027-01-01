@@ -281,9 +281,18 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         renderHeader();
         if (uid) { clearTimeout(saveTimer); saveTimer = setTimeout(push, 2500); }
     }
+    let loaded = null;
     async function push() {
         clearTimeout(saveTimer); saveTimer = null;
         if (!uid || !window.supabaseClient) return;
+        // Пока не прочитали, что лежит в аккаунте, ничего туда не пишем: иначе затрём занятия с другого устройства
+        if (loaded !== uid) {
+            const id = uid, got = await window.supabaseClient.from('learning_progress').select('data').eq('user_id', id).maybeSingle();
+            if (uid !== id) return;
+            if (got.error) { syncFailed = true; return; }
+            if (got.data) { progress = C.merge(progress, got.data.data); placeSets(); localStorage.setItem(storageKey(uid), JSON.stringify(progress)); }
+            loaded = id;
+        }
         const { error } = await window.supabaseClient.from('learning_progress')
             .upsert({ user_id: uid, data: progress, updated_at: new Date().toISOString() });
         syncFailed = !!error;
@@ -292,11 +301,13 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     async function setUser(id) {
         if (id === uid) return;
         uid = id;
+        loaded = null;
         let next = read(id);
         if (id) {
             const { data, error } = await window.supabaseClient.from('learning_progress').select('data').eq('user_id', id).maybeSingle();
             if (uid !== id) return;
             syncFailed = !!error;
+            if (!error) loaded = id;
             if (data) next = C.merge(next, data.data);
             const guest = read(null);
             if (!error && C.isEmpty(next) && !C.isEmpty(guest)) {
@@ -465,12 +476,13 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
         if (!window.Learn) return;
         const extra = g => ['own', 'custom'].includes(g) && !themesOf(g).length;
+        // Общие темы приходят из базы позже, поэтому сам выбор не сбрасываем
+        const shown = extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
-            .map(g => `<button type="button" class="ln-chip ${g[0] === group && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
+            .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
             ${window.Sets.waiting ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>На проверке: ${window.Sets.waiting}</button>` : ''}</div>`;
-        if (extra(group)) group = 'stud';
         if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
-        const themes = themesOf(group);
+        const themes = themesOf(shown);
         const current = themes.find(id => C.nextStage(progress, id) >= 0) || themes[0];
         const id = themes.includes(openTheme) ? openTheme : current;
         const next = C.nextStage(progress, id), fresh = C.isEmpty(progress);
@@ -490,7 +502,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                         ${icon(s.kind)}<span><b>${s.name}</b><small>${s.about}</small></span>${stars ? star(stars) : ''}</button></li>`;
                 }).join('')}</ol>
                 <button type="button" class="ln-btn wide" data-stage="${Math.max(0, next)}" data-theme="${esc(id)}">${next < 0 ? 'Пройти ещё раз' : fresh ? 'Начать первый диалог' : C.themeStars(progress, id) ? 'Продолжить' : 'Начать'}</button>
-                ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : ''}
+                ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : window.Sets.adminTools(id)}
                 ${waiting ? `<button type="button" class="ln-btn ghost wide" data-review>Вспомнить ${Math.min(waiting, 15)} ${plural(Math.min(waiting, 15), 'фразу', 'фразы', 'фраз')}</button>` : ''}
             </section>
             ${fresh ? '' : `<p class="ln-rank"><b>${rank.name}</b><span class="ln-meter"><i style="width:${rank.next ? (xp - rank.from) / (rank.next[0] - rank.from) * 100 : 100}%"></i></span>

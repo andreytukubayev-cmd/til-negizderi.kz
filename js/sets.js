@@ -43,7 +43,7 @@ else window.Sets = (() => {
         const { data, error } = await db.from('shared_sets').select('id,title_ru,title_kk,phrases,status').order('created_at').limit(300);
         if (error) return console.warn('Общие наборы не загружены:', error.message);
         shared = new Map(data.map(d => [d.id, { ru: d.title_ru, kk: d.title_kk, p: d.phrases, status: d.status }]).filter(([, s]) => SetsCore.valid(s)));
-        for (const key of Object.keys(window.WHEELS_LIBRARY)) if (key.startsWith('custom_pub-') && !shared.has(key.slice(11))) delete window.WHEELS_LIBRARY[key];
+        for (const key of Object.keys(window.WHEELS_LIBRARY)) if (key.startsWith('custom_pub-') && shared.get(key.slice(11))?.status !== 'approved') delete window.WHEELS_LIBRARY[key];
         const mine = new Set(Object.values(window.Learn.sets).map(s => s.pub));
         for (const [id, s] of shared) if (s.status === 'approved' && !mine.has(id)) window.WHEELS_LIBRARY[`custom_pub-${id}`] = SetsCore.theme(s);
         admin = window.currentUserId ? (await db.rpc('is_site_admin')).data === true : false;
@@ -77,6 +77,8 @@ else window.Sets = (() => {
             <button type="button" class="ln-chip" data-set="edit">Изменить</button>
             <button type="button" class="ln-chip" data-set="delete">${asking === `-${id}` ? 'Точно удалить?' : 'Удалить'}</button>`}</section>`;
     }
+    // Хозяин сайта может убрать уже опубликованный набор
+    const adminTools = id => admin && id.startsWith('custom_pub-') ? `<section class="ln-set" data-id="${esc(id.slice(11))}"><button type="button" class="ln-chip" data-set="hide">${asking === `-${id.slice(11)}` ? 'Точно убрать?' : 'Убрать из общих тем'}</button></section>` : '';
     function review() {
         return `<h2>На проверке</h2>${waiting().map(([id, s]) => `<section class="ln-set check" data-id="${id}"><h3>${esc(s.ru)} <small lang="kk">${esc(s.kk)}</small></h3>
             <ol>${[0, 1, 2, 3, 4, 5].map(i => `<li>${SetsCore.dialog(s, i).map(l => `<b lang="kk">${esc(l.kk)}</b> <span>${esc(l.ru)}</span>`).join('<br>')}</li>`).join('')}</ol>
@@ -96,8 +98,9 @@ else window.Sets = (() => {
         else if (act === 'send') { b.disabled = true; asking = null; await share(id); }
         else if (act === 'edit') { window.Learn.openDevice(); window.toggleInlineConstructor(`own_${id}`); return; }
         else if (act === 'delete') { if (asking !== `-${id}`) asking = `-${id}`; else { asking = null; window.Learn.removeSet(id); } }
+        else if (act === 'hide') { if (asking !== `-${id}`) asking = `-${id}`; else { asking = null; await decide(id, 'rejected'); } }
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, tools, review, get waiting() { return waiting().length; } };
+    return { ...SetsCore, load, tools, adminTools, review, get waiting() { return waiting().length; } };
 })();

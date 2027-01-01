@@ -16,8 +16,8 @@ const VOICES = {
   w: { model: 'r', lang: 'ru', rate: 28665, pace: 1.3 }
 };
 const MAX_TEXT = 160;
-const PERSON_LIMIT = 400;   // новых фраз в сутки на человека или адрес
-const SITE_LIMIT = 3000;
+const PERSON_LIMIT = 200;   // новых фраз в сутки на человека или адрес
+const SITE_LIMIT = 600;      // бесплатный тариф Vercel даёт ограниченное время процессора в месяц
 const file = name => join(process.cwd(), 'voices', name);
 
 ort.env.wasm.numThreads = 1;
@@ -67,7 +67,7 @@ export async function synthesize(text, voice) {
 export default async function handler(req, res) {
   const fail = (status, error) => { res.setHeader('Cache-Control', 'no-store'); return res.status(status).json({ error }); };
   if (req.method !== 'GET') return fail(405, 'Method not allowed');
-  if (!sameSite(req)) return fail(403, 'Запрос с другого сайта');
+  if (!sameSite(req) || !(req.headers['sec-fetch-site'] || req.headers.referer)) return fail(403, 'Запрос с другого сайта');
   const text = String(req.query.t || '').replace(/\s+/g, ' ').trim(), voice = Object.hasOwn(VOICES, req.query.v) ? req.query.v : 'm';
   if (!text || text.length > MAX_TEXT || !/\p{Script=Cyrillic}/u.test(text)) return fail(400, 'Нужна фраза на казахском или русском');
   const who = await identify(req);
