@@ -18,11 +18,14 @@ const LearnCore = (() => {
         { kind: 'wheels', hard: 'kk', name: 'Без перевода', about: 'на колёсах только казахский' },
         { kind: 'wheels', hard: 'ear', name: 'На слух', about: 'слов на колёсах нет, только голос' }
     ];
-    // Ступени места. Полная лесенка пока пробуется на одной теме
-    const FULL = ['stud_stolovaya'];
-    const stepsOf = theme => [{ name: 'С переводом', about: 'слушаем, понимаем и собираем разговоры', stages: [0, 1, 2, 3] },
-        ...(FULL.includes(theme) ? [{ stages: [5] }, { stages: [6] }, { name: 'Говорю сам', about: 'вы вместо парня, вслух', stages: [4] }] : [{ stages: [4] }])]
-        .map(s => ({ ...STAGES[s.stages[0]], ...s }));
+    // Ступени места: меняем здесь, и они меняются сразу во всех местах. stages это номера из STAGES
+    const TOGETHER = { name: 'С переводом', about: 'слушаем, понимаем и собираем разговоры', stages: [0, 1, 2, 3] };
+    const LADDER = [TOGETHER, { stages: [5] }, { stages: [6] }, { name: 'Говорю сам', about: 'вы вместо парня, вслух', stages: [4] }];
+    // В переулках и в наборах пользователей лесенка короткая
+    const SHORT = [TOGETHER, { stages: [4] }];
+    const City = typeof CityCore === 'undefined' ? require('./map.js') : CityCore;
+    const onMainRoad = theme => { const at = City.spot(theme.split('_')[0], theme); return !!at && !at.side; };
+    const stepsOf = theme => (onMainRoad(theme) ? LADDER : SHORT).map(s => ({ ...STAGES[s.stages[0]], ...s }));
     const stagesOf = theme => stepsOf(theme).flatMap(s => s.stages);
     const RANKS = [[0, 'Новичок'], [100, 'Слушатель'], [300, 'Собеседник'], [700, 'Рассказчик'], [1500, 'Знаток'], [3000, 'Мастер']];
     function rank(xp) {
@@ -250,7 +253,7 @@ const LearnCore = (() => {
             .slice(0, limit).map(x => x.b);
     }
 
-    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, STAGES, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
+    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, STAGES, onMainRoad, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
         sanitize, merge, grade, addXp, totalXp, streak, buildBank, due, lessonItems, options, tiles, words,
         lessonPlan, reviewPlan, findExact, findSimilar, shuffle };
 })();
@@ -749,7 +752,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (narrow.matches) show('wheel');
     }
     // На полной лесенке человек встаёт на место парня, на короткой отвечает за девушку
-    const manRole = theme => C.stagesOf(theme).length > 5;
+    const manRole = theme => C.onMainRoad(theme);
     function playRole(theme, n) {
         const sectors = C.shuffle([0, 1, 2, 3, 4, 5]).slice(0, 3), data = window.WHEELS_LIBRARY[theme];
         const mine = manRole(theme) ? [0, 2] : [1];
