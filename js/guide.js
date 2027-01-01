@@ -111,7 +111,7 @@ else window.Guide = (() => {
             const small = a.b - a.y < 90 && a.r - a.x < 130 && !!found(step.at)[0].closest('.ln-tabs');
             if (small && !step.act) $('.gd-hand').hidden = true;
             const [hx, hy] = first ? [first.left + first.width * (small ? .92 : .72), first.top + first.height * .55] : [cx, a.b - 22];
-            $('.gd-hand').style.transform = `translate(${Math.min(W - 40, hx - 24)}px, ${Math.min(H - 48, hy)}px)`;
+            $('.gd-hand').style.transform = `translate(${Math.min(W - 40, hx - 24)}px, ${Math.min(H - 14, hy)}px)`;
         }
         if (tv) {
             // Субтитры под парнем: у нижнего края экрана, рядом с ним
@@ -247,7 +247,7 @@ else window.Guide = (() => {
     function visit() {
         setTimeout(() => {
             const name = current();
-            if (!name || run || seen.has(name) || window.Device?.game && found('.calculator-device').length || window.isConstructorMode || document.querySelector('dialog[open], .sidebar.open')) return;
+            if (!name || run || seen.has(name) || window.Device?.game && found('.calculator-device').length || window.isConstructorMode || document.querySelector('dialog[open], .sidebar.open, .calculator-device.role')) return;
             const first = !seen.size;
             if (name === 'hello') seen.add('learn');
             start(name, first);

@@ -253,7 +253,7 @@ const LearnCore = (() => {
             .slice(0, limit).map(x => x.b);
     }
 
-    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, STAGES, onMainRoad, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
+    return { INTERVALS, LEARNED_BOX, CIRCLES, CIRCLE_RU, STAGES, onMainRoad, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
         sanitize, merge, grade, addXp, totalXp, streak, buildBank, due, lessonItems, options, tiles, words,
         lessonPlan, reviewPlan, findExact, findSimilar, shuffle };
 })();
@@ -561,7 +561,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 ${after ? `<button type="button" class="ln-btn ghost wide" data-listen="${esc(after)}">Слушать дальше: ${esc(titleOf(after))}</button>` : ''}</section>`
             : `<section class="ln-task ln-hear"><p class="ln-kicker">${esc(titleOf(theme))}. Диалог ${n + 1} из 6</p><h2>Слушайте и повторяйте</h2>
                 <ul>${themeDialog(theme, n).map((l, i) => `<li class="${i === line ? 'now' : i < line ? 'past' : ''}"><b lang="kk">${esc(l.kk)}</b><span>${esc(l.ru)}</span><span class="ln-wait"><i></i></span></li>`).join('')}</ul>
-                ${window.Device?.sound === false ? '<p class="ln-note" role="alert">Звук выключен. Его включает ручка «Звук» на экране с колёсами.</p>' : ''}
+                ${window.Device?.sound === false ? '<p class="ln-note" role="alert">Звук выключен. Его включает ручка «Звук» на вкладке с колёсами.</p>' : ''}
                 <div class="ln-foot"><button type="button" class="ln-btn" data-listen-pause>${state === 'pause' ? 'Продолжить' : 'Пауза'}</button>
                 <button type="button" class="ln-btn ghost" data-listen-next>Дальше</button>
                 <button type="button" class="ln-btn ghost" data-listen-end>Закончить</button></div></section>`;
@@ -639,7 +639,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         dock();
         $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Первый разговор</h2>
             <ol><li>Сначала смотрите: парень покажет линейки и колёса.</li><li>Потом соберите разговор сами.</li></ol>
-            <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
+            <button type="button" class="ln-btn ghost" data-abort>На главную</button></section>`;
         window.startMission(1, () => {
             localStorage.setItem('tn_tour', '1');
             $('learnView').innerHTML = `<section class="ln-result">${star(3)}<h2>Ваш первый разговор собран!</h2>
@@ -671,7 +671,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <button type="button" class="ln-btn wide ln-start" data-final-go>${n ? 'Дальше' : 'Начать'}</button>
             <div class="ln-lamps" role="img" aria-label="Верно с первого раза: ${right}">${list.map((_, i) => `<i class="${final.log?.[i] === true ? 'on' : final.log?.[i] === false ? 'off' : ''}"></i>`).join('')}</div>
             ${window.City.draw(g, themesOf(g).map(t => ({ id: t, name: titleOf(t), stars: 0, full: list.indexOf(t) >= 0 && list.indexOf(t) < n })), id, id, { evening: true })}
-            <button type="button" class="ln-btn ghost wide" data-abort>Прервать</button></section>`;
+            <button type="button" class="ln-btn ghost wide" data-abort>На главную</button></section>`;
         $('learnView').scrollTop = 0;
         window.City.go(g, id);
     }
@@ -680,7 +680,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (window.Device?.game) window.stopMission();
         window.loadTheme(theme);
         $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">Вечер, место ${run.n + 1} из 8</p><h2>${esc(titleOf(theme))}</h2>
-            <p class="ln-note">На колёсах только казахский. Найдите подходящий ответ с первого раза.</p><button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
+            <p class="ln-note">На колёсах только казахский. Найдите подходящий ответ с первого раза.</p><button type="button" class="ln-btn ghost" data-abort>На главную</button></section>`;
         window.startMission(1, errors => {
             if (final !== run) return;
             (run.log ||= []).push(!errors);
@@ -740,13 +740,13 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>${C.STAGES[n].hard ? C.STAGES[n].name : 'Игра на колёсах'}</h2>
                     <div class="ln-lamps" role="img" aria-label="Собрано диалогов: ${done} из 3">${[0, 1, 2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>
                     ${C.STAGES[n].hard === 'ear' ? '<p class="ln-note">Слов на колёсах нет. Поверните колесо или нажмите на него, и фраза прозвучит.</p>' : C.STAGES[n].hard ? '<p class="ln-note">Русский перевод появится, только когда вы соберёте разговор.</p>' : ''}<ol><li>Парень задаёт вопрос.</li><li>Поверните среднее колесо, чтобы ответ девушки встал под стрелку.</li><li>Нажмите «Проверить». К вопросу может подойти несколько ответов.</li><li>Внутренним колесом выберите, что скажет парень, и послушайте весь разговор.</li></ol>
-                    <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
+                    <button type="button" class="ln-btn ghost" data-abort>На главную</button></section>`;
             };
             window.startMission(3, errors => complete(theme, n, 3 - Math.min(2, errors), 10), panel, C.STAGES[n].hard);
         } else {
             $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Ваша роль в сцене</h2>
                 <ol><li>${manRole(theme) ? 'Вы вместо парня: начинаете разговор и отвечаете на услышанное.' : 'Собеседник задаёт вопрос.'}</li><li>${manRole(theme) ? 'Говорите вслух' : 'Ответьте вслух'} по-казахски. На экране подсказка по-русски.</li><li>Послушайте образец и честно отметьте, получилось ли.</li></ol>
-                <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
+                <button type="button" class="ln-btn ghost" data-abort>На главную</button></section>`;
             playRole(theme, n);
         }
         if (narrow.matches) show('wheel');
@@ -783,7 +783,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <h2>${next < 0 ? 'Место пройдено!' : stars === 3 ? 'Отлично, без ошибок!' : 'Этап пройден'}</h2>
             <p>${stars < 3 ? 'Пройдите этап без ошибок, чтобы получить три звезды.' : ''} Сегодня набрано очков: ${progress.days[C.dayKey()] || 0}.</p>
             ${go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
-            <button type="button" class="ln-btn ghost wide" data-home>К маршруту</button>
+            <button type="button" class="ln-btn ghost wide" data-home>На главную</button>
             ${uid ? '' : '<p class="ln-keep">Звёзды хранятся только в этом браузере. <button type="button" class="ln-login">Войдите, чтобы не потерять</button></p>'}</section>`;
         window.Guide?.visit();
     }
@@ -957,7 +957,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             kk2ru: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div>${opts('ru')}`,
             ru2kk: () => `<div class="ln-phrase">${esc(item.ru)}</div>${opts('kk')}`,
             build: () => { s.tiles = C.tiles(item, s.bank); return `<div class="ln-phrase">${esc(item.ru)}</div><div class="ln-slot" id="slot" aria-live="polite"></div><div class="ln-tiles" id="tiles"></div>`; },
-            listen: () => `<div class="ln-listen"><button type="button" class="ln-round" data-say="${esc(item.kk)}" aria-label="Прослушать ещё раз">🔊</button>
+            listen: () => `<div class="ln-listen ln-sound"><button type="button" class="ln-round" data-say="${esc(item.kk)}" aria-label="Прослушать ещё раз">🔊</button>
                 <button type="button" class="ln-chip" data-slow="${esc(item.kk)}">Медленнее</button></div>${opts('ru')}`,
             speak: () => `<div class="ln-phrase">${esc(item.ru)}</div><div class="ln-listen">${micWorks ? '<button type="button" class="ln-round" id="micBtn" data-mic aria-label="Говорить в микрофон">🎤</button>' : ''}</div>
                 <p class="ln-note" id="micNote">${micWorks ? 'Нажмите на микрофон и говорите.' : 'Скажите вслух и проверьте себя.'}</p>`
@@ -966,7 +966,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             return `<div class="ln-opts">${C.options(item, s.bank, side).map(o => `<button type="button" class="ln-opt" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
         }
         $('learnView').innerHTML = `
-            <div class="ln-top"><button type="button" class="ln-icon" data-quit aria-label="Закрыть">✕</button>
+            <div class="ln-top"><button type="button" class="ln-exit" data-quit><span aria-hidden="true">‹</span> На главную</button>
                 <div class="ln-way">${s.title ? `<small>${esc(s.title)}</small>` : ''}<div class="ln-bar"><i style="width:${s.i / s.plan.length * 100}%"></i></div></div></div>
             <div class="ln-ask">${ask}</div>${body[type]()}
             <div class="ln-foot" id="foot">${type === 'intro' ? '<button type="button" class="ln-btn" data-next>Дальше</button>'
@@ -1008,6 +1008,24 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (found.circle === 'my') her = !her;
         voicePhrase(found.circle === 'my' ? { ...found, circle: her ? 'middle' : 'inner' } : found, false, { slow });
     }
+    // Звук прямо на экране с персонажами: выключить, включить с повтором, повторить, сказать медленнее
+    const mayHear = () => session && (session.locked || ['listen', 'kk2ru'].includes(session.plan[session.i]?.type));   // иначе это был бы ответ
+    function drawBar() {
+        const on = window.Device?.sound !== false, bar = $('tvBar');
+        $('lessonTv').classList.toggle('task', view === 'learn' && !!session);
+        const key = bar.querySelector('[data-bar=sound]');
+        key.setAttribute('aria-pressed', on);
+        key.setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук и повторить');
+        for (const k of ['again', 'slow']) bar.querySelector(`[data-bar=${k}]`).disabled = !mayHear();
+    }
+    function onBar(e) {
+        const what = e.target.closest('button')?.dataset.bar, off = window.Device.sound === false;
+        if (!what || !session) return;
+        if (what === 'sound' || off) $('keySound').click();
+        if (what === 'sound' && !off) window.Scene.stop();
+        else if (mayHear()) voiceButton(session.plan[session.i].item.kk, what === 'slow');
+        drawBar();
+    }
     // На телефоне экран с персонажами переезжает к уроку и словарю
     function dock() {
         const here = narrow.matches && (view === 'dict' && phraseStage || view === 'learn' && (session || listening && listening.state !== 'end') || view === 'chat' && chatStage), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
@@ -1015,6 +1033,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (screen.parentElement !== home) home.prepend(screen);
         $('lessonTv').classList.toggle('low', view === 'dict');
         $('lessonTv').classList.toggle('plain', view === 'learn');
+        drawBar();
         if (here) window.Scene.prepare(view === 'dict' && window.WHEELS_LIBRARY[place] ? place : window.currentTheme);
     }
     // Самопроверка: показать и озвучить ответ, дальше человек честно оценивает себя
@@ -1057,6 +1076,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             if (b.dataset.opt === item.kk || b.dataset.opt === item.ru) b.classList.add('ok');
         });
         document.querySelectorAll('.ln-tile, #micBtn').forEach(b => { b.disabled = true; });
+        drawBar();
         $('foot').className = `ln-foot ${ok ? 'ok' : 'bad'}`;
         $('foot').innerHTML = `<div role="status"><b>${ok ? 'Верно!' : 'Правильный ответ:'}</b>
             ${ok && type !== 'listen' ? '' : `<span lang="kk">${esc(item.kk)}</span> <small>${esc(item.ru)}</small>`}</div>
@@ -1084,7 +1104,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         save();
         $('learnView').innerHTML = `<section class="ln-result"><h2>Фразы освежили</h2>
             <p>Верных ответов: ${s.right} из ${s.answered}. Каждая фраза вернётся, когда её пора будет вспомнить.</p>
-            <button type="button" class="ln-btn wide" data-home>К маршруту</button></section>`;
+            <button type="button" class="ln-btn wide" data-home>На главную</button></section>`;
     }
 
     const openDevice = () => { if (narrow.matches) show('wheel'); };
@@ -1105,6 +1125,20 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
 
     /* ---------- События ---------- */
+    // Выход на карту из любого занятия
+    function goHome() {
+        stopMic();
+        endListen();
+        if (window.Device?.game) window.stopMission();
+        window.Scene.stop();
+        hush();
+        session = final = null;
+        checking = false;
+        window.Device.follow(null, false);
+        dock();
+        render();
+        $('learnView').scrollTop = 0;
+    }
     function onClick(e) {
         const b = e.target.closest('button, [data-open]');
         if (!b) return;
@@ -1138,7 +1172,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (d.del) { progress.saved[d.del] = { del: 1, t: Date.now() }; delete progress.items[d.del]; save(); return renderDictList(); }
         if ('home' in d) { openTheme = null; return render(); }
         if (!session) return;
-        if ('quit' in d) { stopMic(); window.Scene.stop(); hush(); session = null; window.Device.follow(null, false); dock(); return render(); }
+        if ('quit' in d) return goHome();
         if ('next' in d) { session.i++; return step(); }
         if ('check' in d) return check();
         if ('mic' in d) return listenMic();
@@ -1156,7 +1190,9 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     document.addEventListener('DOMContentLoaded', () => {
         $('learnView').addEventListener('click', onClick);
-        document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => show(t.dataset.view)));
+        $('tvBar').addEventListener('click', onBar);
+        document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => t.dataset.view === 'learn' && view === 'learn' ? goHome() : show(t.dataset.view)));
+        document.querySelector('.chat-header h1').addEventListener('click', () => { show('learn'); goHome(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
         placeSets();
         show('learn');

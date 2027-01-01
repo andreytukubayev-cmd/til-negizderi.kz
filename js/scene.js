@@ -212,7 +212,7 @@ window.Scene = (() => {
         look(who);
         caption('', '');
         if (window.Device?.sound !== false && russian && !kkOnly && item.ru) window.Learn.preload(item.ru, who === 'far' ? 'w' : 'r')?.catch(() => {});
-        if (window.Device?.sound === false) hint('Звук выключен, его включает ручка «Звук»', 'warn');
+        if (window.Device?.sound === false) hint('Звук выключен, включите его кнопкой «Звук»', 'warn');
         playing(true);
         utterBoth(item, who, () => {
             if (onEnd) { stop(); return onEnd(); }

@@ -283,8 +283,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .turn-keys button.down { transform: translateY(4px); filter: brightness(1.15); box-shadow: inset 0 3px 6px #0006; }
 
 /* Пока человек отвечает в уроке, колёса не подсказывают */
-.quiz .wheel text, .role .wheel text, .role .strip-cell > *, .quiz .strip-cell > *, .quiz #wheelsDisplay .txt-box { visibility: hidden; }
-.quiz .calc-wheels-deck, .quiz .turn-keys, .quiz .tv-panel, .role .calc-wheels-deck, .role .turn-keys, .role .tv-panel { opacity: .4; pointer-events: none; }
+/* Аппарат прячет слова, только пока человек в уроке. На других вкладках он живой, даже если урок не закончен */
+body[data-view=learn] .quiz .wheel text, .role .wheel text, .role .strip-cell > *, body[data-view=learn] .quiz .strip-cell > *, body[data-view=learn] .quiz #wheelsDisplay .txt-box { visibility: hidden; }
+body[data-view=learn] .quiz .calc-wheels-deck, body[data-view=learn] .quiz .turn-keys, body[data-view=learn] .quiz .tv-panel, .role .calc-wheels-deck, .role .turn-keys, .role .tv-panel { opacity: .4; pointer-events: none; }
 /* Экран с персонажами над уроком на телефоне: те же размеры, уменьшенные вдвое */
 #lessonTv { flex: 0 0 auto; height: min(27vh, 250px); margin: 0 0 12px; overflow: hidden; }
 #lessonTv[hidden] { display: none; }
@@ -538,7 +539,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .spot.full .w, .city[data-time="3"] .w { fill: #ffe27a; } .spot.full .pad { fill: #ffcf33; } .won { fill: #ffb400; stroke: #fff; stroke-width: 2.5; paint-order: stroke; }
 .spot[aria-current] .pad { fill: #cb3b25; } .spot:focus-visible .pad { stroke: var(--gold); stroke-width: 4; }
 .spot .name text { text-anchor: middle; font-size: 11px; font-weight: 600; fill: var(--name); stroke: var(--glow); stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; } .spot[aria-current] .name text { font-weight: 800; }
-.pulse { fill: none; stroke: #cb3b25; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-out infinite; } @keyframes pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
+.pulse { fill: none; stroke: #cb3b25; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: city-pulse 1.8s ease-out infinite; } @keyframes city-pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
 .goal:not(.open) { opacity: .9; } .sun { transform-box: fill-box; transform-origin: center; animation: sun 3s ease-in-out infinite; } @keyframes sun { 50% { transform: scale(1.1); } }
 .man { pointer-events: none; filter: drop-shadow(0 2px 2px #0005); }
 .city-note { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 12px 14px; border-radius: 14px; background: #10181df2; color: #fff; font-weight: 600; line-height: 1.35; }
@@ -576,3 +577,43 @@ body:has(#guide:not([hidden])) .ln-tour { display: none; }
 #learnBadges u { text-decoration: none; } @media (max-width: 430px) { #learnBadges u { display: none; } }
 .ln-way { flex: 1; min-width: 0; } .ln-way small { display: block; margin-bottom: 4px; color: var(--soft); font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ln-way .ln-bar { flex: none; }
 .in-game[data-layout=C] .tv-keys { grid-template-columns: repeat(4, 1fr); } .in-game[data-layout=C] .tv-keys button { font-size: 15px; padding: 0 4px; line-height: 1.05; }
+
+/* ---------- Урок: главная кнопка всегда на виду, выход подписан ---------- */
+.chat-header h1 { cursor: pointer; }
+.ln-exit { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px 6px 10px; border: 0; border-radius: 12px; background: #d6e2e7; color: var(--ink); font-weight: 700; font-size: .92rem; white-space: nowrap; } .ln-exit span { font-size: 1.5rem; line-height: .8; }
+.ln-foot:has(button) { position: sticky; bottom: 0; z-index: 2; background: var(--page); box-shadow: 0 -10px 14px -4px var(--page); padding-block: 8px 10px; }
+.ln-foot.ok:has(button), .ln-foot.bad:has(button) { background: #dcf3e3; padding: 12px 14px; bottom: 6px; box-shadow: 0 0 0 8px var(--page); } .ln-foot.bad:has(button) { background: #fbe0da; }
+.ln-task .ln-foot:has(button) { background: var(--paper); box-shadow: 0 -10px 14px -4px var(--paper); }
+.ln-phrase:has(.ln-say) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ln-say { flex: none; }
+@media (max-width: 1099px) {
+    #learnView:has(> .ln-top) { display: flex; flex-direction: column; padding-bottom: 6px; } #learnView:has(> .ln-top) > * { width: 100%; flex: none; }
+    #learnView > .ln-foot:has(button) { margin-top: auto !important; }
+    #learnView > .ln-foot .ln-btn:only-child { flex: 1; }
+    .ln-ask { margin-top: 10px !important; } .ln-phrase { margin-bottom: 8px !important; } .ln-sub { margin-bottom: 8px !important; }
+}
+/* На невысоком телефоне сцена уступает место заданию */
+@media (max-width: 1099px) and (orientation: portrait) { #lessonTv.plain { height: clamp(118px, 100dvh - 410px, 270px); margin-bottom: 8px; } }
+@media (max-width: 700px) and (orientation: portrait) {
+    .ln-opts { grid-template-columns: 1fr 1fr; } .ln-opt { padding: 8px 10px; font-size: .98rem; line-height: 1.25; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+    #learnView > .ln-listen { margin: 4px 0 8px !important; }
+}
+/* Телефон на боку: в уроке шапка сайта уступает место заданию */
+@media (max-height: 500px) and (max-width: 1099px) {
+    .chat-area:has(.ln-top) .chat-header { display: none; } #learnView:has(> .ln-top) { padding-top: 8px; grid-row: 1 / 3 !important; }
+    .ln-ask { margin-top: 4px !important; font-size: .88rem; } .ln-phrase { font-size: 1.25rem; margin-bottom: 4px !important; } .ln-opt { min-height: 44px; padding: 5px 10px; font-size: .95rem; line-height: 1.2; } .ln-opts { gap: 6px; }
+    #learnView > .ln-listen { margin: 0 0 6px !important; } #learnView > .ln-listen .ln-round { width: 44px; height: 44px; font-size: 22px; }
+    .ln-foot.ok:has(button), .ln-foot.bad:has(button) { padding: 6px 12px; }
+}
+
+/* Полоса звука в нижней кромке экрана, лица она не закрывает */
+#tvBar { display: none; } #lessonTv { position: relative; }
+#lessonTv.task { background: #0b0f12; border-radius: 26px 26px 16px 16px; } #lessonTv.task #tvScreen { height: calc(200% - 84px); }
+#lessonTv.task #tvBar { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 6px; padding: 2px 10px 4px; }
+#tvBar button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; border: 0; border-radius: 10px; background: #26343c; color: #fff; font-size: .88rem; font-weight: 700; white-space: nowrap; }
+#tvBar svg { width: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tvBar button:disabled { opacity: .35; } #tvBar [aria-pressed=false] { background: #ff9d8f; color: #14202a; } #tvBar [aria-pressed=true] .off, #tvBar [aria-pressed=false] .on { display: none; }
+body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :is(.ln-say), body:has(#lessonTv.task:not([hidden])) #learnView > .ln-sound { display: none; }
+/* В уроке на телефоне шапка сайта не нужна: место отдано лицам и ответам */
+@media (max-width: 719px) { .chat-area:has(.ln-top) .chat-header { display: none; } }
+#lessonTv .tv-ru { right: auto; left: 26px; } #lessonTv.task + #learnView > .ln-ask { margin-top: 8px !important; }
