@@ -116,3 +116,31 @@ test('пачки кадров целы: все кадры персонажа, к
         assert.equal(seen.size, count);
     }
 });
+test('урок по ссылке: создаёт только вошедший, открывает любой', async () => {
+    const { default: lesson } = await import('../api/lesson.mjs');
+    const go = (method, extra) => new Promise(resolve => {
+        const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(d) { resolve({ ...d, status: this.code, cache: this.h['Cache-Control'] }); } };
+        lesson({ method, query: {}, ...extra, headers: { host: 'site.kz', origin: 'https://site.kz', ...extra.headers } }, res);
+    });
+    const p = Array.from({ length: 18 }, (_, i) => [`Сөз ${i}`, `Слово ${i}`]), auth = { authorization: 'Bearer t' };
+    assert.equal((await go('GET', { query: { id: 'abcdefgh' } })).status, 503);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x';
+    let row = null;
+    global.fetch = async (u, o = {}) => {
+        u = String(u);
+        if (u.includes('/auth/v1/user')) return Response.json({ id: 'u1' });
+        if (u.includes('ai_take')) return Response.json(true);
+        if (o.method === 'POST') { row = JSON.parse(o.body); return new Response('', { status: 201 }); }
+        return Response.json(row && u.includes(`id=eq.${row.id}`) ? [row] : []);
+    };
+    assert.equal((await go('POST', { body: { ru: 'Тест', p } })).status, 401);
+    assert.equal((await go('POST', { body: { ru: 'Тест', p: p.slice(1) }, headers: auth })).status, 400);
+    assert.equal((await go('POST', { body: { ru: 'Тест', p }, headers: { ...auth, origin: 'https://evil.com' } })).status, 403);
+    const made = await go('POST', { body: { ru: ' Тест ', p }, headers: auth });
+    assert.match(made.id, /^[a-z0-9]{8}$/); assert.equal(row.user_id, 'u1'); assert.equal(row.title_ru, 'Тест');
+    const got = await go('GET', { query: { id: made.id } });
+    assert.deepEqual(got.p, p); assert.match(got.cache, /s-maxage/); assert.equal(got.user_id, undefined);
+    assert.equal((await go('GET', { query: { id: 'zzzzzzzz' } })).status, 404);
+    assert.equal((await go('GET', { query: { id: 'x&id=neq.1' } })).status, 404);
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+});

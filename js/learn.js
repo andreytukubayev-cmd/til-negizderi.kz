@@ -282,7 +282,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         for (const [id, s] of Object.entries(sets)) window.WHEELS_LIBRARY[`own_${id}`] = window.Sets.theme(s);
     }
     function saveSet(set, id = Date.now().toString(36)) {
-        progress.sets[id] = { ru: set.ru, kk: set.kk, p: set.p, t: Date.now(), ...(set.pub && { pub: set.pub }) };
+        progress.sets[id] = { ru: set.ru, kk: set.kk, p: set.p, t: Date.now(), ...(set.pub && { pub: set.pub }), ...(set.link && { link: set.link }) };
         placeSets();
         save();
         return `own_${id}`;
@@ -351,7 +351,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     const bank = () => C.buildBank(window.WHEELS_LIBRARY, progress.saved);
     const GROUPS = [
         ['stud', 'Учёба', 'Я учусь', 'столовая, пары, общежитие'], ['prof', 'Преподавание', 'Я преподаю', 'уроки, собрания, педсовет'],
-        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
+        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['class', 'Уроки учителя'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
     ];
     // Две темы называются одинаково, различаем их собеседником
     const TITLES = { spec_telefon_grazhdanin: 'Звонок гражданина', spec_telefon_kollegi: 'Звонок коллеге' };
@@ -570,7 +570,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (final?.n < 8) return drawFinal();
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
         if (!window.Learn) return;
-        const extra = g => ['own', 'custom'].includes(g) && !themesOf(g).length;
+        const extra = g => ['class', 'own', 'custom'].includes(g) && !themesOf(g).length;
         // Общие темы приходят из базы позже, поэтому сам выбор не сбрасываем
         const shown = extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
@@ -1191,6 +1191,24 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (d.unpick) { session.picked.splice(Number(d.unpick), 1); return drawTiles(); }
     }
 
+    // Ученик пришёл по ссылке учителя: сразу показываем этот урок
+    async function openLink() {
+        const id = new URLSearchParams(location.search).get('lesson');
+        if (!id) return;
+        $('learnView').innerHTML = '<p class="ln-note" role="status">Открываем урок вашего учителя...</p>';
+        try {
+            const theme = await window.Sets.openClass(id);
+            history.replaceState(null, '', '/');
+            group = 'class';
+            localStorage.setItem('tn_group', group);
+            openTheme = theme;
+            session = null;
+            show('learn');
+        } catch (e) {
+            $('learnView').innerHTML = `<section class="ln-result"><h2>Урок не открылся</h2><p>${esc(e.message)}</p><a class="ln-btn wide" href="${esc(location.href)}">Попробовать ещё раз</a><a class="ln-btn ghost wide" href="/">На главную</a></section>`;
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         $('learnView').addEventListener('click', onClick);
         $('tvBar').addEventListener('click', onBar);
@@ -1198,7 +1216,9 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         document.querySelector('.chat-header h1').addEventListener('click', () => { show('learn'); goHome(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
         placeSets();
+        window.Sets.placeClass();
         show('learn');
+        openLink();
         window.Sets.load();
         narrow.addEventListener('change', () => { dock(); if (view === 'wheel' && !narrow.matches) show('learn'); });
         // Вызовы Supabase нельзя делать прямо внутри onAuthStateChange: клиент может зависнуть

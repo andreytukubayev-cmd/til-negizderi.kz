@@ -248,6 +248,8 @@ else window.Guide = (() => {
         setTimeout(() => {
             const name = current();
             if (!name || run || seen.has(name) || window.Device?.game && found('.calculator-device').length || window.isConstructorMode || document.querySelector('dialog[open], .sidebar.open, .calculator-device.role')) return;
+            // Ученик пришёл по ссылке учителя: сразу к уроку, обход города ему не нужен
+            if (name === 'learn' && localStorage.getItem('tn_group') === 'class') return;
             const first = !seen.size;
             if (name === 'hello') seen.add('learn');
             start(name, first);

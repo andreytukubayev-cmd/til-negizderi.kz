@@ -64,6 +64,65 @@ else window.Sets = (() => {
         await load();
     }
 
+    /* ---------- Урок по ссылке: учитель даёт классу адрес или QR ---------- */
+    const KEPT = 'tn_class';
+    const kept = () => { try { return JSON.parse(localStorage.getItem(KEPT) || '{}'); } catch { return {}; } };
+    const linkOf = id => `${location.origin}/?lesson=${id}`;
+    // Открытые уроки остаются в браузере ученика и работают дальше без ссылки
+    function placeClass() {
+        for (const [id, s] of Object.entries(kept())) if (SetsCore.valid(s)) window.WHEELS_LIBRARY[`class_${id}`] = SetsCore.theme(s);
+    }
+    async function openClass(id) {
+        const r = await fetch(`/api/lesson?id=${encodeURIComponent(id)}`), s = await r.json().catch(() => ({}));
+        if (!r.ok || !SetsCore.valid(s)) throw new Error(s.error || 'Урок не открылся. Проверьте интернет и попробуйте ещё раз');
+        const all = Object.entries({ ...kept(), [s.id]: { ru: s.ru, kk: s.kk, p: s.p } }).slice(-20);
+        try { localStorage.setItem(KEPT, JSON.stringify(Object.fromEntries(all))); } catch (e) { console.warn('Урок не сохранён:', e); }
+        window.WHEELS_LIBRARY[`class_${s.id}`] = SetsCore.theme(s);
+        return `class_${s.id}`;
+    }
+    async function giveLink(id) {
+        const s = window.Learn.sets[id], { data } = await window.supabaseClient.auth.getSession();
+        const r = await fetch('/api/lesson', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+            body: JSON.stringify({ ru: s.ru, kk: s.kk, p: s.p })
+        });
+        const answer = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(answer.error || 'Не получилось. Попробуйте позже');
+        window.Learn.saveSet({ ...s, link: answer.id }, id);
+        return answer.id;
+    }
+    let qrReady = null;
+    const loadQr = () => qrReady ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'js/qr.js', onload: ok, onerror: () => { qrReady = null; no(new Error('QR не загрузился')); } })));
+    // Окно для экрана в классе: крупный QR, адрес и кнопки
+    async function showLink(name, id) {
+        let box = document.getElementById('classBox');
+        if (!box) {
+            document.body.append(box = Object.assign(document.createElement('dialog'), { id: 'classBox' }));
+            box.addEventListener('click', async e => {
+                const b = e.target.closest('button');
+                if (e.target === box || b?.dataset.do === 'close') return box.close();
+                if (b?.dataset.do === 'copy') {
+                    try { await navigator.clipboard.writeText(box.dataset.link); b.textContent = 'Ссылка скопирована'; }
+                    catch { getSelection().selectAllChildren(box.querySelector('.cls-link')); }
+                }
+                if (b?.dataset.do === 'send') navigator.share({ title: box.dataset.name, text: `Урок казахского: ${box.dataset.name}`, url: box.dataset.link }).catch(() => {});
+            });
+        }
+        Object.assign(box.dataset, { link: linkOf(id), name });
+        box.setAttribute('aria-label', 'Ссылка на урок для класса');
+        box.innerHTML = `<div class="cls-qr" role="img" aria-label="QR-код со ссылкой на урок"></div><div><h2>${esc(name)}</h2><p>Ученики наводят камеру или открывают ссылку. Входить им не нужно.</p>
+            <p class="cls-link">${esc(linkOf(id).replace(/^https?:\/\//, ''))}</p>
+            ${navigator.share ? '<button type="button" class="ln-btn wide" data-do="send">Отправить ученикам</button>' : ''}<button type="button" class="ln-btn ${navigator.share ? 'ghost ' : ''}wide" data-do="copy">Скопировать ссылку</button><button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button></div>`;
+        box.showModal();
+        try {
+            await loadQr();
+            const code = window.qrcode(0, 'M');
+            code.addData(linkOf(id));
+            code.make();
+            box.querySelector('.cls-qr').innerHTML = code.createSvgTag({ scalable: true, margin: 2 });
+        } catch (e) { console.warn(e); box.querySelector('.cls-qr').hidden = true; }
+    }
+
     // Что можно сделать со своим набором
     function tools(id) {
         const s = window.Learn.sets[id];
@@ -73,6 +132,7 @@ else window.Sets = (() => {
         const ask = asking === id && `<p>Набор попадёт в общие темы после проверки. Ваше имя не показывается. Проверьте, что в репликах нет личных данных.</p>
             <button type="button" class="ln-btn" data-set="send">Отправить на проверку</button> <button type="button" class="ln-btn ghost" data-set="cancel">Отмена</button>`;
         return `<section class="ln-set" data-id="${esc(id)}">${ask || `${text ? `<p>${text}</p>` : ''}${note ? `<p role="alert">${note}</p>` : ''}
+            <button type="button" class="ln-btn wide" data-set="class">${s.link ? 'Показать ссылку для класса' : 'Дать классу ссылку'}</button>
             ${!state || state === 'rejected' ? '<button type="button" class="ln-chip" data-set="share">Поделиться с другими</button>' : ''}
             <button type="button" class="ln-chip" data-set="edit">Изменить</button>
             <button type="button" class="ln-chip" data-set="delete">${asking === `-${id}` ? 'Точно удалить?' : 'Удалить'}</button>`}</section>`;
@@ -94,6 +154,15 @@ else window.Sets = (() => {
             if (!window.currentUserId) note = 'Чтобы поделиться, войдите через Google: кнопка «Войти» справа вверху.';
             else if (!SetsCore.complete(window.Learn.sets[id])) note = 'Заполните все шесть диалогов, потом набор можно отправить.';
             else asking = id;
+        } else if (act === 'class') {
+            const s = window.Learn.sets[id];
+            if (s.link) return showLink(s.ru, s.link);
+            if (!window.currentUserId) note = 'Чтобы получить ссылку, войдите через Google: кнопка «Войти» справа вверху.';
+            else if (!SetsCore.complete(s)) note = 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
+            else {
+                b.disabled = true;
+                try { const link = await giveLink(id); window.Learn.refresh(); return showLink(s.ru, link); } catch (error) { note = error.message; }
+            }
         } else if (act === 'cancel') asking = null;
         else if (act === 'send') { b.disabled = true; asking = null; await share(id); }
         else if (act === 'edit') { window.Learn.openDevice(); window.toggleInlineConstructor(`own_${id}`); return; }
@@ -102,5 +171,5 @@ else window.Sets = (() => {
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, tools, adminTools, review, get waiting() { return waiting().length; } };
+    return { ...SetsCore, load, placeClass, openClass, tools, adminTools, review, get waiting() { return waiting().length; } };
 })();
