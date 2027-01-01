@@ -111,6 +111,7 @@ export default async function handler(req, res) {
     return fail(res, 429, 'limit', 'Сегодня ИИ уже ответил на максимум вопросов. Завтра он снова будет доступен.');
   }
 
+  res.setHeader('X-Base', baseState());   // теперь и после счётчиков
   try {
     const r = await fetch('https://api.deepseek.com/v1/chat/completions', {
       method: 'POST',
