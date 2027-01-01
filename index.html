@@ -190,7 +190,7 @@
         <nav class="ln-tabs" role="tablist" aria-label="Разделы">
             <button type="button" role="tab" class="ln-tab" data-view="learn">Маршрут</button>
             <button type="button" role="tab" class="ln-tab only-narrow" data-view="wheel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M4.2 7.5l3.5 2M16.3 14.5l3.5 2M19.8 7.5l-3.5 2M7.7 14.5l-3.5 2"/></svg>Колёса</button>
-            <button type="button" role="tab" class="ln-tab" data-view="dict">Словарь</button>
+            <button type="button" role="tab" class="ln-tab" data-view="dict">Фразы</button>
             <button type="button" role="tab" class="ln-tab" data-view="chat">ИИ-чат</button>
             <button type="button" role="tab" class="ln-tab" data-view="stats">Итоги</button>
         </nav>
@@ -210,6 +210,17 @@
     
     <script>
         if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js');
+        // Вкладка, открытая со вчера, сама берёт новую версию, когда к ней возвращаются. Занятие и игру не прерываем
+        let build = '';
+        const freshBuild = async () => {
+            try {
+                const now = (await (await fetch('/sw.js', { cache: 'no-store' })).text()).match(/til-v\d+/)?.[0];
+                if (build && now && now !== build && !window.Learn?.inLesson && !window.Device?.game && !window.Scene?.busy && !window.isConstructorMode && !document.getElementById('userInput').value) location.reload();
+                else build ||= now || '';
+            } catch (e) { /* нет сети */ }
+        };
+        freshBuild();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) freshBuild(); });
 
         // === Управление левым меню ===
         const menuToggle = document.getElementById('menuToggle');
