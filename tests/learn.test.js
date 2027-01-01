@@ -41,11 +41,18 @@ test('слияние устройств ничего не теряет, удал
     const m = C.merge(a, b);
     assert.equal(m.items.x.b, 3); assert.ok(m.items.y); assert.equal(C.totalXp(m), 17); assert.ok(m.saved.s.del);
 });
-test('проверка ввода', () => {
-    assert.equal(C.checkTyped('бұл не', 'Бұл не?'), 'ok');
-    assert.equal(C.checkTyped('бул не', 'Бұл не?'), 'almost');
-    assert.equal(C.checkTyped('бұл кім', 'Бұл не?'), 'wrong');
-    assert.equal(C.checkTyped('', 'Бұл не?'), 'wrong');
+test('сравнение сказанного с фразой', () => {
+    assert.equal(C.similarity('бул не', 'Бұл не?'), 1);
+    assert.ok(C.similarity('кешіріңіз қайталай аласызба', 'Кешіріңіз, қайталай аласыз ба?') > 0.9);
+    assert.ok(C.similarity('бұл сорпа', 'Картамен төлеуге бола ма?') < 0.5);
+    assert.equal(C.similarity('', 'Бұл не?'), 0);
+});
+test('каждая фраза тем озвучена', () => {
+    const fs = require('node:fs'), names = new Set(JSON.parse(fs.readFileSync(`${__dirname}/../audio/index.json`)));
+    for (const b of bank) {
+        const n = C.audioName(b.kk, b.circle === 'middle' ? 'f' : 'm');
+        assert.ok(names.has(n) && fs.statSync(`${__dirname}/../audio/${n}.mp3`).size > 3000, b.kk);
+    }
 });
 test('поиск в базе', () => {
     assert.equal(C.findExact(bank, 'сколько это стоит').kk, 'Бұл қанша тұрады?');

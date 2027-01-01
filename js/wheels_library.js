@@ -1516,7 +1516,7 @@ Object.assign(window.WHEELS_LIBRARY, {
             { kk: "Қай мекенжайға келуім керек?", ru: "По какому адресу мне прийти?" }
         ],
         middle: [
-            { kk: "Сәлеметсіз бе, мен ЦОНнан хаabarласамын", ru: "Здравствуйте, звоню из ЦОНа" },
+            { kk: "Сәлеметсіз бе, мен ЦОНнан хабарласамын", ru: "Здравствуйте, звоню из ЦОНа" },
             { kk: "2-ші бөлім, жер қатынастары", ru: "2-й отдел, земельные отношения" },
             { kk: "Сайтта немесе СМС келеді", ru: "На сайте или придёт СМС" },
             { kk: "Электронды өтінім жіберіңіз немесе келіңіз", ru: "Отправьте электронную заявку или придите" },
@@ -1642,6 +1642,7 @@ window.loadCustomThemes = async function() {
             if (outerSegments.length === 6 && middleSegments.length === 6 && innerSegments.length === 6) {
                 window.WHEELS_LIBRARY[themeId] = {
                     titleRu: theme.title_ru,
+                    owner: theme.user_id,
                     keywords: [
                         String(theme.title_ru).toLowerCase(), 
                         String(theme.title_kk).toLowerCase()

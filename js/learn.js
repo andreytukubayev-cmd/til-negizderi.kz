@@ -12,14 +12,35 @@ const LearnCore = (() => {
     const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е')
         .replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
-    // Сравнение без казахских букв: «калай» и «қалай» считаем опечаткой, а не ошибкой
-    const KK = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и' };
-    const plain = s => norm(s).replace(/[әғқңөұүһі]/g, c => KK[c]);
+    // Без казахских букв и пробелов: распознавание речи часто путает «қ» и «к»
+    const KK = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и', ы: 'и' };
+    const plain = s => norm(s).replace(/[әғқңөұүһіы]/g, c => KK[c]).replace(/[\s-]/g, '');
 
-    function checkTyped(input, answer) {
-        if (norm(input) === norm(answer)) return 'ok';
-        if (norm(input) && plain(input) === plain(answer)) return 'almost';
-        return 'wrong';
+    // Насколько сказанное похоже на фразу: от 0 до 1
+    function similarity(heard, answer) {
+        const a = plain(heard), b = plain(answer);
+        if (!a || !b) return 0;
+        let row = [...Array(b.length + 1).keys()];
+        for (let i = 1; i <= a.length; i++) {
+            const next = [i];
+            for (let j = 1; j <= b.length; j++) {
+                next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            row = next;
+        }
+        return 1 - row[b.length] / Math.max(a.length, b.length);
+    }
+
+    const BASICS = [
+        { ru: 'Привет', kk: 'Сәлем' }, { ru: 'Здравствуйте', kk: 'Сәлеметсіз бе' }, { ru: 'Как дела', kk: 'Қалыңыз қалай' },
+        { ru: 'Спасибо', kk: 'Рахмет' }, { ru: 'До свидания', kk: 'Сау болыңыз' }
+    ];
+
+    // Имя звукового файла зависит от текста: если фразу изменить, старая озвучка не прозвучит
+    function audioName(kk, voice) {
+        let h = 0x811c9dc5;
+        for (const c of norm(kk)) h = Math.imul(h ^ c.codePointAt(0), 0x01000193) >>> 0;
+        return voice + h.toString(16).padStart(8, '0');
     }
 
     function dayKey(date = new Date()) {
@@ -152,22 +173,23 @@ const LearnCore = (() => {
 
     const produce = item => words(item.kk).length > 1 ? 'build' : 'ru2kk';
 
+    // Порядок как у ребёнка: сначала услышать и понять, потом сказать. Письма и правил в уроке нет
     function lessonPlan(items) {
         const plan = [];
         for (let i = 0; i < items.length; i += 3) {
             const part = items.slice(i, i + 3);
             part.forEach(item => plan.push({ type: 'intro', item }));
-            shuffle(part).forEach(item => plan.push({ type: 'kk2ru', item }));
+            shuffle(part).forEach(item => plan.push({ type: 'listen', item }));
             shuffle(part).forEach(item => plan.push({ type: 'ru2kk', item }));
         }
-        shuffle(items).forEach(item => plan.push({ type: produce(item), item }));
+        shuffle(items).forEach(item => plan.push({ type: 'speak', item }));
         return plan;
     }
 
     function reviewPlan(p, items) {
         return items.map(item => {
             const b = p.items[item.id]?.b || 0;
-            return { type: b >= 3 ? 'type' : b === 2 ? produce(item) : 'kk2ru', item };
+            return { type: b >= 3 ? 'speak' : b === 2 ? produce(item) : 'listen', item };
         });
     }
 
@@ -190,7 +212,7 @@ const LearnCore = (() => {
             .slice(0, limit).map(x => x.b);
     }
 
-    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, LESSONS_PER_THEME, norm, checkTyped, dayKey, addDays, empty, isEmpty,
+    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, LESSONS_PER_THEME, norm, similarity, audioName, BASICS, dayKey, addDays, empty, isEmpty,
         sanitize, merge, grade, addXp, totalXp, streak, buildBank, due, lessonItems, options, tiles, words,
         lessonPlan, reviewPlan, findExact, findSimilar, shuffle };
 })();
@@ -249,31 +271,72 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     /* ---------- Данные ---------- */
     const bank = () => C.buildBank(window.WHEELS_LIBRARY, progress.saved);
-    const BASICS = [
-        { ru: 'Привет', kk: 'Сәлем' }, { ru: 'Здравствуйте', kk: 'Сәлеметсіз бе' }, { ru: 'Как дела', kk: 'Қалыңыз қалай' },
-        { ru: 'Спасибо', kk: 'Рахмет' }, { ru: 'До свидания', kk: 'Сау болыңыз' }
-    ];
     const GROUPS = [
         ['stud', '🎓 Студентам'], ['prof', '👩‍🏫 Педагогам'], ['spec', '🏛 Госслужащим'], ['custom', '✍️ От пользователей']
     ];
+    const narrow = window.matchMedia('(max-width: 1099px)');
     let view = 'learn', group = localStorage.getItem('tn_group') || 'stud', openTheme = null, query = '', session = null;
 
-    /* ---------- Озвучка: только если на устройстве есть казахский голос ---------- */
-    let voice = null;
-    function pickVoice() {
-        if (!('speechSynthesis' in window)) return;
-        const found = speechSynthesis.getVoices().find(v => /^kk/i.test(v.lang)) || null;
-        if (!!found !== !!voice) { voice = found; document.body.classList.toggle('has-voice', !!voice); }
+    /* ---------- Озвучка: готовые файлы из папки audio, их делает tools/make-audio.py ---------- */
+    let recorded = new Set(), player = null, playId = 0;
+    fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
+        .catch(e => console.warn('Озвучка не загружена:', e));
+    const fileFor = (kk, voice) => [voice, 'm', 'f'].filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
+    const canSay = kk => !!fileFor(kk);
+
+    function hush() {
+        playId++;
+        if (player) { player.pause(); player = null; }
     }
-    if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
-    function speak(text) {
-        if (!voice) return;
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.voice = voice; u.lang = voice.lang; u.rate = 0.9;
-        speechSynthesis.speak(u);
+    // Возвращает false, если озвучить фразу нечем
+    function say(kk, { voice, slow, onEnd } = {}) {
+        hush();
+        const id = playId, name = fileFor(kk, voice), end = () => { if (id === playId) onEnd?.(); };
+        if (!name) return false;
+        // Через fetch файл попадает в кэш и звучит без интернета
+        fetch(`audio/${name}.mp3`).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status))).then(blob => {
+            if (id !== playId) return;
+            const url = URL.createObjectURL(blob);
+            player = new Audio(url);
+            player.playbackRate = slow ? 0.7 : 1;
+            player.onended = () => { URL.revokeObjectURL(url); end(); };
+            return player.play();
+        }).catch(e => { console.warn('Не удалось озвучить:', e.message); setTimeout(end, 1500); });
+        return true;
     }
-    const sayBtn = kk => `<button type="button" class="ln-say" data-say="${esc(kk)}" aria-label="Прослушать">🔊</button>`;
+    const sayBtn = kk => canSay(kk) ? `<button type="button" class="ln-say" data-say="${esc(kk)}" aria-label="Прослушать">🔊</button>` : '';
+
+    /* ---------- Микрофон: распознаёт сам браузер, бесплатно ---------- */
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let micWorks = !!Recognition, mic = null;
+    function listenMic() {
+        const s = session, { item } = s.plan[s.i], note = $('micNote');
+        if (mic) return mic.stop();
+        hush();
+        mic = new Recognition();
+        mic.lang = 'kk-KZ';
+        mic.maxAlternatives = 3;
+        const mine = () => session === s && s.plan[s.i]?.item === item && !s.locked;
+        mic.onresult = e => {
+            if (!mine()) return;
+            const heard = [...e.results[0]].map(a => a.transcript);
+            if (heard.some(h => C.similarity(h, item.kk) >= 0.7)) return answer('ok');
+            note.textContent = `Услышал: «${heard[0]}». Попробуйте ещё раз или откройте ответ.`;
+        };
+        mic.onerror = e => {
+            if (!mine()) return;
+            if (e.error === 'no-speech' || e.error === 'aborted') { note.textContent = 'Ничего не услышал. Попробуйте ещё раз.'; return; }
+            micWorks = false;
+            $('micBtn')?.remove();
+            note.textContent = e.error === 'not-allowed' ? 'Микрофон выключен. Скажите вслух и проверьте себя сами.'
+                : 'Этот браузер не распознаёт казахскую речь. Скажите вслух и проверьте себя сами.';
+        };
+        mic.onend = () => { mic = null; $('micBtn')?.classList.remove('live'); };
+        $('micBtn').classList.add('live');
+        note.textContent = 'Говорите…';
+        mic.start();
+    }
+    const stopMic = () => { if (mic) { mic.onresult = mic.onerror = null; mic.abort(); mic = null; } };
 
     /* ---------- Шапка и вкладки ---------- */
     function renderHeader() {
@@ -285,20 +348,23 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (tab) { tab.textContent = n > 99 ? '99+' : n; tab.hidden = !n; }
     }
     function show(name) {
+        if (name === 'wheel' && !narrow.matches) name = 'learn';
         view = name;
+        document.body.dataset.view = name;
         document.querySelectorAll('.ln-tab').forEach(t => {
             const on = t.dataset.view === name;
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', on);
         });
         $('chatView').hidden = name !== 'chat';
-        $('learnView').hidden = name === 'chat';
-        if (name !== 'chat') { session = null; render(); }
+        $('learnView').hidden = name === 'chat' || name === 'wheel';
+        stopMic();
+        if (name !== 'chat' && name !== 'wheel') { session = null; render(); }
         $('learnView').scrollTop = 0;
     }
     function render() {
         renderHeader();
-        if (view === 'chat') return;
+        if (view === 'chat' || view === 'wheel') return;
         ({ learn: renderCourse, review: renderReview, dict: renderDict, stats: renderStats })[view]();
     }
 
@@ -335,7 +401,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                     <span><b>${esc(items[0].kk)}</b><small>${esc(items[0].ru)} · ${items.length} ${plural(items.length, 'фраза', 'фразы', 'фраз')}</small></span>
                 </button>`;
             }).join('')}</div>
-            <button type="button" class="ln-btn ghost" data-wheel="${esc(id)}">🎡 Открыть на колесе</button>`;
+            <button type="button" class="ln-btn ghost" data-wheel="${esc(id)}">Открыть на аппарате</button>`;
     }
 
     /* ---------- Повторение ---------- */
@@ -412,17 +478,22 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     function step() {
         const s = session;
         if (s.i >= s.plan.length) return finish();
-        const { type, item } = s.plan[s.i];
-        s.locked = type !== 'intro' ? false : true;
+        const item = s.plan[s.i].item;
+        let type = s.plan[s.i].type;
+        if (type === 'listen' && !canSay(item.kk)) type = s.plan[s.i].type = 'kk2ru';
+        s.locked = type === 'intro';
+        stopMic();
         s.picked = [];
-        const ask = { kk2ru: 'Что это значит?', ru2kk: 'Как сказать по-казахски?', build: 'Соберите фразу', type: 'Напишите по-казахски', intro: C.CIRCLE_RU[item.circle] || 'Фраза' }[type];
+        const ask = { kk2ru: 'Что это значит?', ru2kk: 'Как сказать по-казахски?', build: 'Соберите фразу', listen: 'Что вы услышали?', speak: 'Скажите это вслух по-казахски', intro: C.CIRCLE_RU[item.circle] || 'Фраза' }[type];
         const body = {
             intro: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div><div class="ln-sub">${esc(item.ru)}</div>`,
             kk2ru: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div>${opts('ru')}`,
             ru2kk: () => `<div class="ln-phrase">${esc(item.ru)}</div>${opts('kk')}`,
             build: () => { s.tiles = C.tiles(item, s.bank); return `<div class="ln-phrase">${esc(item.ru)}</div><div class="ln-slot" id="slot" aria-live="polite"></div><div class="ln-tiles" id="tiles"></div>`; },
-            type: () => `<div class="ln-phrase">${esc(item.ru)}</div><input id="typed" class="ln-search" lang="kk" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ваш ответ">
-                <div class="ln-keys">${[...'әғқңөұүһі'].map(k => `<button type="button" data-key="${k}">${k}</button>`).join('')}</div>`
+            listen: () => `<div class="ln-listen"><button type="button" class="ln-round" data-say="${esc(item.kk)}" aria-label="Прослушать ещё раз">🔊</button>
+                <button type="button" class="ln-chip" data-slow="${esc(item.kk)}">Медленнее</button></div>${opts('ru')}`,
+            speak: () => `<div class="ln-phrase">${esc(item.ru)}</div><div class="ln-listen">${micWorks ? '<button type="button" class="ln-round" id="micBtn" data-mic aria-label="Говорить в микрофон">🎤</button>' : ''}</div>
+                <p class="ln-note" id="micNote">${micWorks ? 'Нажмите на микрофон и говорите.' : 'Скажите вслух и проверьте себя.'}</p>`
         };
         function opts(side) {
             return `<div class="ln-opts">${C.options(item, s.bank, side).map(o => `<button type="button" class="ln-opt" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
@@ -432,11 +503,21 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 <div class="ln-bar"><i style="width:${s.i / s.plan.length * 100}%"></i></div></div>
             <div class="ln-ask">${ask}</div>${body[type]()}
             <div class="ln-foot" id="foot">${type === 'intro' ? '<button type="button" class="ln-btn" data-next>Дальше</button>'
-                : type === 'build' || type === 'type' ? '<button type="button" class="ln-btn" data-check>Проверить</button>' : ''}</div>`;
+                : type === 'build' ? '<button type="button" class="ln-btn" data-check>Проверить</button>'
+                : type === 'speak' ? '<button type="button" class="ln-btn ghost" data-reveal>Показать ответ</button>' : ''}</div>`;
         $('learnView').scrollTop = 0;
         if (type === 'build') drawTiles();
-        if (type === 'type') $('typed').focus();
-        if (type === 'intro') speak(item.kk);
+        if (type === 'intro' || type === 'listen') say(item.kk, { voice: voiceOf(item) });
+    }
+    const voiceOf = item => item.circle === 'middle' ? 'f' : 'm';
+    // Самопроверка: показать и озвучить ответ, дальше человек честно оценивает себя
+    function reveal() {
+        const { item } = session.plan[session.i];
+        stopMic();
+        $('micBtn')?.remove();
+        $('micNote').innerHTML = `<span class="ln-phrase" lang="kk">${esc(item.kk)}</span> ${sayBtn(item.kk)}`;
+        $('foot').innerHTML = '<button type="button" class="ln-btn ghost" data-self="wrong">Пока не могу</button><button type="button" class="ln-btn" data-self="ok">Получилось</button>';
+        say(item.kk, { voice: voiceOf(item) });
     }
     function drawTiles() {
         const s = session;
@@ -447,7 +528,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const s = session;
         if (s.locked) return;
         s.locked = true;
-        const { item, retry } = s.plan[s.i];
+        const { item, retry, type } = s.plan[s.i];
+        stopMic();
         const ok = result !== 'wrong';
         s.answered++;
         if (ok) { s.right++; if (!retry) { s.xp += 2; C.addXp(progress, 2); } }
@@ -466,21 +548,17 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             b.disabled = true;
             if (b.dataset.opt === item.kk || b.dataset.opt === item.ru) b.classList.add('ok');
         });
-        document.querySelectorAll('.ln-tile, .ln-keys button, #typed').forEach(b => { b.disabled = true; });
+        document.querySelectorAll('.ln-tile, #micBtn').forEach(b => { b.disabled = true; });
         $('foot').className = `ln-foot ${ok ? 'ok' : 'bad'}`;
-        $('foot').innerHTML = `<div role="status"><b>${result === 'almost' ? 'Почти! Обратите внимание на казахские буквы' : ok ? 'Верно!' : 'Правильный ответ:'}</b>
-            ${result === 'ok' ? '' : `<span lang="kk">${esc(item.kk)}</span> <small>${esc(item.ru)}</small>`}</div>
+        $('foot').innerHTML = `<div role="status"><b>${ok ? 'Верно!' : 'Правильный ответ:'}</b>
+            ${ok && type !== 'listen' ? '' : `<span lang="kk">${esc(item.kk)}</span> <small>${esc(item.ru)}</small>`}</div>
             <button type="button" class="ln-btn" data-next>Дальше</button>`;
         $('foot').querySelector('[data-next]').focus({ preventScroll: true });
         $('foot').scrollIntoView({ block: 'nearest' });
-        speak(item.kk);
+        say(item.kk, { voice: voiceOf(item) });
     }
     function check() {
-        const s = session, { type, item } = s.plan[s.i];
-        if (type === 'type') {
-            if (!$('typed').value.trim()) return $('typed').focus();
-            return answer(C.checkTyped($('typed').value, item.kk));
-        }
+        const s = session, { item } = s.plan[s.i];
         if (!s.picked.length) return;
         answer(C.norm(s.picked.map(i => s.tiles[i]).join(' ')) === C.norm(C.words(item.kk).join(' ')) ? 'ok' : 'wrong');
     }
@@ -494,6 +572,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').innerHTML = `<div class="ln-empty"><div class="ln-big">🎉</div><h2 class="ln-h">Жарайсыз! Молодец!</h2>
             <p>+${s.xp} очков · верных ответов ${Math.round(s.right / Math.max(1, s.answered) * 100)}%${s.mistakes.size ? `<br>Фразы с ошибками уже ждут на вкладке «Повторение»: ${s.mistakes.size}` : ''}</p>
             <button type="button" class="ln-btn" data-home>Продолжить</button></div>`;
+    }
+
+    const openDevice = () => { if (narrow.matches) show('wheel'); };
+    // Результат игры на аппарате
+    function credit(id, ok) {
+        C.grade(progress, id, ok);
+        if (ok) C.addXp(progress, 2);
+        save();
     }
 
     /* ---------- Мои фразы ---------- */
@@ -510,7 +596,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const b = e.target.closest('button');
         if (!b) return;
         const d = b.dataset;
-        if ('say' in d) return speak(d.say);
+        if ('say' in d) return say(d.say);
+        if ('slow' in d) return say(d.slow, { slow: true });
         if (d.group) { group = d.group; localStorage.setItem('tn_group', group); return render(); }
         if (d.theme) { openTheme = d.theme; render(); $('learnView').scrollTop = 0; return; }
         if ('back' in d) { openTheme = null; return render(); }
@@ -520,8 +607,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         }
         if (d.wheel) {
             window.loadTheme(d.wheel);
-            if (getComputedStyle($('sidebarRight')).position === 'fixed') window.openRightMenu();
-            return;
+            return openDevice();
         }
         if ('review' in d) return start(C.reviewPlan(progress, C.due(progress, bank()).slice(0, 15)));
         if (d.go) return show(d.go);
@@ -530,40 +616,36 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (d.del) { progress.saved[d.del] = { del: 1, t: Date.now() }; delete progress.items[d.del]; save(); return renderDictList(); }
         if ('home' in d) return render();
         if (!session) return;
-        if ('quit' in d) { session = null; return render(); }
+        if ('quit' in d) { stopMic(); hush(); session = null; return render(); }
         if ('next' in d) { session.i++; return step(); }
         if ('check' in d) return check();
+        if ('mic' in d) return listenMic();
+        if ('reveal' in d) return reveal();
+        if (d.self) return answer(d.self);
         if ('opt' in d) {
             const { type, item } = session.plan[session.i];
-            const ok = d.opt === (type === 'kk2ru' ? item.ru : item.kk);
+            const ok = d.opt === (type === 'ru2kk' ? item.kk : item.ru);
             if (!ok) b.classList.add('bad');
             return answer(ok ? 'ok' : 'wrong');
         }
         if (d.pick) { session.picked.push(Number(d.pick)); return drawTiles(); }
         if (d.unpick) { session.picked.splice(Number(d.unpick), 1); return drawTiles(); }
-        if (d.key) {
-            const t = $('typed');
-            t.setRangeText(d.key, t.selectionStart, t.selectionEnd, 'end');
-            t.focus();
-        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
         $('learnView').addEventListener('click', onClick);
-        $('learnView').addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.id === 'typed') { e.preventDefault(); check(); }
-        });
         document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => show(t.dataset.view)));
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
-        show('learn');
+        show('wheel');   // на телефоне сразу аппарат, на компьютере он и так виден
+        narrow.addEventListener('change', () => { if (view === 'wheel' && !narrow.matches) show('learn'); });
         // Вызовы Supabase нельзя делать прямо внутри onAuthStateChange: клиент может зависнуть
         window.supabaseClient?.auth.onAuthStateChange((_event, s) => setTimeout(() => setUser(s?.user?.id || null), 0));
     });
 
     return {
-        show, savePhrase, push,
+        show, savePhrase, push, openDevice, credit, hush, say, canSay,
         refresh: () => { if (!session) render(); },
-        find: text => C.findExact([...bank(), ...BASICS], text),
+        find: text => C.findExact([...bank(), ...C.BASICS], text),
         similar: text => C.findSimilar(bank(), text)
     };
 })();

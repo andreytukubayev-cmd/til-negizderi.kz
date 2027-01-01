@@ -14,7 +14,6 @@
 </head>
 <body>
     <div class="menu-overlay" id="menuOverlay"></div>
-    <div class="menu-overlay-right" id="menuOverlayRight"></div>
 
     <div class="container">
         <div class="sidebar" id="sidebar">
@@ -54,6 +53,8 @@
                             <li style="text-align: justify; margin-bottom: 8px;"><b>Прикладной характер:</b> Инструменты для мгновенного внедрения языка в ежедневную учебную или рабочую деятельность.</li>
                         </ul>
 
+                        <p style="font-size: 11px; margin-bottom: 15px;">Озвучка: голоса <a href="https://github.com/IS2AI/Kazakh_TTS" style="color:#00bcd4" rel="noopener" target="_blank">ISSAI KazakhTTS</a>, лицензия CC BY 4.0.</p>
+
                         <div style="padding: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; font-style: italic; font-size: 11px; margin-top: 15px; text-align: justify;">
                             "Методика ориентирована на результат: от первого диалога до свободного владения в профессиональной среде."
                         </div>
@@ -86,15 +87,15 @@
                     <p>По методике Тукубаева А.С.</p>
                 </div>
                 <div id="learnBadges"></div>
-                <button class="menu-toggle-right" id="menuToggleRight" aria-label="Открыть колесо фраз">🎡</button>
             </div>
 
             <nav class="ln-tabs" role="tablist" aria-label="Разделы">
+                <button type="button" role="tab" class="ln-tab only-narrow" data-view="wheel">Аппарат</button>
                 <button type="button" role="tab" class="ln-tab" data-view="learn">Уроки</button>
-                <button type="button" role="tab" class="ln-tab" data-view="review">Повторение <span id="reviewCount" hidden></span></button>
+                <button type="button" role="tab" class="ln-tab" data-view="review">Повтор <span id="reviewCount" hidden></span></button>
                 <button type="button" role="tab" class="ln-tab" data-view="dict">Словарь</button>
                 <button type="button" role="tab" class="ln-tab" data-view="chat">ИИ-чат</button>
-                <button type="button" role="tab" class="ln-tab" data-view="stats">Прогресс</button>
+                <button type="button" role="tab" class="ln-tab" data-view="stats">Итоги</button>
             </nav>
 
             <main id="learnView"></main>
@@ -110,8 +111,8 @@
         </div>
 
         <div class="sidebar-right" id="sidebarRight">
-            <button class="menu-close-right" id="menuCloseRight" aria-label="Закрыть колесо">✕</button>
 
+            <div id="deviceRoom">
             <div class="calculator-device">
                 
                 <div class="calc-search-row">
@@ -144,7 +145,7 @@
 
                 <div id="wheelsDisplay" class="calc-screen-area">
                     <div class="calc-display-line">
-                        <span class="lbl-q">ВОПРОС</span>
+                        <span class="lbl-q">ВОПРОС 🔊</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-q-kk">-</span>
                             <span class="lang-ru" id="dash-q-ru">-</span>
@@ -152,7 +153,7 @@
                     </div>
 
                     <div class="calc-display-line">
-                        <span class="lbl-a">ОТВЕТ</span>
+                        <span class="lbl-a">ОТВЕТ 🔊</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-a-kk">-</span>
                             <span class="lang-ru" id="dash-a-ru">-</span>
@@ -160,7 +161,7 @@
                     </div>
 
                     <div class="calc-display-line">
-                        <span class="lbl-r">РЕАКЦИЯ</span>
+                        <span class="lbl-r">РЕАКЦИЯ 🔊</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-r-kk">-</span>
                             <span class="lang-ru" id="dash-r-ru">-</span>
@@ -171,7 +172,18 @@
                 <div class="calc-wheels-deck">
                     <div id="wheelsContainer" class="wheels-container"></div>
                 </div>
-            </div> 
+                <button type="button" id="resetWheelsBtn" class="reset-btn-outside" aria-label="Вернуть кольца в начало"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+                <div id="deviceStatus" role="status"></div>
+            </div>
+            </div>
+            <div id="deviceKeys" class="device-keys">
+                <button type="button" id="keyMode"><span>Линейки</span></button>
+                <button type="button" id="keyLink" class="lamp"><span>Сцепка</span></button>
+                <button type="button" id="keyRandom"><span>Случайно</span></button>
+                <button type="button" id="keyCheck" class="primary" hidden><span>Проверить</span></button>
+                <button type="button" id="keyScene"><span>Сцена</span></button>
+                <button type="button" id="keyGame" class="lamp"><span>Игра</span></button>
+            </div>
         </div>
     </div>
     
@@ -180,6 +192,7 @@
     <script src="js/wheels_library.js"></script>
     <script src="js/learn.js"></script>
     <script src="js/right-panel.js"></script>
+    <script src="js/scene.js"></script>
     <script src="js/inline-constructor.js"></script>
     <script src="js/chat.js"></script>
     
@@ -212,62 +225,6 @@
         }
         updateStatsTitle();
         window.addEventListener('storage', (e) => { if (e.key === 'userName') updateStatsTitle(); });
-
-        // === УПРАВЛЕНИЕ ПРАВОЙ ПАНЕЛЬЮ ===
-        const menuToggleRight = document.getElementById('menuToggleRight');
-        const menuCloseRight = document.getElementById('menuCloseRight');
-        const sidebarRight = document.getElementById('sidebarRight');
-        const menuOverlayRight = document.getElementById('menuOverlayRight');
-
-        function openRightMenu() {
-            sidebarRight.classList.add('open');
-            if (menuOverlayRight) menuOverlayRight.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeRightMenu() {
-            sidebarRight.classList.remove('open');
-            if (menuOverlayRight) menuOverlayRight.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-
-        function toggleRightMenu() {
-            if (sidebarRight.classList.contains('open')) {
-                closeRightMenu();
-            } else {
-                openRightMenu();
-            }
-        }
-
-        if (menuToggleRight) {
-            menuToggleRight.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                toggleRightMenu();
-            });
-        }
-
-        if (menuCloseRight) {
-            menuCloseRight.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                closeRightMenu();
-            });
-        }
-
-        if (menuOverlayRight) {
-            menuOverlayRight.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                closeRightMenu();
-            });
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && sidebarRight.classList.contains('open')) {
-                closeRightMenu();
-            }
-        });
 
 // === Назначаем вызов конструктора в режиме СОЗДАНИЯ ===
         const toggleBtnElement = document.getElementById('toggleConstructorBtn');

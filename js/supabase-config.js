@@ -163,6 +163,11 @@ async function updateAuthUI() {
     const constructorBtn = document.getElementById('toggleConstructorBtn');
     
     const user = await checkUser();
+    // Кнопку правки видит только автор темы
+    window.currentUserId = user?.id || null;
+    const editBtn = document.getElementById('editConstructorBtn');
+    const owner = window.WHEELS_LIBRARY?.[window.currentTheme]?.owner;
+    if (editBtn && !window.isConstructorMode) editBtn.style.display = user && owner === user.id ? 'flex' : 'none';
     console.log('Проверка UI. Пользователь в системе:', user ? 'ДА' : 'НЕТ');
     console.log('Найдены элементы HTML:', { loginBtn: !!loginBtn, logoutBtn: !!logoutBtn, totalSpan: !!totalSpan });
     
