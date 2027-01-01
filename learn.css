@@ -417,3 +417,4 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 /* На телефоне все четыре варианта видны без прокрутки */
 @media (max-width: 700px) and (orientation: portrait) { .ln-listen { margin: 8px auto 12px !important; } .ln-listen .ln-round { width: 60px; height: 60px; } .ln-opts { gap: 8px; } .ln-opt { padding: 11px 14px; min-height: 48px; } }
 .msg-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; } .msg-ideas span { flex: 1 0 100%; font-size: .9rem; color: var(--soft); }
+@media (max-height: 500px) and (orientation: landscape) { .ln-listen { margin: 4px auto 10px !important; } .ln-listen .ln-round { width: 52px; height: 52px; } .ln-opts { grid-template-columns: 1fr 1fr; gap: 8px; } .ln-opt { padding: 8px 12px; min-height: 48px; } }

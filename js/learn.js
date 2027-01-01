@@ -418,7 +418,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     /* ---------- Шапка и разделы ---------- */
     function renderHeader() {
         const today = progress.days[C.dayKey()] || 0, days = C.streak(progress);
-        $('learnBadges').innerHTML = C.isEmpty(progress) ? '' : `<span title="Очки за сегодня и цель на день"><b>${today}</b> из ${progress.goal} очков</span>
+        $('learnBadges').innerHTML = C.isEmpty(progress) ? '' : `<span title="Очки за сегодня и цель на день">${today >= progress.goal ? `<b>${today}</b> ${plural(today, 'очко', 'очка', 'очков')} ✓` : `<b>${today}</b> из ${progress.goal} очков`}</span>
             ${days > 1 ? `<span><b>${days}</b> ${plural(days, 'день', 'дня', 'дней')} подряд</span>` : ''}`;
     }
     function show(name) {
@@ -460,6 +460,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     };
     const icon = kind => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg>`;
 
+    let routed = null;
     function renderRoute() {
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
         if (!window.Learn) return;
@@ -476,7 +477,9 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const waiting = C.due(progress, bank()).length;
         const xp = C.totalXp(progress), rank = C.rank(xp);
         // Колёса показывают ту же тему, что и маршрут
-        if (!narrow.matches && window.currentTheme !== id && !window.Device?.game && !window.isConstructorMode) window.loadTheme(id);
+        // На телефоне колёса на другой вкладке, там тему меняем, только когда сменилась тема маршрута
+        if ((!narrow.matches || routed !== id) && window.currentTheme !== id && !window.Device?.game && !window.isConstructorMode) window.loadTheme(id);
+        routed = id;
         $('learnView').innerHTML = `
             <section class="ln-hero">
                 <p class="ln-kicker">Уровень ${themes.indexOf(id) + 1} из ${themes.length}</p>
@@ -622,6 +625,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     /* ---------- Прохождение урока и повторения ---------- */
     function start(plan, done) {
+        routed = null;   // повторение показывает фразы из разных тем, потом вернём тему маршрута
         if (!plan.length) return;
         window.pauseCoach();
         session = { plan, i: 0, total: plan.length, xp: 0, right: 0, answered: 0, mistakes: new Set(), graded: new Set(), bank: bank(), done };

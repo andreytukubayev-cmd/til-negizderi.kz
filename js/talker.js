@@ -119,19 +119,17 @@ else window.Talker = (() => {
             gl.uniform2f(set('neck'), clip.neck[0] / clip.size, clip.neck[1] / clip.size);
         }
         async function picture(i) {
+            // На телефоне окно маленькое: берём уменьшенные кадры, они легче для связи и памяти
+            const small = Math.min(window.innerWidth, window.innerHeight) < 720 ? 's/' : '';
             const img = new Image();
-            img.src = `scene/${name}/${String(i).padStart(2, '0')}.webp`;
+            if (i) img.fetchPriority = 'low';
+            img.src = `scene/${name}/${small}${String(i).padStart(2, '0')}.webp`;
             await img.decode();
-            // На телефоне окно маленькое, уменьшенные кадры берегут память
-            const side = Math.min(window.innerWidth, window.innerHeight) < 720 ? 400 : clip.size;
-            const small = side < clip.size && window.createImageBitmap
-                ? await createImageBitmap(img, { resizeWidth: side, resizeHeight: side, resizeQuality: 'high', premultiplyAlpha: 'premultiply' }).catch(() => null) : null;
             const texture = gl.createTexture();
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, small || img);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
             for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-            small?.close();
             textures[i] = texture;
         }
         function load() {
