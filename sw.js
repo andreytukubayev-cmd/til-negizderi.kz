@@ -11,12 +11,12 @@ self.addEventListener('fetch', e => {
     const url = new URL(e.request.url);
     const library = url.href.startsWith('https://cdn.jsdelivr.net/npm/@supabase/');
     // Вход через Google возвращает параметры в адресе, такие страницы не сохраняем
-    if (e.request.method !== 'GET' || url.search || e.request.headers.has('range')) return;
+    if (e.request.method !== 'GET' || (url.search && !heavy(url.pathname)) || e.request.headers.has('range')) return;
     if (!library && (url.origin !== location.origin || url.pathname.startsWith('/api/'))) return;
     if (!library && heavy(url.pathname)) return e.respondWith(caches.open(FILES).then(async c => {
         const saved = await c.match(e.request);
         if (saved) return saved;
-        const r = await fetch(e.request);
+        const r = await fetch(e.request, { cache: 'no-cache' });   // если под тем же именем новый файл, сервер его отдаст
         if (r.status === 200) e.waitUntil(c.put(e.request, r.clone()));
         return r;
     }));

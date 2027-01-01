@@ -90,23 +90,41 @@ else window.Talker = (() => {
         }
         void main() { gl_FragColor = mix(texture2D(a, from(v, moveA, midA)), texture2D(b, from(v, moveB, midB)), fade); }`;
 
-    // Кадры общие для всех экранов с этим персонажем. Загружаются по четыре и уступают дорогу голосу
+    // Кадры общие для всех экранов с этим персонажем. Первый отдельно, остальные двумя пачками, и уступают дорогу голосу.
+    // Пачки делает tools/talker/pack.py; при новых кадрах поднимите номер
+    const PACK = 1;
     const pictures = new Map(), queue = [];
     let active = 0;
     function pump() {
         if (window.Sound?.loading > 0) return setTimeout(pump, 120);
-        while (active < 4 && queue.length) {
+        while (active < 1 && queue.length) {
             active++;
             queue.shift()().finally(() => { active--; pump(); });
         }
     }
+    async function decode(url) {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return img;
+    }
+    // Пачка: число кадров, затем номер и длина каждого, затем сами картинки подряд
+    async function unpack(url) {
+        const r = await fetch(url, { priority: 'low' });
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        const data = await r.arrayBuffer(), view = new DataView(data), count = view.getUint16(0, true), frames = new Map();
+        for (let k = 0, at = 2 + count * 6; k < count; k++) {
+            const i = view.getUint16(2 + k * 6, true), size = view.getUint32(4 + k * 6, true);
+            const link = URL.createObjectURL(new Blob([new Uint8Array(data, at, size)], { type: 'image/webp' }));
+            try { frames.set(i, await decode(link)); } finally { URL.revokeObjectURL(link); }
+            at += size;
+        }
+        return frames;
+    }
     function fetchPicture(url, urgent) {
         if (!pictures.has(url)) pictures.set(url, new Promise((ok, no) => {
             const job = async () => {
-                const img = new Image();
-                img.fetchPriority = urgent ? 'auto' : 'low';
-                img.src = url;
-                try { await img.decode(); ok(img); } catch (e) { pictures.delete(url); no(e); }
+                try { ok(await (urgent ? decode(url) : unpack(url))); } catch (e) { pictures.delete(url); no(e); }
             };
             if (urgent) job(); else { queue.push(job); if (queue.length === 1) pump(); }
         }));
@@ -141,10 +159,9 @@ else window.Talker = (() => {
             gl.uniform1i(set('b'), 1);
             gl.uniform2f(set('neck'), clip.neck[0] / clip.size, clip.neck[1] / clip.size);
         }
-        async function picture(i) {
-            // На телефоне окно маленькое: берём уменьшенные кадры, они легче для связи и памяти
-            const small = Math.min(window.innerWidth, window.innerHeight) < 720 ? 's/' : '';
-            const img = await fetchPicture(`scene/${name}/${small}${String(i).padStart(2, '0')}.webp`, !i);
+        // На телефоне окно маленькое: берём уменьшенные кадры, они легче для связи и памяти
+        const folder = () => `scene/${name}/${Math.min(window.innerWidth, window.innerHeight) < 720 ? 's/' : ''}`;
+        function picture(i, img) {
             const texture = gl.createTexture();
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -157,12 +174,13 @@ else window.Talker = (() => {
                 await (first = (async () => {
                     clip ||= await fetch(`scene/${name}/clip.json`).then(r => r.json());
                     start();
-                    await picture(0);
+                    picture(0, await fetchPicture(`${folder()}00.webp`, true));
                     draw();
                 })());
                 // Сначала редкие кадры по всему ролику: с ними рот уже двигается, пока грузятся остальные
-                const rank = i => i % 8 ? i % 4 ? i % 2 ? 3 : 2 : 1 : 0;
-                await Promise.all(Array.from({ length: clip.count - 1 }, (_, i) => i + 1).sort((a, b) => rank(a) - rank(b) || a - b).map(picture));
+                await Promise.all(['a', 'b'].map(async part => {
+                    for (const [i, img] of await fetchPicture(`${folder()}${part}.bin?${PACK}`)) picture(i, img);
+                }));
             })().catch(e => { loading = null; console.warn('Персонаж не загружен:', e); });
         }
         canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); textures = []; now = old = 0; });
