@@ -283,19 +283,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 /* ---------- Телевизор ---------- */
 .tv { grid-area: tv; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px 28px 22px 22px; background: linear-gradient(90deg, #0d1215 0 3px, transparent 3px), linear-gradient(160deg, #37424a, #222a30 60%, #1a2025); }
 #tvScreen { position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; cursor: pointer; background: #0a1116; border-radius: 52px / 44px; border: 12px solid #0b0f12; outline: 3px solid #55636d; outline-offset: 0; isolation: isolate; }
-#tvScreen > .tv-bg, #tvScreen > .tv-far, #tvScreen > .tv-near { position: absolute; transition: filter .7s ease, transform 1.2s ease; }
-#tvScreen img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tv-bg { inset: 0; filter: blur(.15cqmin); } .tv-bg img { object-fit: cover; }
-.tv-far, .tv-near { aspect-ratio: 8 / 9; }
-#tvScreen .tv-far img, #tvScreen .tv-near img { visibility: hidden; }
+/* Разделённый экран: два окна рядом, говорящий раскрывается шире */
+.tv-split { position: absolute; inset: 0; display: flex; gap: 6px; background: #0b0f12; }
+.tv-near, .tv-far { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex-grow .5s ease, filter .5s ease; }
+#tvScreen .place { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; filter: blur(2px); }
+#tvScreen .tv-far .place { object-position: 75% 50%; }
+#tvScreen .face { position: absolute; left: 50%; bottom: 0; height: 86%; width: auto; max-width: none; transform: translateX(-50%); visibility: hidden; }
 #tvScreen [data-frame=closed] .f-closed, #tvScreen [data-frame=half] .f-half, #tvScreen [data-frame=open] .f-open, #tvScreen [data-frame=blink] .f-blink { visibility: visible; }
-.tv-far { height: min(74cqh, 84cqw); bottom: 0; right: max(-9cqw, calc(50% - 62cqh)); transform-origin: 50% 100%; }
-.tv-near { height: min(96cqh, 104cqw); bottom: -10cqh; left: max(-21cqw, calc(50% - 88cqh)); transform-origin: 40% 100%; }
-/* Лёгкий перевод резкости: лицо второго собеседника остаётся узнаваемым */
-[data-focus=near] .tv-far { filter: blur(.2cqmin) brightness(.88); }
-[data-focus=near] .tv-near { transform: scale(1.03); }
-[data-focus=far] .tv-near { filter: blur(.22cqmin) brightness(.82); transform: translateX(-3cqw); }
-[data-focus=far] .tv-far { transform: scale(1.07); }
+[data-focus=near] .tv-near, [data-focus=far] .tv-far { flex-grow: 1.45; }
+[data-focus=near] .tv-far, [data-focus=far] .tv-near { filter: brightness(.68) saturate(.8); }
+[data-focus=near] .tv-near::after, [data-focus=far] .tv-far::after { content: ''; position: absolute; inset: 0; border-top: 7px solid #ffcf33; }
 .tv-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(125deg, #ffffff24, transparent 26%), radial-gradient(ellipse at center, transparent 62%, #0008); }
 .tv-play { position: absolute; right: 24px; top: 24px; width: 84px; height: 84px; border-radius: 50%; background: #061018b3; display: grid; place-items: center; }
 .tv-play svg { width: 56px; fill: #fff; }
@@ -303,6 +300,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .playing .tv-play, .in-game .tv-play { display: none; }
 [data-layout=B] .tv-play, [data-layout=C] .tv-play { top: 18px; left: auto; right: 18px; margin: 0; width: 64px; height: 64px; } [data-layout=B] .tv-play svg, [data-layout=C] .tv-play svg { width: 40px; }
 .tv-hint { position: absolute; top: 18px; left: 26px; right: 26px; padding: 12px 18px; border-radius: 16px; background: #ffcf33; color: #14202a; font-size: 20px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+.in-game .tv-hint { top: auto; bottom: 20px; }
 .tv-hint[data-state=ok] { background: #5ccf72; } .tv-hint[data-state=warn] { background: #ff9d8f; }
 .tv-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 24px 20px; text-align: center; background: linear-gradient(transparent, #061018e6 46%); text-wrap: balance; }
 .tv-foot:not(:has(> :not([hidden]))) { display: none; }

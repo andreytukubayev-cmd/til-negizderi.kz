@@ -1,5 +1,5 @@
 // Экран телевизора: диалог, собранный на колёсах, разыгрывают два персонажа.
-// Один ближе к камере, другой дальше; резкость мягко переходит к тому, кто говорит.
+// Экран разделён, как в новостях: у каждого своё окно, окно говорящего шире и ярче.
 
 window.Scene = (() => {
     const FRAMES = ['closed', 'half', 'open', 'blink'];
@@ -25,9 +25,8 @@ window.Scene = (() => {
         if (next === set) return;
         set = next;
         const [place, cast] = next.split(':');
-        $('.tv-bg').innerHTML = `<img src="scene/bg_${place}.webp" alt="">`;
         for (const [side, sex] of [['near', 'm'], ['far', 'f']]) {
-            $(`.tv-${side}`).innerHTML = FRAMES.map(f => `<img class="f-${f}" src="scene/${cast}_${sex}_${f}.webp" alt="">`).join('');
+            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="">` + FRAMES.map(f => `<img class="face f-${f}" src="scene/${cast}_${sex}_${f}.webp" alt="">`).join('');
             frame(side, 'closed');
         }
     }
@@ -107,7 +106,7 @@ window.Scene = (() => {
         look(who);
         if (options.mine === n) return yourTurn(kk, ru);
         caption(kk, ru);
-        // Сначала камера переводит резкость, потом персонаж начинает говорить
+        // Сначала раскрывается окно говорящего, потом персонаж начинает говорить
         timer = setTimeout(() => utter(kk, who, () => { timer = setTimeout(() => step(n + 1), 650); }), 550);
     }
 
