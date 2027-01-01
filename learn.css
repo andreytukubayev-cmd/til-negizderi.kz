@@ -654,3 +654,4 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 #authorBox figure { margin: 0 0 10px; } #authorBox img, #authorBox .sup-empty { display: grid; align-items: center; width: min(190px, 32dvh); aspect-ratio: 1; margin: 0 auto 10px; object-fit: contain; } .aut-card { background: #d9ecf0; } .aut-card em { background: var(--teal); }
 #authorBox h2:focus { outline: 0; }
 .ln-set.check p { margin: 2px 0 10px; }
+@media (max-width: 719px) and (max-height: 640px) { #supportBox .sup-empty, #supportBox img { width: 165px; } #authorBox .sup-empty, #authorBox img { width: 145px; } }

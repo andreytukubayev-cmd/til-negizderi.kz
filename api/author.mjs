@@ -1,7 +1,7 @@
-// api/author.mjs — статус автора: заявка после перевода, подтверждение хозяином сайта, подключение бота
+// api/author.mjs — статус автора: заявка после поддержки проекта или просьба о доступе, подтверждение хозяином сайта, подключение бота
 import { randomBytes } from 'node:crypto';
 import { db, identify, sameSite, serviceKey, take } from './_lib.mjs';
-import { PRICE, announce, authorOf, bot, botSecret, decide, hasBot, isAdmin, keep, setting } from './_authors.mjs';
+import { announce, authorOf, bot, botSecret, decide, hasBot, isAdmin, keep, setting } from './_authors.mjs';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -17,28 +17,28 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const me = await authorOf(id);
       return res.status(200).json({
-        status: admin ? 'approved' : me?.status || 'none', price: PRICE,
+        status: admin ? 'approved' : me?.status || 'none',
         ...(admin && {
-          waiting: await db('/rest/v1/authors?status=eq.pending&select=user_id,payer,created_at&order=created_at&limit=100') || [],
+          waiting: await db('/rest/v1/authors?status=eq.pending&select=user_id,payer,gave,created_at&order=created_at&limit=100') || [],
           bot: !hasBot() ? 'none' : await setting('bot_chat') ? 'on' : 'ready'
         })
       });
     }
     if (req.method !== 'POST') return fail(405, 'Method not allowed');
-    const { action, payer, user, ok } = req.body || {};
+    const { action, payer, gave, user, ok } = req.body || {};
     if (action === 'request') {
       const name = String(payer ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      if (!/^[\p{L}][\p{L} .'-]+$/u.test(name)) return fail(400, 'Напишите имя так, как оно указано в Kaspi');
+      if (!/^[\p{L}][\p{L} .'-]+$/u.test(name)) return fail(400, 'Напишите имя буквами, например: Айгүл С.');
       const me = await authorOf(id);
       if (admin || me?.status === 'approved') return res.status(200).json({ status: 'approved' });
       if (me?.status === 'pending') return res.status(200).json({ status: 'pending' });
       if (!await take(`author:${who.key}`, 5)) return fail(429, 'Слишком много заявок за день. Попробуйте завтра');
       await db('/rest/v1/authors', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({ user_id: id, payer: name, status: 'pending', created_at: new Date().toISOString(), decided_at: null })
+        body: JSON.stringify({ user_id: id, payer: name, gave: gave === true, status: 'pending', created_at: new Date().toISOString(), decided_at: null })
       });
       // Заявка уже записана и видна на сайте, даже если Telegram не ответил
-      await announce(id, name).catch(e => console.error('Бот:', e.message));
+      await announce(id, name, gave === true).catch(e => console.error('Бот:', e.message));
       return res.status(200).json({ status: 'pending' });
     }
     if (!admin) return fail(403, 'Это может только хозяин сайта');

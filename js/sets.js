@@ -92,7 +92,7 @@ else window.Sets = (() => {
         window.Learn.saveSet({ ...s, link: answer.id }, id);
         return answer.id;
     }
-    /* ---------- Автор: перевёл взнос, нажал «Я оплатил», хозяин сайта подтвердил ---------- */
+    /* ---------- Автор: поддержал проект любой суммой или попросил доступ так, хозяин сайта подтвердил ---------- */
     let author = { status: 'none' };
     async function askAuthor(body) {
         const { data } = await window.supabaseClient.auth.getSession();
@@ -117,30 +117,29 @@ else window.Sets = (() => {
             box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-do=close]')) box.close(); });
             box.addEventListener('submit', async e => {
                 e.preventDefault();
-                const button = box.querySelector('[type=submit]'), error = box.querySelector('[role=alert]');
-                button.disabled = true;
+                const buttons = box.querySelectorAll('[type=submit]'), error = box.querySelector('[role=alert]');
+                buttons.forEach(b => { b.disabled = true; });
                 error.textContent = '';
-                try { author = { ...author, ...await askAuthor({ action: 'request', payer: box.querySelector('input').value }) }; draw(); window.Learn.refresh(); }
-                catch (x) { error.textContent = x.message; button.disabled = false; }
+                try { author = { ...author, ...await askAuthor({ action: 'request', payer: box.querySelector('input').value, gave: e.submitter?.value !== 'free' }) }; draw(); window.Learn.refresh(); }
+                catch (x) { error.textContent = x.message; buttons.forEach(b => { b.disabled = false; }); }
             });
         }
         const close = '<button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button>';
         const draw = () => {
             box.innerHTML = !window.currentUserId ? `<h2>Стать автором</h2><p>Сначала войдите, чтобы ваши уроки сохранились за вами.</p><button type="button" class="ln-btn wide ln-login">Войти через Google</button>${close}`
                 : author.status === 'approved' ? `<h2>Вы автор</h2><p>Создайте набор диалогов и нажмите «Дать классу ссылку».</p>${close}`
-                : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только перевод подтвердят, вы станете автором. Загляните сюда позже.</p>${close}`
-                : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Перевод не нашли. Проверьте имя и отправьте заявку ещё раз.</p>' : ''}
-                <p>Создавайте свои уроки и давайте классу ссылку или QR. Ученикам всё бесплатно.</p>
-                <p><b>Взнос один раз: ${Number(author.price) || 500} тенге</b></p>${window.Support.pay()}
-                <form><label>Имя отправителя, как в Kaspi<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
-                <button type="submit" class="ln-btn wide">Я оплатил</button></form>${close}`;
+                : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только её подтвердят, откроются функции автора. Загляните сюда позже.</p>${close}`
+                : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Заявку не подтвердили. Проверьте имя и отправьте ещё раз.</p>' : ''}
+                <p>Поддержите проект любой суммой, и вы сможете давать классу свои уроки по ссылке или QR.</p>${window.Support.pay()}
+                <form><label>Ваше имя, как в Kaspi<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
+                <button type="submit" class="ln-btn wide" value="gave">Поддержка отправлена</button><button type="submit" class="ln-btn ghost wide" value="free">Попросить доступ без взноса</button></form>${close}`;
         };
         draw();
         box.showModal();
         if (window.currentUserId && author.status !== 'approved') { const was = author.status; await loadAuthor(); if (author.status !== was) { draw(); window.Learn.refresh(); } }
     }
     // Заявки видит только хозяин сайта
-    const people = () => admin ? `<h2>Новые авторы</h2>${(author.waiting || []).map(a => `<section class="ln-set check" data-id="${esc(a.user_id)}"><h3>${esc(a.payer)}</h3><p>${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Проверьте перевод в Kaspi.</p>
+    const people = () => admin ? `<h2>Новые авторы</h2>${(author.waiting || []).map(a => `<section class="ln-set check" data-id="${esc(a.user_id)}"><h3>${esc(a.payer)}</h3><p>${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. ${a.gave ? 'Проверьте перевод в Kaspi.' : 'Просит доступ без взноса.'}</p>
             <button type="button" class="ln-btn" data-set="author-yes">Подтвердить</button> <button type="button" class="ln-btn ghost" data-set="author-no">Отклонить</button></section>`).join('') || '<p class="ln-note">Новых заявок нет.</p>'}
         ${author.bot === 'on' ? '<p class="ln-note">Заявки приходят и в ваш Telegram.</p>' : author.bot === 'ready' ? `<section class="ln-set" data-id="bot">${author.link ? `<a class="ln-btn" href="${esc(author.link)}" target="_blank" rel="noopener">Открыть бота и нажать Start</a>` : '<button type="button" class="ln-chip" data-set="bot">Получать заявки в Telegram</button>'}</section>` : ''}` : '';
     const authorCard = () => author.status === 'approved' ? '' : `<button type="button" class="sup-card aut-card" data-author><span><b>Вы учитель?</b><small>${author.status === 'pending' ? 'Ваша заявка на проверке.' : 'Создавайте свои уроки и давайте классу ссылку.'}</small></span><em>${author.status === 'pending' ? 'Заявка' : 'Стать автором'}</em></button>`;
@@ -232,5 +231,5 @@ else window.Sets = (() => {
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, placeClass, openClass, tools, authorCard, adminTools, review, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
+    return { ...SetsCore, load, placeClass, openClass, tools, authorCard, adminTools, review, get author() { return author.status === 'approved'; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
 })();

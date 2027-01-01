@@ -175,7 +175,8 @@ test('автор: заявка, кнопка в боте работает тол
     await run(hook, 'POST', { message: { text: `/start ${code}`, chat: { id: 9, type: 'private' } } }, tg);
     assert.equal(set.bot_chat, '5');
     assert.equal((await run(author, 'POST', { action: 'request', payer: '<b>1' }, as(U))).code, 400);
-    assert.equal((await run(author, 'POST', { action: 'request', payer: 'Айгүл С.' }, as(U))).status, 'pending');
+    assert.equal((await run(author, 'POST', { action: 'request', payer: 'Айгүл С.', gave: true }, as(U))).status, 'pending');
+    assert.equal(rows[U].gave, true);
     const ask = said.at(-1)[1]; assert.match(ask.text, /Айгүл С\./); assert.equal(ask.chat_id, '5');
     const tap = (chat, n, headers = tg) => run(hook, 'POST', { callback_query: { id: 'q', data: ask.reply_markup.inline_keyboard[0][n].callback_data, message: { message_id: 1, chat: { id: chat } } } }, headers);
     assert.equal((await tap(5, 0, {})).code, 403);

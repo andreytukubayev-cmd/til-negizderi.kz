@@ -13,7 +13,7 @@ alter table public.class_lessons enable row level security;
 revoke all on public.class_lessons from anon, authenticated;
 grant select, insert, delete on public.class_lessons to service_role;
 
--- Авторы: человек переводит взнос и нажимает «Я оплатил», хозяин сайта подтверждает заявку на сайте или в Telegram
+-- Авторы: человек поддержал проект или просит доступ без взноса, хозяин сайта подтверждает заявку на сайте или в Telegram
 create table if not exists public.authors (
   user_id uuid primary key references auth.users(id) on delete cascade,
   payer text not null check (char_length(payer) between 2 and 60),
@@ -21,6 +21,7 @@ create table if not exists public.authors (
   created_at timestamptz not null default now(),
   decided_at timestamptz
 );
+alter table public.authors add column if not exists gave boolean not null default true;   -- поддержал проект или просит доступ так
 -- Настройки сервера: какой чат в Telegram принадлежит хозяину сайта
 create table if not exists public.site_settings (key text primary key, value text not null);
 alter table public.authors enable row level security;

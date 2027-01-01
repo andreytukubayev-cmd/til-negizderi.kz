@@ -1,7 +1,6 @@
 // Заявки авторов и бот в Telegram, через которого хозяин сайта их подтверждает
 import { db, sha } from './_lib.mjs';
 
-export const PRICE = 500;   // разовый взнос автора, тенге
 const token = () => process.env.TELEGRAM_BOT_TOKEN?.trim();
 export const hasBot = () => !!token();
 // Telegram присылает это слово с каждым сообщением: так сервер узнаёт, что пишет именно он
@@ -34,12 +33,13 @@ export async function decide(id, ok) {
   return rows?.[0] || null;
 }
 
-export async function announce(id, payer) {
+export async function announce(id, payer, gave) {
   const chat = hasBot() && await setting('bot_chat');
   if (!chat) return false;
   await bot('sendMessage', {
     chat_id: chat,
-    text: `Новый автор на сайте\n\nИмя в Kaspi: ${payer}\nСумма: ${PRICE} тенге\n\nПроверьте перевод в Kaspi и подтвердите.`,
+    text: gave ? `Поддержка проекта\n\nИмя в Kaspi: ${payer}\n\nПроверьте перевод в Kaspi. После подтверждения откроются функции автора.`
+      : `Просьба о доступе без взноса\n\nИмя: ${payer}\n\nЧеловек хочет создавать уроки для класса.`,
     reply_markup: { inline_keyboard: [[{ text: 'Подтвердить', callback_data: `a:${id}:1` }, { text: 'Отклонить', callback_data: `a:${id}:0` }]] }
   });
   return true;

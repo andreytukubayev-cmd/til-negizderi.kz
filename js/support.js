@@ -17,7 +17,7 @@ window.Support = (() => {
         ai: ['ИИ на сайте платный', 'Каждый ответ оплачивает автор. Помогите, если чат вам полезен.']
     };
     // После «Поддержка отправлена» месяц не просим
-    const card = where => !on || thanked() ? '' : `<button type="button" class="sup-card" data-support>${heart}<span><b>${WORDS[where][0]}</b><small>${WORDS[where][1]}</small></span><em>Поддержать</em></button>`;
+    const card = where => !on || thanked() || window.Sets?.author && !window.Sets.admin ? '' : `<button type="button" class="sup-card" data-support>${heart}<span><b>${WORDS[where][0]}</b><small>${WORDS[where][1]}</small></span><em>Поддержать</em></button>`;
 
     function open() {
         let box = document.getElementById('supportBox');
@@ -30,7 +30,7 @@ window.Support = (() => {
                 ${PAY.link ? `<a class="ln-btn wide" href="${PAY.link}" target="_blank" rel="noopener">Перевести через Kaspi</a>` : ''}
                 ${PAY.qr ? `<figure><img src="${PAY.qr}" alt="QR-код для перевода через Kaspi"><figcaption>Отсканируйте код в приложении Kaspi.</figcaption></figure>` : ''}
                 ${!PAY.qr && !PAY.link ? '<figure class="sup-empty">Здесь будет QR Kaspi</figure>' : ''}
-                <button type="button" class="ln-btn ghost wide" data-done>Поддержка отправлена</button><button type="button" class="ln-btn ghost wide" data-close>Не сейчас</button>`;
+                <button type="button" class="ln-btn wide" data-author data-close>Я учитель, хочу свои уроки</button><button type="button" class="ln-btn ghost wide" data-done>Поддержка отправлена</button><button type="button" class="ln-btn ghost wide" data-close>Не сейчас</button>`;
             box.addEventListener('click', e => {
                 if (e.target.closest('[data-done]')) {
                     if (!preview) localStorage.setItem('tn_thanks', Date.now());
