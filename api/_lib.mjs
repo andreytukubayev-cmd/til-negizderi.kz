@@ -6,14 +6,30 @@ const GUEST_LIMIT = 30;   // запросов к ИИ в сутки на оди�
 const USER_LIMIT = 40;
 
 export const sha = text => createHash('sha256').update(text).digest('hex');
-export const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+// Как сервер ладит с базой: видно в заголовке ответа X-Base, сам ключ туда не попадает
+let trouble = '';
+export function baseState() {
+  const key = serviceKey();
+  if (!key) return 'no-key';
+  if (key.startsWith('sb_publishable_')) return 'public-key';
+  return trouble || 'ok';
+}
 
 export async function db(path, options = {}) {
   const key = serviceKey();
   const headers = { apikey: key, 'Content-Type': 'application/json', ...options.headers };
   // Ключи старого формата (JWT) передаются ещё и в Authorization
   if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
-  const r = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers, signal: AbortSignal.timeout(4000) });
+  let r;
+  try {
+    r = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers, signal: AbortSignal.timeout(4000) });
+  } catch (e) {
+    trouble = 'no-answer';
+    throw e;
+  }
+  trouble = r.ok ? '' : `error-${r.status}`;
   if (!r.ok) throw new Error(`Supabase ${r.status}`);
   const text = await r.text();
   return text ? JSON.parse(text) : null;

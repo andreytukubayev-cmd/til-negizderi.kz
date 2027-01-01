@@ -7,7 +7,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY  — секретный ключ Supabase: общий кэш и точные лимиты
 //   AI_DAILY_LIMIT             — необязательно: запросов к ИИ в сутки на весь сайт (150)
 
-import { db, identify, sameSite, serviceKey, sha, take } from './_lib.mjs';
+import { baseState, db, identify, sameSite, serviceKey, sha, take } from './_lib.mjs';
 
 const MODEL = 'deepseek-flash';
 const MAX_MESSAGE = 300;
@@ -91,6 +91,7 @@ export default async function handler(req, res) {
 
   const hash = sha(`${MODEL}|${mode}|${message.toLowerCase()}`);
   const cached = await readCache(hash);
+  res.setHeader('X-Base', baseState());
   if (cached) return res.status(200).json({ success: true, reply: cached, cached: true });
 
   if (!process.env.DEEPSEEK_API_KEY) return fail(res, 500, 'config', 'ИИ не настроен');
