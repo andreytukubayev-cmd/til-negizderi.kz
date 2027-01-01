@@ -150,6 +150,8 @@ function drawWheel(el, items, ring) {
         kk.forEach(t => line(t, g.kk * k, 'svg-text-kk'));
         r -= 2;
         ru.forEach(t => line(t, g.ru * k, 'svg-text-ru'));
+        // Ступень «На слух»: вместо слов динамик
+        svg += `<path class="svg-ear" transform="translate(${c - 26} ${c - (g.rIn + g.rOut) / 2 - (ring === 'inner' ? 34 : 26)}) scale(${ring === 'outer' ? 1.9 : 2.2})" d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>`;
         return `<div class="segment-cell" data-i="${i}" style="transform:rotate(${i * 60}deg)"><svg class="wheel-svg" viewBox="0 0 ${g.size} ${g.size}">${svg}</svg></div>`;
     }).join('');
 }
@@ -450,6 +452,7 @@ function updateKeys() {
     stage.classList.toggle('in-game', !!g);
     stage.classList.toggle('solved', !!g?.solved);
     stage.classList.toggle('react', !!g?.react);
+    stage.dataset.hard = g?.hard && !g.reveal && !g.demo ? g.hard : '';
     stage.classList.toggle('demo', !!g?.demo);
     fitDevice();
 }
@@ -514,8 +517,8 @@ function toggleLink() {
 
 /* ---------- Игра: найти на колесе ответ, после верного диалог разыгрывается на экране ---------- */
 // onDone(ошибок) зовётся после последнего диалога
-function startMission(rounds = 3, onDone = null, onStep = null, demo = !localStorage.getItem('tn_gamedemo2')) {
-    device.game = { rounds, done: 0, errors: 0, used: [], onDone, onStep, solved: false };
+function startMission(rounds = 3, onDone = null, onStep = null, hard = '', demo = !localStorage.getItem('tn_gamedemo2')) {
+    device.game = { hard: hard || '', rounds, done: 0, errors: 0, used: [], onDone, onStep, solved: false };
     device.linked = false;
     window.Scene.stop();
     if (demo) showDemo(); else nextRound();
@@ -526,7 +529,7 @@ function drawTask(text, state) {
     const box = document.getElementById('gameTask'), g = device.game, stars = document.querySelector('.tv-stars');
     box.hidden = stars.hidden = !g;
     if (!g) return;
-    [...stars.children].forEach((star, i) => star.classList.toggle('on', i < g.done + (g.solved && !g.react ? 1 : 0)));
+    [...stars.children].forEach((star, i) => { star.classList.toggle('on', i < g.done + (g.solved && !g.react ? 1 : 0)); star.classList.toggle('off', i >= g.rounds); });
     stars.setAttribute('aria-label', `Найдено ответов: ${g.done}`);
     const ring = gameRing(g), at = wrap6(Math.round(device.target[ring || 'middle']));
     if (text) g.note = { text, state, at };
@@ -534,7 +537,7 @@ function drawTask(text, state) {
     if (g.note && ring && g.note.at !== at) g.note = null;
     const ruler = device.mode === 'ruler', wanted = window.dataset.middle[g.q]?.ru.replace(/[.\s]+$/, '');
     box.dataset.state = g.note?.state || '';
-    box.firstElementChild.textContent = g.note?.text || (g.react ? `Теперь ${ruler ? 'нижняя линейка' : 'внутреннее колесо'}: что скажет парень?` : themeKind(currentTheme) === 'pairs' ? `${ruler ? 'Сдвиньте среднюю линейку' : 'Поверните среднее колесо'}: что ответит девушка?` : `Найдите на ${ruler ? 'средней линейке' : 'среднем колесе'}: «${wanted}»`);
+    box.firstElementChild.textContent = g.note?.text || (g.react ? `Теперь ${ruler ? 'нижняя линейка' : 'внутреннее колесо'}: что скажет парень?` : themeKind(currentTheme) === 'pairs' ? g.hard === 'ear' ? `Крутите ${ruler ? 'среднюю линейку' : 'среднее колесо'} и слушайте ответы девушки` : `${ruler ? 'Сдвиньте среднюю линейку' : 'Поверните среднее колесо'}: что ответит девушка?` : `Найдите на ${ruler ? 'средней линейке' : 'среднем колесе'}: «${wanted}»`);
 }
 
 // Вопрос парня: сам звучит в начале и по кнопке «Вопрос ещё раз»
@@ -561,7 +564,7 @@ function questions() {
 
 // Ставит под стрелку вопрос q, а на среднее колесо заведомо другой ответ
 function setRound(q, answer) {
-    Object.assign(device.game, { q, solved: false, react: false, misses: 0, note: null });
+    Object.assign(device.game, { q, reveal: false, solved: false, react: false, misses: 0, note: null });
     mixColors();
     regenerateWheels();
     const go = (r, i) => { device.target[r] = Math.round(device.target[r]) + 6 + wrap6(i - Math.round(device.target[r])); };
@@ -601,6 +604,7 @@ function checkRound() {
     if (g.react) {
         // Любая реакция годится: разыгрываем всё, что собрано на колёсах
         g.react = false;
+        g.reveal = true;
         drawTask('Слушайте ваш разговор', 'ok');
         updateKeys();
         return window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound });
@@ -797,7 +801,7 @@ function fitDevice() {
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
     stage.style.setProperty('--scale', stageScale);
-    stage.style.setProperty('--tv', `${playing ? Math.max(330, height - 64 - 80 - 92 - 650) : Math.max(390, height - 64 - 96 - 668)}px`);
+    stage.style.setProperty('--tv', `${playing ? Math.max(400, height - 64 - 80 - 92 - 650) : Math.max(430, height - 64 - 96 - 668)}px`);
     stage.style.transform = `translate(${(w - width * stageScale) / 2}px, ${(h - height * stageScale) / 2}px) scale(${stageScale})`;
 }
 

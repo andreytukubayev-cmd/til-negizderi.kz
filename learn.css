@@ -522,3 +522,49 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .ln-hear .ln-foot .ln-btn { padding: 12px 16px; }
 @media (max-height: 500px) and (orientation: landscape) { .ln-hear { padding: 12px 16px; } .ln-hear h2 { display: none; } .ln-hear ul { margin-bottom: 8px; } .ln-hear li { padding: 4px 10px; } .ln-hear .ln-wait { margin-top: 4px; } .ln-hear li b { font-size: 1rem; } .ln-hear li span { font-size: .88rem; } }
 #dictList > .ln-note:first-child { margin: 4px 0 0; } #dictList > .ln-note + .ln-h { margin-top: 14px; }
+
+/* ---------- Карта города ---------- */
+.with-map { padding: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .with-map > * { flex: 1 0 100%; min-width: 0; margin: 0 !important; }
+.with-map h2 { font-size: 1.2rem; line-height: 1.2; } .with-map .ln-now { flex: 1 1 0; display: block; padding-left: 4px; } .with-map .ln-now small { padding: 0; } .with-map > .ln-start { flex: 0 0 auto; width: auto; padding-inline: 24px; }
+.city { position: relative; --ground: #e3f1dc; --park: #c2e6b6; --river: #a8dcf2; --block: #cfdccb; --road: #fff; --edge: #b9c9c0; --name: #14232b; --glow: #ffffffcc; }
+.city[data-time="1"] { --ground: #f7efd5; --park: #d3e3a4; --block: #e3d8b6; --edge: #d3c49b; }
+.city[data-time="2"] { --ground: #fbdcc4; --park: #d9cf9c; --river: #b8c9ee; --block: #e9bfa4; --edge: #d9a888; }
+.city[data-time="3"] { --ground: #3d3f74; --park: #35567a; --river: #5c7fc4; --block: #535596; --road: #8587bd; --edge: #2c2e5b; --name: #fff; --glow: #23254fcc; }
+.city svg { display: block; width: 100%; max-width: 520px; margin: auto; border-radius: 18px; touch-action: manipulation; user-select: none; }
+.ground { fill: var(--ground); } .park { fill: var(--park); } .river { fill: none; stroke: var(--river); stroke-width: 20; stroke-linecap: round; }
+.city path:is(.road, .road-edge, .lane, .passed, .road-mark) { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.lane { stroke: var(--road); stroke-width: 9; } .road-edge { stroke: var(--edge); stroke-width: 21; } .road { stroke: var(--road); stroke-width: 17; } .road-mark { stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 5 7; } .passed { stroke: #ffb52e; stroke-width: 7; }
+.spot { cursor: pointer; outline: none; } .touch { fill: transparent; } .pad { fill: #14232b22; } .spot .w { fill: #ffffffb0; }
+.spot .house { transition: filter .3s; } .spot:not(.full, .part, .next, [aria-current]) .house { filter: saturate(.45) brightness(1.06); opacity: .82; }
+.spot.full .w, .city[data-time="3"] .w { fill: #ffe27a; } .spot.full .pad { fill: #ffcf33; } .won { fill: #ffb400; stroke: #fff; stroke-width: 2.5; paint-order: stroke; }
+.spot[aria-current] .pad { fill: #cb3b25; } .spot:focus-visible .pad { stroke: var(--gold); stroke-width: 4; }
+.spot .name text { text-anchor: middle; font-size: 11px; font-weight: 600; fill: var(--name); stroke: var(--glow); stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round; } .spot[aria-current] .name text { font-weight: 800; }
+.pulse { fill: none; stroke: #cb3b25; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-out infinite; } @keyframes pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
+.goal:not(.open) { opacity: .9; } .sun { transform-box: fill-box; transform-origin: center; animation: sun 3s ease-in-out infinite; } @keyframes sun { 50% { transform: scale(1.1); } }
+.man { pointer-events: none; filter: drop-shadow(0 2px 2px #0005); }
+.city-note { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 12px 14px; border-radius: 14px; background: #10181df2; color: #fff; font-weight: 600; line-height: 1.35; }
+.ln-step { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .9rem; background: #dbe5ea; color: #33474f; } .ln-stages .now .ln-step { background: var(--go); color: #fff; } .ln-stages .done .ln-step { background: var(--gold); color: #14232b; }
+.ln-stages ol { list-style: none; margin: 2px 0 6px 20px; } .ln-stages ol .now { background: none; box-shadow: inset 0 0 0 2px #ffcf8f; }
+/* Трудные ступени игры */
+.svg-ear { display: none; fill: none; stroke: #14202a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is([data-hard=kk], [data-hard=ear]) :is(.svg-text-ru, .lang-ru) { visibility: hidden; } [data-hard=ear] :is(.svg-text-kk, .lang-kk, .strip-cell b) { visibility: hidden; } [data-hard=ear] .svg-ear { display: block; }
+@media (prefers-reduced-motion: reduce) { .pulse, .sun { animation: none; } }
+
+/* Телефон: слова идут в своей полосе под картинкой, лица они не закрывают */
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen { display: flex; flex-direction: column; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-split { position: relative; inset: auto; flex: 1 1 0; min-height: 0; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen canvas.face { min-width: 0; height: 94%; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-foot { position: static; flex: 0 0 auto; display: none; flex-direction: column; justify-content: center; min-height: 108px; padding: 6px 12px 8px; background: #0b151b; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-foot:has(> :not([hidden])), .playing:is([data-layout=B], [data-layout=C]) #tvScreen .tv-foot, .in-game:is([data-layout=B], [data-layout=C]) #tvScreen .tv-foot { display: flex; }
+#tvScreen .tv-foot:has(.tv-sub.long) b { font-size: 22px; }
+:is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub b { font-size: 25px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub span { font-size: 20px; margin-top: 2px; line-height: 1.15; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub.long b { font-size: 21px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub.long span { font-size: 18px; }
+[data-layout=C] #tvScreen .tv-foot { min-height: 76px; padding: 4px 10px; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-hint { position: static; flex: none; margin: 0; border-radius: 0; padding: 8px 10px; }
+:is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask { margin-top: 6px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask button { padding: 11px 18px; }
+/* В уроке и в разговорнике те же слова крупно написаны прямо под сценой */
+#lessonTv:is(.low, .plain) #tvScreen .tv-foot { display: none !important; }
+/* Обучение: заметная кнопка, пока человек его не прошёл */
+.ln-tour { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border: 0; border-radius: 14px; padding: 10px 14px; background: #ffcf33; color: #14202a; font-size: 1rem; font-weight: 800; } .ln-tour svg { width: 22px; fill: currentColor; flex: none; }
+body:has(#guide:not([hidden])) .ln-tour { display: none; }
+.ln-welcome .ln-tour { margin-top: 16px; }
+.tv-stars .off { display: none; }

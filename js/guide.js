@@ -4,15 +4,14 @@
 // У каждой вкладки свой короткий показ: сам включается при первом открытии, потом по кнопке «?».
 const GuideCore = (() => {
     const HELLO = 'Здравствуйте! Здесь вы заговорите по-казахски: послушаете разговор и ответите сами.';
-    // at: что показать, act: человек нажимает это сам, end: нажал сам, значит дальше показывать не нужно, look: смотреть на телевизор, quiet: сначала дождаться конца сцены
-    const START = { at: '.ln-hero > [data-stage]', text: 'Нажмите эту кнопку, и мы вместе разберём разговор.', act: true };
+    // at: что показать, hand: куда именно поставить руку, act: человек нажимает это сам, end: нажал сам, значит дальше показывать не нужно, look: смотреть на телевизор, quiet: сначала дождаться конца сцены
+    const MAP = { at: '.city', hand: '.city .next .name', text: 'Это ваш день в городе. Каждый дом это новый разговор. Нажмите на тот, что мигает, с него и начнём.', act: true };
+    const START = { at: '.ln-start', text: 'Нажмите «Начать». Я покажу, как крутить колёса, и вы соберёте первый разговор.', act: true };
     const GUIDES = {
-        hello: [{ text: HELLO }, { at: '.ln-choice', text: 'Где вам нужен казахский? Выберите, и я подберу разговоры.', act: true }, START],
-        learn: [
-            { at: '.ln-stages', text: 'Это шаги одной темы. За каждый шаг вы получаете звёзды.', end: true },
-            { at: '.calculator-device', text: 'А это колёса. Крутите их и собирайте свои разговоры.', end: true },
-            START
-        ],
+        hello: [{ text: HELLO }, { at: '.ln-choice', text: 'Где вам нужен казахский? Выберите, и я подберу разговоры.', act: true }, MAP, START],
+        // Обучение: карта, первая игра на колёсах с показом и понятный конец
+        learn: [MAP, START],
+        finish: [{ at: '.ln-first [data-stage]', text: 'Отлично, вы собрали первый разговор! Обучение закончено. Нажмите, и пройдём весь город.', act: true }],
         lesson: [
             { at: '#tvScreen', text: 'Смотрите на нас и слушайте. Каждую фразу повторите вслух.', look: true },
             { at: '.ln-opts', text: 'Выберите здесь верный ответ.', act: true },
@@ -86,23 +85,25 @@ else window.Guide = (() => {
         let x = (W - cw) / 2, y = (H - ch) / 2;
         if (a) {
             Object.assign($('.gd-ring').style, { transform: `translate(${a.x}px, ${a.y}px)`, width: `${a.r - a.x}px`, height: `${a.b - a.y}px` });
-            const cx = (a.x + a.r) / 2, cy = (a.y + a.b) / 2, rooms = [['down', H - a.b - ch], ['up', a.y - ch], ['right', W - a.r - cw], ['left', a.x - cw]];
+            // Большая область: слова не закрывают то место, куда показывает рука
+            const t = step.hand && found(step.hand)[0]?.getBoundingClientRect(), c = t ? { x: t.left - 20, y: t.top - 64, r: t.right + 20, b: t.bottom + 44 } : a;
+            const cx = (c.x + c.r) / 2, cy = (c.y + c.b) / 2, rooms = [['down', H - c.b - ch], ['up', c.y - ch], ['right', W - c.r - cw], ['left', c.x - cw]];
             const side = (rooms.find(([, n]) => n >= gap * 2) || rooms.sort((p, q) => q[1] - p[1])[0])[0];
-            if (side === 'down' || side === 'up') { x = middle(cx, cw, W); y = side === 'down' ? a.b + gap : a.y - ch - gap; }
-            else { y = middle(cy, ch, H); x = side === 'right' ? a.r + gap : a.x - cw - gap; }
+            if (side === 'down' || side === 'up') { x = middle(cx, cw, W); y = side === 'down' ? c.b + gap : c.y - ch - gap; }
+            else { y = middle(cy, ch, H); x = side === 'right' ? c.r + gap : c.x - cw - gap; }
             x = Math.max(8, Math.min(W - cw - 8, x)); y = Math.max(8, Math.min(H - ch - 8, y));
             // Рука показывает на первую кнопку из выделенных, а если нажимать не нужно, стоит у нижнего края
-            const first = step.act && found(step.at)[0].getBoundingClientRect();
+            const first = step.act && (step.hand && found(step.hand)[0] || found(step.at)[0]).getBoundingClientRect();
             const [hx, hy] = first ? [first.left + first.width * .72, first.top + first.height * .55] : [cx, a.b - 22];
             $('.gd-hand').style.transform = `translate(${Math.min(W - 40, hx - 24)}px, ${Math.min(H - 48, hy)}px)`;
         }
         if (tv) {
-            // Субтитры под парнем: у нижнего края экрана, частью ниже него, если там нечего закрывать
-            const tall = tv.b - tv.y, low = Math.min(H - ch - 6, tv.b - (tall < 220 ? 6 : 46));
+            // Субтитры под парнем: у нижнего края экрана, рядом с ним
+            const tall = tv.b - tv.y, free = (px, py) => py + ch <= H - 4 && !(a && py + ch > a.y - 4 && py < a.b + 4 && px < a.r && px + cw > a.x);
             x = middle((tv.x + tv.r) / 2, cw, W);
-            y = a && low + ch > a.y - 4 && low < a.b && x < a.r && x + cw > a.x ? tv.b - ch - 8 : low;
-            // Совсем низкий экран закрывать нельзя: слова рядом с ним
-            if (tall < 170 && tv.x > cw + 16) { x = tv.x - cw - 8; y = tv.b - ch; }
+            // Лица закрывать нельзя: слова под экраном, на низком экране слева от него, иначе там, где свободно
+            const side = tv.x - cw - 8, spots = tall > 300 ? [[x, Math.min(H - ch - 6, tv.b - 46)], [x, tv.b - ch - 8]] : [[x, tv.b + 4], [side, tv.b - ch], [side, tv.y + 6], [x, a ? a.b + 10 : tv.b + 4], [x, H - ch - 6]].filter(([px]) => px >= 4);
+            [x, y] = spots.find(([px, py]) => free(px, py)) || spots.at(-1);
         }
         card.style.transform = `translate(${x}px, ${y}px)`;
     }
@@ -178,6 +179,7 @@ else window.Guide = (() => {
         seen.add(name);
         localStorage.setItem('tn_guide', [...seen].join(' '));
         const mine = run = { name }, steps = GUIDES[name];
+        if (name === 'hello' || name === 'learn') window.Learn.tour = true;
         window.Scene.stop();
         window.Learn.hush();
         cancelAnimationFrame(frame);
@@ -212,6 +214,7 @@ else window.Guide = (() => {
         if (!run) return;
         const { name, step } = run, own = done === true && step?.act;   // человек сам нажал кнопку урока: там уже своя фраза
         if (!root.hidden) release();
+        if (!done) window.Learn.tour = false;   // пропустил показ, значит «Начать» ведёт сразу к уроку
         run = null;
         root.hidden = true;
         cancelAnimationFrame(frame);
@@ -223,7 +226,7 @@ else window.Guide = (() => {
     function current() {
         if (window.Learn.inLesson && document.body.dataset.view === 'learn') return 'lesson';
         const view = document.body.dataset.view;
-        return view === 'learn' && !document.querySelector('.ln-hero') ? document.querySelector('.ln-welcome') ? 'hello' : null : view;
+        return view === 'learn' && !document.querySelector('.ln-hero') ? document.querySelector('.ln-welcome') ? 'hello' : document.querySelector('.ln-first') ? 'finish' : null : view;
     }
     function visit() {
         setTimeout(() => {

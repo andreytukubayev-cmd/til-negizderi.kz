@@ -61,10 +61,14 @@ window.Scene = (() => {
     }
     const silence = () => { warm(false); Object.values(actors).forEach(a => a.hush()); };
     function look(side) { document.getElementById('tvScreen').dataset.focus = side; }
+    // На трудных ступенях игры перевода нет ни в словах, ни в голосе, а «на слух» нет и казахских слов
+    const strict = () => { const g = window.Device?.game; return g?.hard && !g.reveal ? g.hard : ''; };
     function caption(kk, ru) {
+        if (strict()) { ru = ''; if (strict() === 'ear') kk = ''; }
         $('.tv-sub b').textContent = kk || '';
         $('.tv-sub span').textContent = ru || '';
         $('.tv-sub').hidden = !kk && !ru;
+        $('.tv-sub').classList.toggle('long', (kk || '').length > 30 || (ru || '').length > 44);
         $('.tv-sub span').hidden = !russian && !!kk;
     }
     function hint(text, state = '') {
@@ -88,7 +92,7 @@ window.Scene = (() => {
         busy = on;
         Object.values(actors).forEach(a => a.live(on));
         for (const el of ['.calculator-device', '#tvScreen']) document.querySelector(el).classList.toggle('playing', on);
-        document.querySelector('.calculator-device').classList.toggle('role', on && options.mine !== undefined);
+        document.querySelector('.calculator-device').classList.toggle('role', on && !!options.mine);
     }
 
     // Персонаж произносит текст и зовёт done, когда голос закончил
@@ -136,7 +140,7 @@ window.Scene = (() => {
     // По-казахски и сразу по-русски тем же голосом: так фраза запоминается
     function utterBoth({ kk, ru }, who, done, { slow, kkOnly, begin } = {}) {
         utter(kk, who, () => {
-            if (kkOnly || !russian || !ru) return done();
+            if (kkOnly || !russian || !ru || strict()) return done();
             timer = setTimeout(() => utter(ru, who, done, { ru: true }), 250);
         }, { slow, begin });
     }
@@ -157,7 +161,7 @@ window.Scene = (() => {
         at = n;
         const { kk, ru } = lines[n], who = n === 1 ? 'far' : 'near';
         look(who);
-        if (options.mine === n) return yourTurn(kk, ru);
+        if (isMine(n)) return yourTurn(kk, ru, who);
         caption('', '');
         options.onLine?.(n);
         // Сначала раскрывается окно говорящего, потом персонаж начинает говорить
@@ -172,15 +176,16 @@ window.Scene = (() => {
     }
 
     // Роль: реплику произносит сам человек, потом сравнивает себя с образцом
-    function yourTurn(kk, ru) {
+    const isMine = n => !!options.mine?.includes(n);
+    function yourTurn(kk, ru, who) {
         caption('', ru);
-        hint('Ваша реплика. Скажите её вслух по-казахски');
+        hint('Скажите по-казахски');
         buttons([['Услышать ответ', () => {
             buttons(null);
             hint('');
-            utter(kk, 'far', () => {
+            utter(kk, who, () => {
                 hint('Получилось сказать так же?');
-                const go = ok => { hint(''); options.onAnswer?.(ok); step(at + 1); };
+                const go = ok => { hint(''); options.onAnswer?.(ok, at); step(at + 1); };
                 buttons([['Пока нет', () => go(false)], ['Получилось', () => go(true), true]]);
             }, { begin: () => caption(kk, ru) });
         }, true]]);
@@ -248,7 +253,7 @@ window.Scene = (() => {
 
     document.addEventListener('DOMContentLoaded', () => {
         const ru = $('.tv-ru');
-        const show = () => { ru.setAttribute('aria-pressed', russian); if (at >= 0 && options.mine !== at) caption(lines[at].kk, lines[at].ru); };
+        const show = () => { ru.setAttribute('aria-pressed', russian); if (at >= 0 && !isMine(at)) caption(lines[at].kk, lines[at].ru); };
         ru.addEventListener('click', e => {
             e.stopPropagation();
             russian = !russian;
@@ -266,5 +271,5 @@ window.Scene = (() => {
         actors.near.live(on);
         return actors.near;
     }
-    return { host, placeOf, prepare, play, speak, tell, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
+    return { host, placeOf, prepare, play, speak, tell, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return at >= 0 && isMine(at); }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && !isMine(at)) step(at + 1); } };
 })();
