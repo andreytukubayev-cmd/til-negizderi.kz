@@ -99,7 +99,15 @@ window.Scene = (() => {
                 clearTimeout(timer);
                 timer = setTimeout(end, time * 4);
             },
-            onFail: () => { if (id === run) mute(); }
+            onFail: e => {
+                if (id !== run) return;
+                if (e.name !== 'NotAllowedError') { hint('Голос не загрузился, проверьте интернет', 'warn'); return mute(); }
+                // Браузер запретил звук: ждём касания и повторяем эту же фразу
+                clearTimeout(timer);
+                silence();
+                hint('Браузер не пустил голос', 'warn');
+                buttons([['Включить голос', () => { hint(''); buttons(null); utter(text, who, done, { ru, slow }); }, true]]);
+            }
         });
         // Без записи казахскую фразу персонаж проговаривает беззвучно, перевод только читают
         const mute = () => {

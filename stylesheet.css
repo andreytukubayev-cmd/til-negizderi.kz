@@ -2,6 +2,7 @@
    1. ПЕРЕМЕННЫЕ И СБРОС
    ====================================================== */
 :root {
+    color-scheme: only light; /* ночной режим браузера не перекрашивает сайт */
     /* Градиенты */
     --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     --sidebar-gradient: linear-gradient(180deg, #2c3e66 0%, #1a2639 100%);
