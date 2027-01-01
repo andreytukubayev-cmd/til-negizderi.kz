@@ -1655,6 +1655,7 @@ window.loadCustomThemes = async function() {
             }
         });
 
+        if (window.Learn) window.Learn.refresh();
         console.log("[Библиотека Колес] База успешно синхронизирована с WHEELS_LIBRARY. Темы:", Object.keys(window.WHEELS_LIBRARY));
 
     } catch (err) {

@@ -3,6 +3,8 @@
 if (typeof currentTheme === 'undefined') {
     var currentTheme = ''; // Инициализируем пустой строкой, выставим динамически
 }
+// Темы создают пользователи, поэтому их текст нельзя вставлять в разметку как есть
+const escapeMarkup = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let rotations = { inner: 0, middle: 0, outer: 0 };
 let originalEngineInitialized = false;
 
@@ -19,7 +21,7 @@ function loadTheme(themeName) {
     if (themeTitleEl) {
         // ИЗМЕНЕНИЕ: Если тема вариативная, выводим её со звёздочкой на табло
         if (themeData.isVariative) {
-            themeTitleEl.innerHTML = `⭐ <span style="color: #ffd60a;">${themeData.titleRu || themeName}</span>`;
+            themeTitleEl.innerHTML = `⭐ <span style="color: #ffd60a;">${escapeMarkup(themeData.titleRu || themeName)}</span>`;
         } else {
             themeTitleEl.innerText = themeData.titleRu || themeName;
         }
@@ -260,31 +262,31 @@ function generateWheelCells(wheelEl, items, type) {
         if (kkLine2) {
             const pId = `p_kk_${type}_${i}`;
             svgContent += `<defs><path id="${pId}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${kkLine1}</textPath></text>`;
+            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${escapeMarkup(kkLine1)}</textPath></text>`;
             currentR -= step;
             const pId2 = `p_kk2_${type}_${i}`;
             svgContent += `<defs><path id="${pId2}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId2}" startOffset="50%" text-anchor="middle">${kkLine2}</textPath></text>`;
+            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId2}" startOffset="50%" text-anchor="middle">${escapeMarkup(kkLine2)}</textPath></text>`;
             currentR -= step + 4;
         } else {
             const pId = `p_kk_${type}_${i}`;
             svgContent += `<defs><path id="${pId}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${kkLine1}</textPath></text>`;
+            svgContent += `<text class="svg-text-kk" font-size="14px" font-weight="800" fill="#1a1d24"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${escapeMarkup(kkLine1)}</textPath></text>`;
             currentR -= step + 4;
         }
         
         if (ruLine2) {
             const pId = `p_ru_${type}_${i}`;
             svgContent += `<defs><path id="${pId}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${ruLine1}</textPath></text>`;
+            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${escapeMarkup(ruLine1)}</textPath></text>`;
             currentR -= step;
             const pId2 = `p_ru2_${type}_${i}`;
             svgContent += `<defs><path id="${pId2}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId2}" startOffset="50%" text-anchor="middle">${ruLine2}</textPath></text>`;
+            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId2}" startOffset="50%" text-anchor="middle">${escapeMarkup(ruLine2)}</textPath></text>`;
         } else {
             const pId = `p_ru_${type}_${i}`;
             svgContent += `<defs><path id="${pId}" d="${getArcPath(currentR)}" fill="none"/></defs>`;
-            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${ruLine1}</textPath></text>`;
+            svgContent += `<text class="svg-text-ru" font-size="11px" font-weight="600" fill="#4a5568"><textPath href="#${pId}" startOffset="50%" text-anchor="middle">${escapeMarkup(ruLine1)}</textPath></text>`;
         }
         
         svg.innerHTML = svgContent;
@@ -506,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 // ИЗМЕНЕНИЕ: Если тема помечена как вариативная, красим её и добавляем звезду
                 if (data && data.isVariative) {
-                    div.innerHTML = `⭐ <span style="font-weight: 600; color: #ffd60a;">${title}</span> <small style="color: #64748b; font-size: 10px; margin-left: 4px;">(36+ вар.)</small>`;
+                    div.innerHTML = `⭐ <span style="font-weight: 600; color: #ffd60a;">${escapeMarkup(title)}</span> <small style="color: #64748b; font-size: 10px; margin-left: 4px;">(36+ вар.)</small>`;
                 } else {
                     div.innerText = title;
                 }

@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Казахский язык через живые диалоги: короткие уроки, повторение, словарь и ИИ-помощник по методике Тукубаева А.С.">
+    <meta name="theme-color" content="#1a2639">
     <link rel="stylesheet" href="stylesheet.css">
+    <link rel="stylesheet" href="learn.css">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <title>Изучение казахского языка по методике Тукубаева А.С.</title>
 </head>
 <body>
@@ -74,32 +80,37 @@
 
         <div class="chat-area">
             <div class="chat-header">
-                <button class="menu-toggle" id="menuToggle">☰</button>
+                <button class="menu-toggle" id="menuToggle" aria-label="О методике и вход">☰</button>
                 <div class="header-text">
-                    <h1>🤖 AI-помощник по казахскому языку</h1>
-                    <p>Перевод и ситуации по методике Тукубаева А.С.</p>
+                    <h1>Казахский язык</h1>
+                    <p>По методике Тукубаева А.С.</p>
                 </div>
-                <button class="menu-toggle-right" id="menuToggleRight">🎡</button>
+                <div id="learnBadges"></div>
+                <button class="menu-toggle-right" id="menuToggleRight" aria-label="Открыть колесо фраз">🎡</button>
             </div>
 
-            <div class="messages" id="messages">
-                <div class="message bot">
-                    <div class="message-content">
-                        👋 <strong>Здравствуйте!</strong><br><br>
-                        Я - AI-помощник, обученный по методике Тукубаева А.С.<br><br>
-                        <strong>Как ваше имя?</strong>
-                    </div>
-                </div>
-            </div>
+            <nav class="ln-tabs" role="tablist" aria-label="Разделы">
+                <button type="button" role="tab" class="ln-tab" data-view="learn">Уроки</button>
+                <button type="button" role="tab" class="ln-tab" data-view="review">Повторение <span id="reviewCount" hidden></span></button>
+                <button type="button" role="tab" class="ln-tab" data-view="dict">Словарь</button>
+                <button type="button" role="tab" class="ln-tab" data-view="chat">ИИ-чат</button>
+                <button type="button" role="tab" class="ln-tab" data-view="stats">Прогресс</button>
+            </nav>
+
+            <main id="learnView"></main>
+
+            <div id="chatView" hidden>
+            <div class="messages" id="messages"></div>
 
             <form class="input-area" id="chatForm">
-                <input type="text" id="userInput" placeholder="Напишите фразу на русском..." required />
+                <input type="text" id="userInput" maxlength="300" placeholder="Напишите фразу на русском..." required />
                 <button type="submit" id="sendBtn">📤 Отправить</button>
             </form>
+            </div>
         </div>
 
         <div class="sidebar-right" id="sidebarRight">
-            <button class="menu-close-right" id="menuCloseRight">🎡</button>
+            <button class="menu-close-right" id="menuCloseRight" aria-label="Закрыть колесо">✕</button>
 
             <div class="calculator-device">
                 
@@ -167,12 +178,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/wheels_library.js"></script>
-    <script src="js/localTranslator.js"></script>
+    <script src="js/learn.js"></script>
     <script src="js/right-panel.js"></script>
     <script src="js/inline-constructor.js"></script>
     <script src="js/chat.js"></script>
     
     <script>
+        if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js');
+
         // === Управление левым меню ===
         const menuToggle = document.getElementById('menuToggle');
         const sidebar = document.getElementById('sidebar');
@@ -195,7 +208,7 @@
         function updateStatsTitle() {
             const statsTitle = document.getElementById('statsTitle');
             const userName = localStorage.getItem('userName');
-            statsTitle.innerHTML = userName ? `📊 Ваша статистика, ${userName}` : `📊 Ваша статистика`;
+            statsTitle.textContent = userName ? `📊 Ваша статистика, ${userName}` : `📊 Ваша статистика`;
         }
         updateStatsTitle();
         window.addEventListener('storage', (e) => { if (e.key === 'userName') updateStatsTitle(); });

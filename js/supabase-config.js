@@ -38,8 +38,10 @@ window.signInWithGoogle = async function() {
 };
 
 window.signOut = async function() {
+    // Сначала отправляем прогресс в аккаунт, затем выходим. Прогресс обучения не стираем
+    if (window.Learn) await window.Learn.push();
     await window.supabaseClient.auth.signOut();
-    localStorage.clear();
+    localStorage.removeItem('userName');
     location.reload(); 
 };
 
@@ -59,7 +61,9 @@ window.getUserProfile = async function() {
     return data;
 };
 
-window.saveUserName = async function(name) {
+// Имя отличается от saveUserName в chat.js: раньше та функция затирала эту,
+// и имя из Google не попадало в профиль
+window.saveProfileName = async function(name) {
     const user = await checkUser();
     if (!user) return;
     
@@ -137,14 +141,14 @@ window.loadChatHistory = async function() {
         .from('messages')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(30);
     
     if (error) {
         console.error('Ошибка загрузки истории чата:', error);
         return [];
     }
-    return data || [];
+    return (data || []).reverse();
 };
 
 // 3. ФУНКЦИЯ ОБНОВЛЕНИЯ ИНТЕРФЕЙСА (БЕЗОПАСНАЯ)
@@ -177,7 +181,7 @@ async function updateAuthUI() {
             displayName = profile.name;
         } else {
             console.log('Имя в профиле пустое. Записываю имя из Google:', displayName);
-            await window.saveUserName(displayName);
+            await window.saveProfileName(displayName);
         }
         
         localStorage.setItem('userName', displayName);
@@ -225,5 +229,6 @@ document.addEventListener('DOMContentLoaded', function() {
 // СЛУШАТЕЛЬ ИЗМЕНЕНИЙ АВТОРИЗАЦИИ
 window.supabaseClient.auth.onAuthStateChange((event, session) => {
     console.log('Auth state change:', event);
-    updateAuthUI();
+    // Запросы к Supabase прямо внутри этого обработчика могут заблокировать клиент
+    setTimeout(updateAuthUI, 0);
 });

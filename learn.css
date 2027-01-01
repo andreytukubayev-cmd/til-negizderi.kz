@@ -1,0 +1,119 @@
+/* Вкладки, уроки, словарь, прогресс и исправления сетки страницы */
+[hidden] { display: none !important; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #00b4d8; outline-offset: 2px; }
+
+.chat-area { min-width: 0; }
+.chat-header { padding: 10px 16px; gap: 12px; }
+.header-text { min-width: 0; }
+.header-text h1 { font-size: 1.05em; }
+#learnBadges { display: flex; gap: 8px; font-weight: 700; font-size: .85em; color: #1a2639; white-space: nowrap; }
+#learnBadges span { background: #fff6cc; padding: 5px 9px; border-radius: 10px; }
+
+.ln-tabs { display: flex; background: #1a2639; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.ln-tab { flex: 1 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; color: #cbd5e1; padding: 12px 10px; font: 600 14px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.ln-tab.active { color: #ffd700; border-color: #ffd700; }
+#reviewCount { background: #c62828; color: #fff; border-radius: 9px; padding: 1px 6px; font-size: 11px; }
+
+#chatView { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#learnView { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; color: #1e293b; }
+#learnView > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+#learnView button { font-family: inherit; cursor: pointer; }
+#learnView button:disabled { cursor: default; }
+
+.ln-h { font-size: 1.25em; margin: 14px 0 12px; text-wrap: balance; }
+h3.ln-h { font-size: 1em; margin-top: 24px; }
+.ln-note { color: #526072; font-size: .88em; line-height: 1.5; margin: 14px 0; }
+.ln-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.ln-chip { border: 1px solid #c3ccd8; background: #fff; color: #1e293b; border-radius: 20px; padding: 9px 14px; font-size: 14px; }
+.ln-chip.active { background: #2c3e66; border-color: #2c3e66; color: #fff; }
+
+.ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ln-theme { background: #fff; color: #1e293b; border: 1px solid #dbe1ea; border-radius: 12px; padding: 14px; min-height: 96px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.ln-theme:hover, .ln-lesson:hover, .ln-opt:enabled:hover { border-color: #0089a8; }
+.ln-theme.done { background: #eaf7ee; border-color: #9fd3ae; }
+.ln-dots { display: flex; gap: 5px; }
+.ln-dots i { flex: 1; height: 5px; border-radius: 3px; background: #dbe1ea; }
+.ln-dots i.on { background: #2a9d5c; }
+
+.ln-link { background: none; border: 0; color: #2c5aa0; font-size: 14px; padding: 8px 0; display: block; }
+.ln-lessons { display: grid; gap: 10px; margin-bottom: 18px; }
+.ln-lesson { display: flex; align-items: center; gap: 14px; text-align: left; background: #fff; color: #1e293b; border: 1px solid #dbe1ea; border-radius: 12px; padding: 14px; font-size: 15px; }
+.ln-lesson small { display: block; color: #526072; margin-top: 3px; }
+.ln-num { flex: 0 0 38px; height: 38px; border-radius: 50%; background: #2c3e66; color: #ffd700; display: grid; place-items: center; font-weight: 700; }
+.ln-lesson.done .ln-num { background: #2a7d4c; color: #fff; }
+
+.ln-btn { background: #2c3e66; color: #fff; border: 0; border-radius: 12px; padding: 13px 24px; font-size: 16px; font-weight: 600; }
+.ln-btn:hover { background: #3a5186; }
+.ln-btn.ghost { background: #fff; color: #2c3e66; border: 1px solid #c3ccd8; }
+.ln-empty { text-align: center; padding: 30px 10px; }
+.ln-empty p { color: #526072; line-height: 1.55; margin: 0 auto 22px; max-width: 440px; }
+.ln-big { font-size: 52px; }
+
+.ln-search { width: 100%; display: block; padding: 13px 16px; font-size: 16px; font-family: inherit; border: 2px solid #c3ccd8; border-radius: 12px; background: #fff; color: #1e293b; }
+.ln-row { display: flex; align-items: center; gap: 10px; background: #fff; border-bottom: 1px solid #e5e9f0; padding: 11px 14px; }
+.ln-row > div { flex: 1; min-width: 0; }
+.ln-row b, .ln-row span, .ln-row small { display: block; }
+.ln-row div span { margin-top: 2px; font-size: .92em; }
+.ln-row small { color: #64748b; margin-top: 3px; font-size: .75em; }
+.ln-tag { color: #2a7d4c; font-size: .8em; }
+.ln-icon { flex: 0 0 40px; height: 40px; border: 0; border-radius: 50%; background: #e8edf4; color: #2c3e66; font-size: 17px; }
+.ln-say { display: none; border: 0; background: none; font-size: 20px; width: 40px; height: 40px; vertical-align: middle; }
+.has-voice .ln-say { display: inline-block; }
+
+.ln-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.ln-cards div { background: #fff; border-radius: 12px; padding: 16px; }
+.ln-cards b { display: block; font-size: 1.6em; color: #2c3e66; font-variant-numeric: tabular-nums; }
+.ln-cards span { color: #526072; font-size: .85em; }
+.ln-week { display: flex; gap: 8px; background: #fff; border-radius: 12px; padding: 14px; }
+.ln-week div { flex: 1; height: 134px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; color: #526072; }
+.ln-week em { font-style: normal; }
+.ln-week i { width: 100%; max-width: 38px; min-height: 2px; background: #8fa3c4; border-radius: 4px 4px 0 0; }
+.ln-week i.goal { background: #2a9d5c; }
+
+.ln-top { display: flex; align-items: center; gap: 12px; }
+.ln-bar { flex: 1; height: 10px; background: #dbe1ea; border-radius: 5px; overflow: hidden; }
+.ln-bar i { display: block; height: 100%; background: #2a9d5c; transition: width .25s; }
+.ln-ask { color: #526072; margin-top: 24px !important; }
+.ln-phrase { font-size: clamp(1.3em, 5vw, 1.75em); font-weight: 700; margin-top: 8px !important; margin-bottom: 20px !important; overflow-wrap: anywhere; line-height: 1.3; }
+.ln-sub { font-size: 1.15em; margin-bottom: 20px !important; }
+.ln-opts { display: grid; gap: 10px; }
+.ln-opt { text-align: left; background: #fff; color: #1e293b; border: 2px solid #dbe1ea; border-radius: 12px; padding: 14px 16px; font-size: 16px; }
+#learnView .ln-opt.ok { border-color: #2a7d4c; background: #eaf7ee; }
+#learnView .ln-opt.bad { border-color: #c62828; background: #fdecec; }
+.ln-slot { min-height: 62px; border-bottom: 2px solid #c3ccd8; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; margin-bottom: 16px !important; }
+.ln-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-tile { background: #fff; color: #1e293b; border: 1px solid #b6c1d1; border-radius: 10px; padding: 11px 14px; font-size: 16px; }
+.ln-tiles .ln-tile:disabled { opacity: .3; }
+.ln-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px !important; }
+.ln-keys button { min-width: 42px; height: 44px; border: 1px solid #b6c1d1; border-radius: 8px; background: #fff; color: #1e293b; font-size: 18px; }
+.ln-foot { margin-top: 24px !important; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.ln-foot.ok, .ln-foot.bad { padding: 16px; border-radius: 12px; background: #eaf7ee; }
+.ln-foot.bad { background: #fdecec; }
+.ln-foot.ok b { color: #1f6b3e; } .ln-foot.bad b { color: #a31f1f; }
+.ln-foot span, .ln-foot small { display: block; margin-top: 4px; }
+
+.msg-save { display: inline-block; margin-top: 10px; border: 1px solid #9aaac4; background: #fff; color: #2c3e66; border-radius: 16px; padding: 7px 12px; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.msg-save:disabled { color: #1f6b3e; border-color: #9fd3ae; cursor: default; }
+
+/* Три колонки помещаются только на широком экране, раньше чат сжимался до одной буквы в строке */
+@media (min-width: 769px) and (max-width: 1399px) {
+    .sidebar { position: fixed; transform: translateX(-100%); width: 300px; }
+    .sidebar.open { transform: translateX(0); }
+    .menu-toggle { display: flex; }
+    .menu-overlay.active { display: block !important; }
+}
+@media (min-width: 769px) and (max-width: 1099px) {
+    .sidebar-right { position: fixed; width: 660px; transform: translateX(100%) !important; }
+    .sidebar-right.open { transform: translateX(0) !important; }
+    .menu-toggle-right { display: flex !important; }
+    .menu-overlay-right.active { display: block !important; }
+}
+@media (min-width: 1100px) { .sidebar-right { flex-shrink: 0; } }
+@media (max-width: 768px) {
+    .header-text p { display: none; }
+    .header-text h1 { font-size: .95em; }
+    .ln-tab { padding: 12px 6px; font-size: 13px; }
+    .input-area input { min-width: 0; }
+    #learnView { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

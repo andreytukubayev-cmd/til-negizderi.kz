@@ -1,0 +1,14 @@
+{
+  "name": "Til Negizderi: казахский язык",
+  "short_name": "Til Negizderi",
+  "description": "Короткие уроки казахского языка на живых диалогах",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a2639",
+  "theme_color": "#1a2639",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
