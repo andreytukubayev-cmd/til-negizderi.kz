@@ -85,7 +85,8 @@ window.Scene = (() => {
     }
 
     // Персонаж произносит текст и зовёт done, когда голос закончил
-    let run = 0;
+    let run = 0, opened = -1e4, blocked = false;
+    const unblock = () => { if (blocked) { blocked = false; hint(''); } };
     function utter(text, who, done, { ru, slow } = {}) {
         const time = Math.max(ru ? 1200 : 1700, text.length * 90), id = ++run;
         const end = () => { if (id !== run) return; run++; clearTimeout(timer); silence(); done?.(); };
@@ -105,8 +106,9 @@ window.Scene = (() => {
                 // Браузер запретил звук: ждём касания и повторяем эту же фразу
                 clearTimeout(timer);
                 silence();
-                hint('Браузер не пустил голос', 'warn');
-                buttons([['Включить голос', () => { hint(''); buttons(null); utter(text, who, done, { ru, slow }); }, true]]);
+                hint('Нажмите, чтобы включить голос', 'warn');
+                blocked = true;
+                window.Sound.onOpen(() => { if (id === run) { opened = performance.now(); unblock(); utter(text, who, done, { ru, slow }); } });
             }
         });
         // Без записи казахскую фразу персонаж проговаривает беззвучно, перевод только читают
@@ -127,6 +129,7 @@ window.Scene = (() => {
     }
 
     function step(n) {
+        unblock();
         clearTimeout(timer);
         run++;
         silence();
@@ -207,6 +210,7 @@ window.Scene = (() => {
     }
     function stop() {
         const { onStop } = options;
+        blocked = false;
         clearTimeout(timer);
         run++;
         if (busy) window.Learn.hush();
@@ -231,5 +235,5 @@ window.Scene = (() => {
         });
         show();
     });
-    return { placeOf, prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (at >= 0 && options.mine !== at) step(at + 1); } };
+    return { placeOf, prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
 })();

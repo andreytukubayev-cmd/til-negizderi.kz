@@ -341,16 +341,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     let view = 'learn', group = localStorage.getItem('tn_group'), openTheme = null, query = '', session = null, checking = false, chatStage = false;
 
     /* ---------- Озвучка: готовые файлы из папки audio, их делает tools/make-audio.py ---------- */
-    let recorded = new Set(), playId = 0, link = '';
-    // Один проигрыватель на все фразы: строгие браузеры (Brave, Safari) разрешают звук только тому, который запустило касание
-    const player = new Audio(), TOUCHES = ['pointerup', 'touchend', 'click', 'keydown'];
-    function unlock() {
-        TOUCHES.forEach(t => document.removeEventListener(t, unlock, true));
-        if (link) return;   // уже говорит
-        player.src = 'data:audio/wav;base64,UklGRoQJAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YWAJAACA' + 'gICA'.repeat(800);
-        player.play().catch(e => { if (e.name === 'NotAllowedError') TOUCHES.forEach(t => document.addEventListener(t, unlock, true)); });
-    }
-    TOUCHES.forEach(t => document.addEventListener(t, unlock, true));
+    let recorded = new Set(), playId = 0, player = null;
     fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
         .catch(e => console.warn('Озвучка не загружена:', e));
     const fileFor = (kk, voice) => (voice === 'r' ? ['r', 'w'] : voice === 'w' ? ['w', 'r'] : [voice, 'm', 'f']).filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
@@ -379,24 +370,20 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     function hush() {
         playId++;
-        if (!link) return;
-        player.onended = null;
-        player.pause();
-        URL.revokeObjectURL(link);
-        link = '';
+        player?.stop();
+        player = null;
     }
     // Возвращает false, если озвучить фразу нечем
     function say(text, { voice, slow, onStart, onEnd, onFail } = {}) {
         hush();
         const id = playId, sound = preload(text, voice), end = () => { if (id === playId) onEnd?.(); };
         if (!sound) return false;
-        sound.then(({ name, blob, levels }) => {
+        sound.then(async ({ name, blob, levels }) => {
             if (id !== playId) return;
-            player.src = link = URL.createObjectURL(blob);
-            player.playbackRate = slow ? 0.7 : 1;
-            player.onended = end;
+            const voiceNow = await window.Sound.play(blob, { rate: slow ? 0.7 : 1, onEnd: end, alive: () => id === playId });
+            if (!voiceNow) return;
+            player = voiceNow;
             onStart?.({ name, levels, player });
-            return player.play();
         }).catch(e => {
             console.warn('Не удалось озвучить:', e.message);
             if (id !== playId) return;

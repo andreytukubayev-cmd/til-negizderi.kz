@@ -36,25 +36,13 @@ const indexOf = ring => wrap6(Math.round(device.pos[ring]));
 const calmMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- Звук ---------- */
-let clickAudio = null;
-try {
-    clickAudio = new Audio('short-click.mp3');
-    clickAudio.volume = 0.35;
-} catch (e) { /* без звука */ }
-
-function playClick() {
-    if (!clickAudio) return;
-    clickAudio.currentTime = 0;
-    clickAudio.play().catch(() => {});
-}
+const playClick = () => window.Sound.tick(0.35);
 
 // Сигналы игры собираются из чистых тонов, файлы для них не нужны
-let toneContext = null;
 function playTones(notes, type = 'sine', volume = 0.16) {
     if (!device.sound) return;
     try {
-        toneContext ||= new (window.AudioContext || window.webkitAudioContext)();
-        toneContext.resume();
+        const toneContext = window.Sound.context();
         notes.forEach(([frequency, start, length]) => {
             const osc = toneContext.createOscillator(), gain = toneContext.createGain(), t = toneContext.currentTime + start;
             osc.type = type;
