@@ -57,6 +57,11 @@ const LearnCore = (() => {
 
     // Показ игры: парень объясняет, рука крутит колесо
     const GAME_DEMO = {
+        rulers: 'Это линейки: вопрос, ответ и мои слова. Двигайте любую пальцем.',
+        swap: 'Эта кнопка меняет линейки на колёса и обратно.',
+        wheels: 'А это колёса, и фразы на них те же. Пользуйтесь тем, что вам удобнее.',
+        slide: 'Двигайте среднюю линейку, пока нужный ответ не встанет в рамку.',
+        replySlide: 'Подошло! Теперь на нижней линейке выберите, что скажу я.',
         ask: 'Я спрашиваю, а девушка должна ответить.', find: 'Найдите на среднем колесе нужную фразу.',
         turn: 'Крутите среднее колесо, пока нужный ответ не встанет под стрелку.', check: 'Теперь нажмите кнопку «Проверить».',
         reply: 'Подошло! Теперь на внутреннем колесе выберите, что скажу я.', go: 'Нажмите ещё раз и послушайте весь разговор. Ваша очередь!'
@@ -630,18 +635,15 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         window.Device.follow(null, false);
         dock();
         $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Первый разговор</h2>
-            <ol><li>Сначала смотрите: парень покажет, как крутить колёса.</li><li>Потом соберите разговор сами.</li></ol>
+            <ol><li>Сначала смотрите: парень покажет линейки и колёса.</li><li>Потом соберите разговор сами.</li></ol>
             <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
         window.startMission(1, () => {
             localStorage.setItem('tn_tour', '1');
-            if (view !== 'learn') show('learn');
-            const next = Math.max(0, C.nextStage(progress, theme));
-            $('learnView').innerHTML = `<section class="ln-result ln-first">${star(3)}<h2>Ваш первый разговор собран!</h2>
-                <p>Обучение закончено. Теперь пройдите город: в каждом доме сначала слушаете фразы, потом собираете из них разговоры.</p>
-                <button type="button" class="ln-btn wide" data-stage="${next}" data-theme="${esc(theme)}">Начать: ${esc(titleOf(theme))}</button>
-                <button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
+            $('learnView').innerHTML = `<section class="ln-result">${star(3)}<h2>Ваш первый разговор собран!</h2>
+                <button type="button" class="ln-btn wide" data-home>К карте города</button></section>`;
+            // Никуда не перекидываем: парень с этого же экрана говорит, куда нажать
             window.Guide?.start('finish');
-        }, null, '', true);
+        }, null, '', 'tour');
         if (narrow.matches) show('wheel');
     }
     /* ---------- Финал: вечером человек проходит все восемь мест без перевода, по одному разговору ---------- */
@@ -725,7 +727,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (window.currentTheme !== theme) window.loadTheme(theme);
         const kind = C.STAGES[n].kind;
         if (kind === 'lesson') {
-            return start(C.lessonPlan(C.lessonItems(bank(), theme, n)), (right, total) => complete(theme, n, C.starsFor(right, total)));
+            return start(C.lessonPlan(C.lessonItems(bank(), theme, n)), (right, total) => complete(theme, n, C.starsFor(right, total)), `${titleOf(theme)}, шаг ${C.stagesOf(theme).indexOf(n) + 1} из ${C.stagesOf(theme).length}`);
         }
         session = null;
         window.Device.follow(null, false);
@@ -780,6 +782,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             ${go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
             <button type="button" class="ln-btn ghost wide" data-home>К маршруту</button>
             ${uid ? '' : '<p class="ln-keep">Звёзды хранятся только в этом браузере. <button type="button" class="ln-login">Войдите, чтобы не потерять</button></p>'}</section>`;
+        window.Guide?.visit();
     }
 
     /* ---------- Выбор темы для колёс ---------- */
@@ -930,10 +933,10 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
 
     /* ---------- Прохождение урока и повторения ---------- */
-    function start(plan, done) {
+    function start(plan, done, title = '') {
         routed = null;   // повторение показывает фразы из разных тем, потом вернём тему маршрута
         if (!plan.length) return;
-        session = { plan, i: 0, total: plan.length, xp: 0, right: 0, answered: 0, mistakes: new Set(), graded: new Set(), bank: bank(), done };
+        session = { plan, title, i: 0, total: plan.length, xp: 0, right: 0, answered: 0, mistakes: new Set(), graded: new Set(), bank: bank(), done };
         step();
     }
     function step() {
@@ -961,7 +964,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         }
         $('learnView').innerHTML = `
             <div class="ln-top"><button type="button" class="ln-icon" data-quit aria-label="Закрыть">✕</button>
-                <div class="ln-bar"><i style="width:${s.i / s.plan.length * 100}%"></i></div></div>
+                <div class="ln-way">${s.title ? `<small>${esc(s.title)}</small>` : ''}<div class="ln-bar"><i style="width:${s.i / s.plan.length * 100}%"></i></div></div></div>
             <div class="ln-ask">${ask}</div>${body[type]()}
             <div class="ln-foot" id="foot">${type === 'intro' ? '<button type="button" class="ln-btn" data-next>Дальше</button>'
                 : type === 'build' ? '<button type="button" class="ln-btn" data-check>Проверить</button>'

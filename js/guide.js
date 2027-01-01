@@ -6,17 +6,26 @@ const GuideCore = (() => {
     const HELLO = 'Здравствуйте! Здесь вы заговорите по-казахски: послушаете разговор и ответите сами.';
     // at: что показать, hand: куда именно поставить руку, act: человек нажимает это сам, end: нажал сам, значит дальше показывать не нужно, look: смотреть на телевизор, quiet: сначала дождаться конца сцены
     const MAP = { at: '.city', hand: '.city .next .name', text: 'Это ваш день в городе. Каждый дом это новый разговор. Нажмите на тот, что мигает, с него и начнём.', act: true };
-    const START = { at: '.ln-start', text: 'Нажмите «Начать». Я покажу, как крутить колёса, и вы соберёте первый разговор.', act: true };
+    const START = { at: '.ln-start', text: 'Нажмите «Начать». Я покажу линейки и колёса, и вы соберёте первый разговор.', act: true };
     const GUIDES = {
         hello: [{ text: HELLO }, { at: '.ln-choice', text: 'Где вам нужен казахский? Выберите, и я подберу разговоры.', act: true }, MAP, START],
         // Обучение: карта, первая игра на колёсах с показом и понятный конец
         learn: [MAP, START],
-        finish: [{ at: '.ln-first [data-stage]', text: 'Отлично, вы собрали первый разговор! Обучение закончено. Нажмите, и пройдём весь город.', act: true }],
+        finish: [
+            { at: '.ln-tab[data-view=learn]', text: 'Отлично, это ваш первый разговор! Теперь нажмите «Маршрут», и мы вернёмся в город.', act: true },
+            { at: '.ln-tab[data-view=wheel]', text: 'В «Колёсах» можно крутить и слушать свободно, без заданий.', end: true },
+            { at: '.ln-tab[data-view=dict]', text: 'Во «Фразах» лежат готовые разговоры на каждый случай.', end: true },
+            { at: '.ln-tab[data-view=chat]', text: 'В «ИИ-чате» спрашивайте по-русски, как сказать по-казахски.', end: true },
+            { at: '.ln-tab[data-view=stats]', text: 'В «Итогах» видно ваши очки.', end: true },
+            { at: '.ln-start', text: 'А учимся мы здесь, в городе. Нажмите «Начать»: послушаем фразы первого дома, потом соберём их на колёсах.', act: true }
+        ],
+        // Первый пройденный шаг
+        done: [{ at: '.ln-result .ln-btn:first-of-type', text: 'Шаг пройден! Эта кнопка ведёт к следующему. Когда пройдёте все шаги, дом на карте загорится.', act: true }],
         // Финал дня и грамота
         final: [{ at: '.ln-final .ln-start', text: 'Наступил вечер. Пройдём город ещё раз, теперь без русских слов. В каждом месте один разговор.', act: true }],
         diploma: [{ at: '.ln-diploma canvas', text: 'Вы прошли весь город и целый день говорили по-казахски. Поздравляю! Впишите имя, и грамота ваша.' }],
         lesson: [
-            { at: '#tvScreen', text: 'Смотрите на нас и слушайте. Каждую фразу повторите вслух.', look: true },
+            { at: '#tvScreen', text: 'Это урок. Смотрите на нас и слушайте, каждую фразу повторите вслух.', look: true },
             { at: '.ln-opts', text: 'Выберите здесь верный ответ.', act: true },
             { at: '.ln-tiles', text: 'Нажимайте на слова по порядку, чтобы собрать фразу.', act: true },
             { at: '#foot [data-next]', text: 'Потом нажмите «Дальше».', act: true }
@@ -24,6 +33,7 @@ const GuideCore = (() => {
         wheel: [
             { at: '#keyScene', text: 'Нажмите «Смотреть», и мы разыграем разговор с колёс.', act: true },
             { at: '[data-turn=middle]', text: 'Поверните колесо этой кнопкой или пальцем. Девушка ответит по-другому.', act: true, quiet: true },
+            { at: '#keyMode', text: 'Здесь колёса меняют на линейки и обратно. Выбирайте, что вам удобнее.', quiet: true },
             { at: '#keyTheme', text: 'Здесь меняют тему разговора.', quiet: true },
             { at: '#keyGame', text: 'А это игра: я спрашиваю, вы ищете ответ. Попробуйте!', act: true }
         ],
@@ -97,7 +107,10 @@ else window.Guide = (() => {
             x = Math.max(8, Math.min(W - cw - 8, x)); y = Math.max(8, Math.min(H - ch - 8, y));
             // Рука показывает на первую кнопку из выделенных, а если нажимать не нужно, стоит у нижнего края
             const first = step.act && (step.hand && found(step.hand)[0] || found(step.at)[0]).getBoundingClientRect();
-            const [hx, hy] = first ? [first.left + first.width * .72, first.top + first.height * .55] : [cx, a.b - 22];
+            // Маленькую вкладку рука закрыла бы целиком: хватает рамки, а для нажатия рука стоит у края
+            const small = a.b - a.y < 90 && a.r - a.x < 130 && !!found(step.at)[0].closest('.ln-tabs');
+            if (small && !step.act) $('.gd-hand').hidden = true;
+            const [hx, hy] = first ? [first.left + first.width * (small ? .92 : .72), first.top + first.height * .55] : [cx, a.b - 22];
             $('.gd-hand').style.transform = `translate(${Math.min(W - 40, hx - 24)}px, ${Math.min(H - 48, hy)}px)`;
         }
         if (tv) {
@@ -229,7 +242,7 @@ else window.Guide = (() => {
     function current() {
         if (window.Learn.inLesson && document.body.dataset.view === 'learn') return 'lesson';
         const view = document.body.dataset.view;
-        return view === 'learn' && !document.querySelector('.ln-hero') ? document.querySelector('.ln-welcome') ? 'hello' : document.querySelector('.ln-first') ? 'finish' : null : view;
+        return view === 'learn' && !document.querySelector('.ln-hero') ? document.querySelector('.ln-welcome') ? 'hello' : document.querySelector('.ln-result [data-stage]') ? 'done' : null : view;
     }
     function visit() {
         setTimeout(() => {

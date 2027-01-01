@@ -263,9 +263,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .segment-cell.hot path[fill]:not([fill=none]) { fill: #fff; stroke: #ffcf33; stroke-width: 7; }
 .strip-cell.hot { background-color: #fff !important; box-shadow: inset 0 0 0 6px #ffcf33; opacity: 1; }
 /* Игра: крутится одно среднее колесо, остальные уходят в тень */
-.in-game .outer-wheel, .in-game .inner-wheel, .in-game .strip-outer, .in-game .strip-inner { cursor: default; }
-.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell, .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .3; }
-.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .15; }
+.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell, .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .55; }
+.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .5; }
 .in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .middle-wheel [aria-current], .solved .strip-middle .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
 .in-game .middle-wheel { box-shadow: 0 0 0 7px #ffcf33, 0 0 26px #ffcf3399; } .solved .middle-wheel { box-shadow: 0 0 0 3px #14202a; }
 /* Рамка идёт по обоим краям кольца, которое крутят. У внутреннего колеса край один */
@@ -550,17 +549,19 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 :is([data-hard=kk], [data-hard=ear]) :is(.svg-text-ru, .lang-ru) { visibility: hidden; } [data-hard=ear] :is(.svg-text-kk, .lang-kk, .strip-cell b) { visibility: hidden; } [data-hard=ear] .svg-ear { display: block; }
 @media (prefers-reduced-motion: reduce) { .pulse, .sun { animation: none; } }
 
-/* Телефон: слова идут в своей полосе под картинкой, лица они не закрывают */
+/* Телефон: слова идут в своей полосе под картинкой, лица они не закрывают.
+   Полоса всегда одной высоты, иначе парень и девушка меняли бы размер между фразами */
 :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen { display: flex; flex-direction: column; }
 :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-split { position: relative; inset: auto; flex: 1 1 0; min-height: 0; }
 :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen canvas.face { min-width: 0; height: 94%; }
-:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-foot { position: static; flex: 0 0 auto; display: none; flex-direction: column; justify-content: center; min-height: 108px; padding: 6px 12px 8px; background: #0b151b; }
-:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-foot:has(> :not([hidden])), .playing:is([data-layout=B], [data-layout=C]) #tvScreen .tv-foot, .in-game:is([data-layout=B], [data-layout=C]) #tvScreen .tv-foot { display: flex; }
-#tvScreen .tv-foot:has(.tv-sub.long) b { font-size: 22px; }
-:is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub b { font-size: 25px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub span { font-size: 20px; margin-top: 2px; line-height: 1.15; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub.long b { font-size: 21px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-sub.long span { font-size: 18px; }
-[data-layout=C] #tvScreen .tv-foot { min-height: 76px; padding: 4px 10px; }
-:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-hint { position: static; flex: none; margin: 0; border-radius: 0; padding: 8px 10px; }
-:is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask { margin-top: 6px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask button { padding: 11px 18px; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-foot { position: relative; inset: auto; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; height: 132px; padding: 4px 12px 6px; background: #0b151b; }
+#tvScreen .place { left: 50%; width: 59.2cqw; transform: translateX(-50%); }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-sub b { font-size: 25px; } :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-sub span { font-size: 20px; margin-top: 2px; line-height: 1.15; } :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-sub.long b { font-size: 21px; } :is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-sub.long span { font-size: 18px; }
+#lessonTv #tvScreen .tv-sub b { font-size: 36px; } #lessonTv #tvScreen .tv-sub span { font-size: 30px; } #lessonTv #tvScreen .tv-sub.long b { font-size: 30px; } #lessonTv #tvScreen .tv-sub.long span { font-size: 26px; }
+[data-layout=C] #tvScreen .tv-foot { height: 76px; padding: 2px 10px; }
+[data-layout=C] #tvScreen .tv-foot:has(.tv-ask:not([hidden])) { flex-direction: row; align-items: center; gap: 12px; } [data-layout=C] #tvScreen .tv-foot .tv-ask { margin: 0; flex: 0 0 auto; flex-wrap: nowrap; }
+:is([data-layout=B], [data-layout=C], #lessonTv) #tvScreen .tv-hint { top: auto; bottom: 132px; left: 0; right: 0; border-radius: 0; padding: 5px 10px; } [data-layout=C] #tvScreen .tv-hint { bottom: 76px; } #lessonTv:is(.low, .plain) #tvScreen .tv-hint { bottom: 0; }
+:is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask { margin-top: 6px; } :is([data-layout=B], [data-layout=C]) #tvScreen .tv-ask button { padding: 9px 18px; }
 /* В уроке и в разговорнике те же слова крупно написаны прямо под сценой */
 #lessonTv:is(.low, .plain) #tvScreen .tv-foot { display: none !important; }
 /* Обучение: заметная кнопка, пока человек его не прошёл */
@@ -573,3 +574,5 @@ body:has(#guide:not([hidden])) .ln-tour { display: none; }
 .ln-final .ln-lamps i.off { background: #ff9d8f; }
 .ln-diploma { padding: 20px 16px; } .ln-diploma canvas { display: block; width: 100%; max-width: 640px; margin: 0 auto 14px; border-radius: 10px; box-shadow: 0 6px 22px #0003; } .ln-diploma .ln-search { margin-bottom: 10px; }
 #learnBadges u { text-decoration: none; } @media (max-width: 430px) { #learnBadges u { display: none; } }
+.ln-way { flex: 1; min-width: 0; } .ln-way small { display: block; margin-bottom: 4px; color: var(--soft); font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ln-way .ln-bar { flex: none; }
+.in-game[data-layout=C] .tv-keys { grid-template-columns: repeat(4, 1fr); } .in-game[data-layout=C] .tv-keys button { font-size: 15px; padding: 0 4px; line-height: 1.05; }
