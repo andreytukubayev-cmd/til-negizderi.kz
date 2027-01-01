@@ -13,6 +13,9 @@
 }
 [hidden] { display: none !important; }
 body { background: var(--page); color: var(--ink); font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif; }
+/* Браузер подсвечивал касание прямоугольником, на круглых колёсах это квадрат */
+* { -webkit-tap-highlight-color: transparent; }
+[data-ring]:focus:not(:focus-visible) { outline: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 h1, h2, h3 { text-wrap: balance; }
@@ -183,7 +186,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .input-area button { border: 0; border-radius: 14px; background: var(--go); color: #fff; font-weight: 700; padding: 12px 16px; }
 .msg-save { display: inline-block; margin-top: 10px; border: 0; background: #dfe9ed; color: var(--ink); border-radius: 10px; padding: 10px 13px; font-size: .88rem; font-weight: 600; }
 .msg-save:disabled { color: var(--ok); }
-#actionMenu { max-width: 460px; left: 50%; transform: translateX(-50%); }
+/* Закрытое меню не просто уезжает вниз, а скрыто: на низком экране оно выглядывало поверх колёс */
+#actionMenu { max-width: 460px; left: 50%; transform: translateX(-50%); max-height: 92dvh; overflow-y: auto; visibility: hidden; }
+#actionMenu.active { visibility: visible; }
 
 /* ---------- О методике ---------- */
 .menu-overlay { position: fixed; inset: 0; background: #14232b80; z-index: 150; display: none; }
@@ -304,6 +309,21 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .turn-keys #keyCheck { background: #fff; }
 .calc-display-line .lbl-q { color: #ff7466 !important; } .calc-display-line .lbl-a { color: #5ccf72 !important; } .calc-display-line .lbl-r { color: #ffc94a !important; }
 
+/* Игра: вопрос и две кнопки ответа всегда на месте, лишнее убрано, место отдано колёсам */
+#gameTask { padding: 10px 20px 8px; background: #14202a; border-top: 2px solid #0a0e11; text-align: center; display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.2; z-index: 46; }
+#gameTask[hidden] { display: none; }
+#gameTask small { font-size: 18px; font-weight: 600; color: #c5d2da; } #gameTask p { margin: 3px 0 0; font-size: 20px; color: #fff; text-wrap: balance; } #gameTask b { font-size: 25px; color: #ffd84d; margin-right: 6px; }
+#gameTask[data-state=warn] { background: #7a2a1f; } #gameTask[data-state=ok] { background: #1f6b34; } #gameTask[data-state] small { color: #fff; }
+.in-game .turn-keys #keyCheck { background: #5ccf72; } .in-game .turn-keys [data-turn=middle] { background: #e9e3d3; } .in-game .turn-keys button { font-size: 25px; }
+.in-game[data-layout=B] { grid-template: "tv" var(--tv) "deck" minmax(0, 1fr) "task" 84px "turn" 96px / 660px; }
+.in-game[data-layout=B]::before, .in-game[data-layout=B] .calc-search-row, .in-game[data-layout=C] .calc-search-row { display: none; }
+.in-game[data-layout=B] #gameTask { grid-area: task; }
+.in-game[data-layout=C] { grid-template: "deck head" 92px "deck tv" minmax(0, 1fr) "turn tv" 96px / 660px minmax(0, 1fr); } .in-game[data-layout=C]::before { display: none; } .in-game[data-layout=C] #gameTask { grid-area: head; border-left: 3px solid #0a0e11; }
+.in-game[data-layout=A] #gameTask { grid-area: head; align-self: end; margin: 0 40px 24px; height: 82px; padding: 4px 14px; border: 0; border-radius: 12px; }
+.in-game[data-layout=A] #gameTask p { display: none; } .in-game[data-layout=A] #gameTask small { font-size: 23px; color: #fff; }
+.in-game[data-layout=B] .tv-sub b { font-size: 25px; } .in-game[data-layout=C] .tv-sub b { font-size: 24px; } .in-game[data-layout=C] .tv-foot { padding-bottom: 8px; } .in-game[data-layout=B] .tv-sub span { font-size: 19px; } .in-game[data-layout=B] .tv-foot { padding-bottom: 10px; }
+.in-game[data-layout=A] #wheelsDisplay .calc-display-line:nth-child(3) { visibility: hidden; }
+
 /* Линейки */
 .rulers { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 12px 0; }
 .strip { position: relative; flex: 1 1 0; max-height: 175px; overflow: hidden; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; border-block: 3px solid #0a0d10; }
@@ -360,7 +380,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 [data-layout=B] .tv-panel { width: 146px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 6px; }
 [data-layout=B] .tv-knob button { width: 70px; height: 70px; } [data-layout=B] .tv-knob button::after { top: 11px; height: 20px; }
 [data-layout=B] .tv-keys { grid-column: 1 / -1; grid-template-columns: 1fr; }
-[data-layout=B] .tv-keys button { min-height: 62px; }
+[data-layout=B] .tv-keys button { min-height: 52px; } [data-layout=B] .tv-panel { align-content: space-between; }
 [data-layout=C] .tv { gap: 10px; padding: 10px 14px 12px; }
 [data-layout=C] #tvScreen { border-width: 8px; }
 [data-layout=C] .tv-panel { gap: 10px; } [data-layout=C] .tv-knob { font-size: 14px; }
@@ -370,7 +390,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 [data-layout=B] .tv-keys button, [data-layout=C] .tv-keys button { grid-column: auto !important; }
 /* В игре остаётся только то, что в ней нужно */
 .in-game .tv-keys button:disabled, .in-game .tv-knob:has(:disabled) { display: none; }
-.in-game .tv-keys #keyGame { grid-column: 1 / -1 !important; }
+.in-game .tv-keys button { grid-column: span 2; } .in-game .tv-keys #keyGame { order: 9; background: #c5d2da; }
 [data-layout=K] .tv, [data-layout=K] .turn-keys { display: none; }
 
 /* ---------- Конструктор тем ---------- */
@@ -400,6 +420,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 @media (max-height: 500px) and (max-width: 1099px) {
     .container { grid-template: "nav main" minmax(0, 1fr) / 84px minmax(0, 1fr); }
     .ln-tabs { flex-direction: column; }
+    .ln-tab, .ln-tab.only-narrow { flex: 1 1 0; min-height: 0; padding: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

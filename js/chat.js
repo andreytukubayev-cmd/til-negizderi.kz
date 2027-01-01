@@ -255,14 +255,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const input = document.getElementById('userInput');
     const menu = document.getElementById('actionMenu');
-    const closeMenu = () => menu.classList.remove('active');
+    const showMenu = on => [menu, document.getElementById('actionMenuOverlay')].forEach(el => el.classList.toggle('active', on));
+    const closeMenu = () => showMenu(false);
 
     // Кнопка «Отправить» и Enter приходят сюда одним событием формы
     document.getElementById('chatForm').addEventListener('submit', e => {
         e.preventDefault();
         const message = input.value.trim();
         if (!message || busy) return;
-        menu.classList.add('active');
+        showMenu(true);
         document.getElementById('actionTranslate').focus();
     });
 
