@@ -1,0 +1,62 @@
+// api/author.mjs — статус автора: заявка после перевода, подтверждение хозяином сайта, подключение бота
+import { randomBytes } from 'node:crypto';
+import { db, identify, sameSite, serviceKey, take } from './_lib.mjs';
+import { PRICE, announce, authorOf, bot, botSecret, decide, hasBot, isAdmin, keep, setting } from './_authors.mjs';
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const fail = (status, error) => res.status(status).json({ error });
+  if (!sameSite(req) || (req.method === 'POST' && !req.headers.origin)) return fail(403, 'Запрос с другого сайта');
+  if (!serviceKey()) return fail(503, 'Раздел авторов пока не настроен');
+  try {
+    const who = await identify(req);
+    if (who.guest) return fail(401, 'Войдите через Google, чтобы стать автором');
+    const id = who.key.slice(5), admin = await isAdmin(id);
+    if (req.method === 'GET') {
+      const me = await authorOf(id);
+      return res.status(200).json({
+        status: admin ? 'approved' : me?.status || 'none', price: PRICE,
+        ...(admin && {
+          waiting: await db('/rest/v1/authors?status=eq.pending&select=user_id,payer,created_at&order=created_at&limit=100') || [],
+          bot: !hasBot() ? 'none' : await setting('bot_chat') ? 'on' : 'ready'
+        })
+      });
+    }
+    if (req.method !== 'POST') return fail(405, 'Method not allowed');
+    const { action, payer, user, ok } = req.body || {};
+    if (action === 'request') {
+      const name = String(payer ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!/^[\p{L}][\p{L} .'-]+$/u.test(name)) return fail(400, 'Напишите имя так, как оно указано в Kaspi');
+      const me = await authorOf(id);
+      if (admin || me?.status === 'approved') return res.status(200).json({ status: 'approved' });
+      if (me?.status === 'pending') return res.status(200).json({ status: 'pending' });
+      if (!await take(`author:${who.key}`, 5)) return fail(429, 'Слишком много заявок за день. Попробуйте завтра');
+      await db('/rest/v1/authors', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ user_id: id, payer: name, status: 'pending', created_at: new Date().toISOString(), decided_at: null })
+      });
+      // Заявка уже записана и видна на сайте, даже если Telegram не ответил
+      await announce(id, name).catch(e => console.error('Бот:', e.message));
+      return res.status(200).json({ status: 'pending' });
+    }
+    if (!admin) return fail(403, 'Это может только хозяин сайта');
+    if (action === 'decide') {
+      if (!UUID.test(String(user))) return fail(400, 'Нет такой заявки');
+      await decide(user, ok === true);
+      return res.status(200).json({ done: true });
+    }
+    if (action === 'bot') {
+      if (!hasBot()) return fail(400, 'Сначала добавьте в Vercel ключ TELEGRAM_BOT_TOKEN');
+      const code = randomBytes(12).toString('hex'), { username } = await bot('getMe');
+      await bot('setWebhook', { url: `https://${req.headers.host}/api/bot`, secret_token: botSecret(), allowed_updates: ['message', 'callback_query'] });
+      await keep('bot_code', code);
+      return res.status(200).json({ link: `https://t.me/${username}?start=${code}` });
+    }
+    return fail(400, 'Обновите страницу');
+  } catch (e) {
+    console.error('Авторы:', e.message);
+    return fail(502, 'Не получилось. Попробуйте позже');
+  }
+}

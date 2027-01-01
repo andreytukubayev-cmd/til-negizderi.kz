@@ -47,6 +47,7 @@ else window.Sets = (() => {
         const mine = new Set(Object.values(window.Learn.sets).map(s => s.pub));
         for (const [id, s] of shared) if (s.status === 'approved' && !mine.has(id)) window.WHEELS_LIBRARY[`custom_pub-${id}`] = SetsCore.theme(s);
         admin = window.currentUserId ? (await db.rpc('is_site_admin')).data === true : false;
+        await loadAuthor();
         window.Learn.refresh();
     }
     const waiting = () => admin ? [...shared].filter(([, s]) => s.status === 'pending') : [];
@@ -91,6 +92,60 @@ else window.Sets = (() => {
         window.Learn.saveSet({ ...s, link: answer.id }, id);
         return answer.id;
     }
+    /* ---------- Автор: перевёл взнос, нажал «Я оплатил», хозяин сайта подтвердил ---------- */
+    let author = { status: 'none' };
+    async function askAuthor(body) {
+        const { data } = await window.supabaseClient.auth.getSession();
+        const r = await fetch('/api/author', {
+            method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, ...(body && { 'Content-Type': 'application/json' }) },
+            ...(body && { body: JSON.stringify(body) })
+        });
+        const answer = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(answer.error || 'Не получилось. Попробуйте позже');
+        return answer;
+    }
+    async function loadAuthor() {
+        author = { status: 'none' };
+        if (!window.currentUserId) return;
+        try { author = await askAuthor(); } catch (e) { console.warn('Статус автора не загружен:', e.message); }
+    }
+    async function showAuthor() {
+        let box = document.getElementById('authorBox');
+        if (!box) {
+            document.body.append(box = Object.assign(document.createElement('dialog'), { id: 'authorBox' }));
+            box.setAttribute('aria-label', 'Стать автором');
+            box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-do=close]')) box.close(); });
+            box.addEventListener('submit', async e => {
+                e.preventDefault();
+                const button = box.querySelector('[type=submit]'), error = box.querySelector('[role=alert]');
+                button.disabled = true;
+                error.textContent = '';
+                try { author = { ...author, ...await askAuthor({ action: 'request', payer: box.querySelector('input').value }) }; draw(); window.Learn.refresh(); }
+                catch (x) { error.textContent = x.message; button.disabled = false; }
+            });
+        }
+        const close = '<button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button>';
+        const draw = () => {
+            box.innerHTML = !window.currentUserId ? `<h2>Стать автором</h2><p>Сначала войдите, чтобы ваши уроки сохранились за вами.</p><button type="button" class="ln-btn wide ln-login">Войти через Google</button>${close}`
+                : author.status === 'approved' ? `<h2>Вы автор</h2><p>Создайте набор диалогов и нажмите «Дать классу ссылку».</p>${close}`
+                : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только перевод подтвердят, вы станете автором. Загляните сюда позже.</p>${close}`
+                : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Перевод не нашли. Проверьте имя и отправьте заявку ещё раз.</p>' : ''}
+                <p>Создавайте свои уроки и давайте классу ссылку или QR. Ученикам всё бесплатно.</p>
+                <p><b>Взнос один раз: ${Number(author.price) || 500} тенге</b></p>${window.Support.pay()}
+                <form><label>Имя отправителя, как в Kaspi<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
+                <button type="submit" class="ln-btn wide">Я оплатил</button></form>${close}`;
+        };
+        draw();
+        box.showModal();
+        if (window.currentUserId && author.status !== 'approved') { const was = author.status; await loadAuthor(); if (author.status !== was) { draw(); window.Learn.refresh(); } }
+    }
+    // Заявки видит только хозяин сайта
+    const people = () => admin ? `<h2>Новые авторы</h2>${(author.waiting || []).map(a => `<section class="ln-set check" data-id="${esc(a.user_id)}"><h3>${esc(a.payer)}</h3><p>${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Проверьте перевод в Kaspi.</p>
+            <button type="button" class="ln-btn" data-set="author-yes">Подтвердить</button> <button type="button" class="ln-btn ghost" data-set="author-no">Отклонить</button></section>`).join('') || '<p class="ln-note">Новых заявок нет.</p>'}
+        ${author.bot === 'on' ? '<p class="ln-note">Заявки приходят и в ваш Telegram.</p>' : author.bot === 'ready' ? `<section class="ln-set" data-id="bot">${author.link ? `<a class="ln-btn" href="${esc(author.link)}" target="_blank" rel="noopener">Открыть бота и нажать Start</a>` : '<button type="button" class="ln-chip" data-set="bot">Получать заявки в Telegram</button>'}</section>` : ''}` : '';
+    const authorCard = () => author.status === 'approved' ? '' : `<button type="button" class="sup-card aut-card" data-author><span><b>Вы учитель?</b><small>${author.status === 'pending' ? 'Ваша заявка на проверке.' : 'Создавайте свои уроки и давайте классу ссылку.'}</small></span><em>${author.status === 'pending' ? 'Заявка' : 'Стать автором'}</em></button>`;
+    document.addEventListener('click', e => { if (e.target.closest('[data-author]')) showAuthor(); });
+
     let qrReady = null;
     const loadQr = () => qrReady ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'js/qr.js', onload: ok, onerror: () => { qrReady = null; no(new Error('QR не загрузился')); } })));
     // Окно для экрана в классе: крупный QR, адрес и кнопки
@@ -140,7 +195,7 @@ else window.Sets = (() => {
     // Хозяин сайта может убрать уже опубликованный набор
     const adminTools = id => admin && id.startsWith('custom_pub-') ? `<section class="ln-set" data-id="${esc(id.slice(11))}"><button type="button" class="ln-chip" data-set="hide">${asking === `-${id.slice(11)}` ? 'Точно убрать?' : 'Убрать из общих тем'}</button></section>` : '';
     function review() {
-        return `<h2>На проверке</h2>${waiting().map(([id, s]) => `<section class="ln-set check" data-id="${id}"><h3>${esc(s.ru)} <small lang="kk">${esc(s.kk)}</small></h3>
+        return `${people()}<h2>Темы на проверке</h2>${waiting().map(([id, s]) => `<section class="ln-set check" data-id="${id}"><h3>${esc(s.ru)} <small lang="kk">${esc(s.kk)}</small></h3>
             <ol>${[0, 1, 2, 3, 4, 5].map(i => `<li>${SetsCore.dialog(s, i).map(l => `<b lang="kk">${esc(l.kk)}</b> <span>${esc(l.ru)}</span>`).join('<br>')}</li>`).join('')}</ol>
             <button type="button" class="ln-btn" data-set="approve">Опубликовать</button> <button type="button" class="ln-btn ghost" data-set="reject">Отклонить</button></section>`).join('') || '<p class="ln-note">Новых наборов нет.</p>'}`;
     }
@@ -157,19 +212,25 @@ else window.Sets = (() => {
         } else if (act === 'class') {
             const s = window.Learn.sets[id];
             if (s.link) return showLink(s.ru, s.link);
-            if (!window.currentUserId) note = 'Чтобы получить ссылку, войдите через Google: кнопка «Войти» справа вверху.';
-            else if (!SetsCore.complete(s)) note = 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
+            if (author.status !== 'approved') return showAuthor();
+            if (!SetsCore.complete(s)) note = 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
             else {
                 b.disabled = true;
                 try { const link = await giveLink(id); window.Learn.refresh(); return showLink(s.ru, link); } catch (error) { note = error.message; }
             }
         } else if (act === 'cancel') asking = null;
-        else if (act === 'send') { b.disabled = true; asking = null; await share(id); }
+        else if (act === 'author-yes' || act === 'author-no' || act === 'bot') {
+            b.disabled = true;
+            try {
+                const answer = await askAuthor(act === 'bot' ? { action: 'bot' } : { action: 'decide', user: id, ok: act === 'author-yes' });
+                if (act === 'bot') author.link = answer.link; else await loadAuthor();
+            } catch (error) { console.warn(error.message); b.textContent = error.message; return; }
+        } else if (act === 'send') { b.disabled = true; asking = null; await share(id); }
         else if (act === 'edit') { window.Learn.openDevice(); window.toggleInlineConstructor(`own_${id}`); return; }
         else if (act === 'delete') { if (asking !== `-${id}`) asking = `-${id}`; else { asking = null; window.Learn.removeSet(id); } }
         else if (act === 'hide') { if (asking !== `-${id}`) asking = `-${id}`; else { asking = null; await decide(id, 'rejected'); } }
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, placeClass, openClass, tools, adminTools, review, get waiting() { return waiting().length; } };
+    return { ...SetsCore, load, placeClass, openClass, tools, authorCard, adminTools, review, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
 })();

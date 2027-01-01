@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { db, identify, sameSite, serviceKey, take } from './_lib.mjs';
+import { mayTeach } from './_authors.mjs';
 
 const { complete } = createRequire(import.meta.url)('../js/sets.js');
 const DAILY = 10;            // новых уроков в сутки на учителя
@@ -28,6 +29,7 @@ export default async function handler(req, res) {
     if (!req.headers.origin) return fail(res, 403, 'Запрос с другого сайта');
     const who = await identify(req);
     if (who.guest) return fail(res, 401, 'Войдите через Google, чтобы получить ссылку для класса');
+    if (!await mayTeach(who.key.slice(5))) return fail(res, 402, 'Ссылку для класса получают авторы');
     const given = req.body || {};
     if (!Array.isArray(given.p) || !complete({ ru: String(given.ru ?? ''), p: given.p })) return fail(res, 400, 'Заполните все шесть диалогов');
     const set = { ru: short(given.ru, 60), kk: short(given.kk, 60), p: given.p.map(pair => pair.map(t => short(t, 160))) };

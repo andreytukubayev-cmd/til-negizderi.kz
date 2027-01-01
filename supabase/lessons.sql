@@ -12,3 +12,19 @@ create table if not exists public.class_lessons (
 alter table public.class_lessons enable row level security;
 revoke all on public.class_lessons from anon, authenticated;
 grant select, insert, delete on public.class_lessons to service_role;
+
+-- Авторы: человек переводит взнос и нажимает «Я оплатил», хозяин сайта подтверждает заявку на сайте или в Telegram
+create table if not exists public.authors (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payer text not null check (char_length(payer) between 2 and 60),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+-- Настройки сервера: какой чат в Telegram принадлежит хозяину сайта
+create table if not exists public.site_settings (key text primary key, value text not null);
+alter table public.authors enable row level security;
+alter table public.site_settings enable row level security;
+revoke all on public.authors, public.site_settings from anon, authenticated;
+grant select, insert, update, delete on public.authors, public.site_settings to service_role;
+grant select on public.site_admins to service_role;

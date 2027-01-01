@@ -125,15 +125,19 @@ test('урок по ссылке: создаёт только вошедший, 
     const p = Array.from({ length: 18 }, (_, i) => [`Сөз ${i}`, `Слово ${i}`]), auth = { authorization: 'Bearer t' };
     assert.equal((await go('GET', { query: { id: 'abcdefgh' } })).status, 503);
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x';
-    let row = null;
+    let row = null, teacher = false;
     global.fetch = async (u, o = {}) => {
         u = String(u);
         if (u.includes('/auth/v1/user')) return Response.json({ id: 'u1' });
         if (u.includes('ai_take')) return Response.json(true);
+        if (u.includes('site_admins')) return Response.json([]);
+        if (u.includes('/authors')) return Response.json(teacher ? [{ status: 'approved' }] : []);
         if (o.method === 'POST') { row = JSON.parse(o.body); return new Response('', { status: 201 }); }
         return Response.json(row && u.includes(`id=eq.${row.id}`) ? [row] : []);
     };
     assert.equal((await go('POST', { body: { ru: 'Тест', p } })).status, 401);
+    assert.equal((await go('POST', { body: { ru: 'Тест', p }, headers: auth })).status, 402);
+    teacher = true;
     assert.equal((await go('POST', { body: { ru: 'Тест', p: p.slice(1) }, headers: auth })).status, 400);
     assert.equal((await go('POST', { body: { ru: 'Тест', p }, headers: { ...auth, origin: 'https://evil.com' } })).status, 403);
     const made = await go('POST', { body: { ru: ' Тест ', p }, headers: auth });
@@ -143,4 +147,42 @@ test('урок по ссылке: создаёт только вошедший, 
     assert.equal((await go('GET', { query: { id: 'zzzzzzzz' } })).status, 404);
     assert.equal((await go('GET', { query: { id: 'x&id=neq.1' } })).status, 404);
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+});
+test('автор: заявка, кнопка в боте работает только у хозяина, решение одно', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x'; process.env.TELEGRAM_BOT_TOKEN = '1:test';
+    const { default: author } = await import('../api/author.mjs'), { default: hook } = await import('../api/bot.mjs'), { botSecret } = await import('../api/_authors.mjs');
+    const U = '11111111-1111-4111-8111-111111111111', BOSS = '22222222-2222-4222-8222-222222222222';
+    const rows = {}, set = {}, said = [];
+    global.fetch = async (u, o = {}) => {
+        u = decodeURIComponent(String(u)); const b = o.body && JSON.parse(o.body);
+        if (u.includes('api.telegram.org')) { said.push([u.split('/').pop(), b]); return Response.json({ ok: true, result: { username: 'til_bot' } }); }
+        if (u.includes('/auth/v1/user')) return Response.json({ id: o.headers.Authorization.slice(7) });
+        if (u.includes('ai_take')) return Response.json(true);
+        if (u.includes('site_admins')) return Response.json(u.includes(BOSS) ? [{}] : []);
+        if (u.includes('site_settings')) { if (b) { set[b.key] = b.value; return new Response(''); } const k = /key=eq\.(\w+)/.exec(u)[1]; return Response.json(set[k] ? [{ value: set[k] }] : []); }
+        if (o.method === 'POST') { rows[b.user_id] = b; return new Response(''); }
+        const id = /user_id=eq\.([\w-]+)/.exec(u)?.[1], row = rows[id];
+        if (o.method === 'PATCH') { if (row?.status !== 'pending') return Response.json([]); Object.assign(row, b); return Response.json([row]); }
+        return Response.json(id ? row ? [row] : [] : Object.values(rows).filter(r => r.status === 'pending'));
+    };
+    const run = (f, method, body, headers) => new Promise(r => f({ method, body, query: {}, headers: { host: 'site.kz', origin: 'https://site.kz', ...headers } }, { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { r({ ...d, code: this.code }); } }));
+    const as = id => ({ authorization: `Bearer ${id}` }), tg = { 'x-telegram-bot-api-secret-token': botSecret() };
+    assert.equal((await run(author, 'POST', { action: 'bot' }, as(U))).code, 403);
+    const { link } = await run(author, 'POST', { action: 'bot' }, as(BOSS)), code = link.split('start=')[1];
+    await run(hook, 'POST', { message: { text: `/start ${'0'.repeat(24)}`, chat: { id: 9, type: 'private' } } }, tg);
+    assert.equal(set.bot_chat, undefined);
+    await run(hook, 'POST', { message: { text: `/start ${code}`, chat: { id: 5, type: 'private' } } }, tg);
+    await run(hook, 'POST', { message: { text: `/start ${code}`, chat: { id: 9, type: 'private' } } }, tg);
+    assert.equal(set.bot_chat, '5');
+    assert.equal((await run(author, 'POST', { action: 'request', payer: '<b>1' }, as(U))).code, 400);
+    assert.equal((await run(author, 'POST', { action: 'request', payer: 'Айгүл С.' }, as(U))).status, 'pending');
+    const ask = said.at(-1)[1]; assert.match(ask.text, /Айгүл С\./); assert.equal(ask.chat_id, '5');
+    const tap = (chat, n, headers = tg) => run(hook, 'POST', { callback_query: { id: 'q', data: ask.reply_markup.inline_keyboard[0][n].callback_data, message: { message_id: 1, chat: { id: chat } } } }, headers);
+    assert.equal((await tap(5, 0, {})).code, 403);
+    await tap(9, 0); assert.equal(rows[U].status, 'pending');
+    assert.equal((await run(author, 'POST', { action: 'decide', user: U, ok: true }, as(U))).code, 403);
+    await tap(5, 0); assert.equal(rows[U].status, 'approved');
+    await tap(5, 1); assert.equal(rows[U].status, 'approved');
+    assert.equal((await run(author, 'GET', undefined, as(BOSS))).bot, 'on');
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY; delete process.env.TELEGRAM_BOT_TOKEN;
 });

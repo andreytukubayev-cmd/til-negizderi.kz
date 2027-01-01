@@ -47,5 +47,7 @@ window.Support = (() => {
     document.addEventListener('DOMContentLoaded', () => {
         if (on) document.getElementById('headLogin').insertAdjacentHTML('beforebegin', `<button type="button" id="headSupport" data-support aria-label="Поддержать проект">${heart}</button>`);
     });
-    return { card };
+    // Тот же способ перевода для взноса автора
+    const pay = () => `${PAY.link ? `<a class="ln-btn wide" href="${PAY.link}" target="_blank" rel="noopener">Перевести через Kaspi</a>` : ''}${PAY.qr ? `<figure><img src="${PAY.qr}" alt="QR-код для перевода через Kaspi"></figure>` : ''}${!PAY.qr && !PAY.link ? '<figure class="sup-empty">Здесь будет QR Kaspi</figure>' : ''}`;
+    return { card, pay };
 })();

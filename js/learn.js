@@ -575,7 +575,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const shown = extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
             .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
-            ${window.Sets.waiting ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>На проверке: ${window.Sets.waiting}</button>` : ''}</div>`;
+            ${window.Sets.admin ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>Проверка${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : ''}</div>`;
         if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
         const themes = themesOf(shown);
         const current = themes.find(id => C.nextStage(progress, id) >= 0) || themes[0];
@@ -933,7 +933,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <section class="ln-panel"><h3>Цель на день, очков</h3>
             <div class="ln-chips">${[20, 30, 50, 100].map(g => `<button type="button" class="ln-chip ${g === progress.goal ? 'active' : ''}" data-goal="${g}">${g}</button>`).join('')}</div></section>
             <p class="ln-note">${!uid ? 'Прогресс хранится только в этом браузере. Войдите, и он будет на всех ваших устройствах. <button type="button" class="ln-login">Войти через Google</button>'
-                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>${window.Support.card('route')}`;
+                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>${window.Sets.authorCard()}${window.Support.card('route')}`;
     }
 
     /* ---------- Прохождение урока и повторения ---------- */
