@@ -617,7 +617,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 return `<li class="${full ? 'full' : stars ? 'part' : ''}"><button type="button" data-open="${esc(t)}" ${t === id ? 'aria-current="true"' : ''}>
                     <i>${i + 1}</i><b>${esc(titleOf(t))}</b>${stars ? `<small>★ ${stars} из ${most(t)}</small>` : t === current ? '<small>вы здесь</small>' : ''}</button></li>`;
             }).join('')}</ol>`}
-            ${chips()}${author}`;
+            ${fresh ? '' : window.Support.card('route')}${chips()}${author}`;
         if (map) window.City.go(shown, id);
     }
     // Автор и методика: спокойная карточка внизу маршрута
@@ -699,7 +699,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         final = null;
         $('learnView').innerHTML = `<section class="ln-result ln-diploma"><h2>День пройден!</h2><canvas role="img" aria-label="Грамота: пройдено восемь ситуаций на казахском"></canvas>
             <input type="text" class="ln-search" maxlength="60" placeholder="Ваше имя и фамилия" aria-label="Имя для грамоты" autocomplete="name" value="${esc(localStorage.getItem('tn_name') || '')}">
-            <button type="button" class="ln-btn wide" data-diploma>Сохранить грамоту</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
+            <button type="button" class="ln-btn wide" data-diploma>Сохранить грамоту</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button>${window.Support.card('final')}</section>`;
         const box = $('learnView').querySelector('.ln-diploma'), field = box.querySelector('input'), paint = () => window.Diploma.draw(box.querySelector('canvas'), {
             name: field.value.trim(), places: mainPlaces(g).map(titleOf), right, sample: preview && finalBest(g) < PASS,
             date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -781,6 +781,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <p>${stars < 3 ? 'Пройдите этап без ошибок, чтобы получить три звезды.' : ''} Сегодня набрано очков: ${progress.days[C.dayKey()] || 0}.</p>
             ${go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
             <button type="button" class="ln-btn ghost wide" data-home>На главную</button>
+            ${window.Support.card(next < 0 ? 'place' : 'stage')}
             ${uid ? '' : '<p class="ln-keep">Звёзды хранятся только в этом браузере. <button type="button" class="ln-login">Войдите, чтобы не потерять</button></p>'}</section>`;
         window.Guide?.visit();
     }
@@ -932,7 +933,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <section class="ln-panel"><h3>Цель на день, очков</h3>
             <div class="ln-chips">${[20, 30, 50, 100].map(g => `<button type="button" class="ln-chip ${g === progress.goal ? 'active' : ''}" data-goal="${g}">${g}</button>`).join('')}</div></section>
             <p class="ln-note">${!uid ? 'Прогресс хранится только в этом браузере. Войдите, и он будет на всех ваших устройствах. <button type="button" class="ln-login">Войти через Google</button>'
-                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>`;
+                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>${window.Support.card('route')}`;
     }
 
     /* ---------- Прохождение урока и повторения ---------- */
