@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dozirkpilsfxthhzlfiv.supabase.co';
 export const GUEST_FREE = 5;   // запросов к ИИ без входа, всего на один браузер
 export const USER_LIMIT = 15;  // запросов к ИИ в сутки после входа
-const GUEST_LIMIT = 30;   // запасная граница на адрес в сутки, если счётчик в браузере стирают
+const GUEST_LIMIT = 100;  // запасная граница на адрес в сутки: на работе и в школе он общий на всех
 
 export const sha = text => createHash('sha256').update(text).digest('hex');
 const givenKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
