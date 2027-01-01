@@ -699,7 +699,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             }).join('')}</div>
             <h3 class="ln-h">Цель на день</h3>
             <div class="ln-chips">${[20, 30, 50, 100].map(g => `<button type="button" class="ln-chip ${g === progress.goal ? 'active' : ''}" data-goal="${g}">${g} очков</button>`).join('')}</div>
-            <p class="ln-note">${!uid ? 'Прогресс хранится в этом браузере. Войдите через Google, чтобы он сохранялся в аккаунте.'
+            <p class="ln-note">${!uid ? 'Прогресс хранится только в этом браузере. Войдите, и он будет на всех ваших устройствах. <button type="button" class="ln-login">Войти через Google</button>'
                 : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>`;
     }
 

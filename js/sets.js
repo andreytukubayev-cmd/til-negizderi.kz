@@ -91,7 +91,7 @@ else window.Sets = (() => {
         const id = b.closest('[data-id]').dataset.id, act = b.dataset.set;
         note = '';
         if (act === 'share') {
-            if (!window.currentUserId) note = 'Чтобы поделиться, войдите через Google: кнопка в меню справа вверху.';
+            if (!window.currentUserId) note = 'Чтобы поделиться, войдите через Google: кнопка «Войти» справа вверху.';
             else if (!SetsCore.complete(window.Learn.sets[id])) note = 'Заполните все шесть диалогов, потом набор можно отправить.';
             else asking = id;
         } else if (act === 'cancel') asking = null;

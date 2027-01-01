@@ -163,6 +163,7 @@ async function updateAuthUI() {
     const user = await checkUser();
     // Кнопку правки видит только автор темы
     window.currentUserId = user?.id || null;
+    drawHeadLogin();
     window.Sets?.load();
     const editBtn = document.getElementById('editConstructorBtn');
     const owner = window.WHEELS_LIBRARY?.[window.currentTheme]?.owner;
@@ -187,6 +188,7 @@ async function updateAuthUI() {
         }
         
         localStorage.setItem('userName', displayName);
+        drawHeadLogin();
         
         if (totalSpan) {
             totalSpan.innerText = profile?.total_translations || 0;
@@ -202,6 +204,16 @@ async function updateAuthUI() {
     }
 
     isUpdatingAuth = false; 
+}
+
+// Кнопка в шапке: гостю предлагает войти, вошедшему показывает имя и открывает меню аккаунта
+function drawHeadLogin() {
+    const button = document.getElementById('headLogin');
+    if (!button) return;
+    const signed = !!window.currentUserId, name = (localStorage.getItem('userName') || '').trim().split(/\s+/)[0];
+    button.classList.toggle('in', signed);
+    button.querySelector('span').textContent = signed ? name || 'Аккаунт' : 'Войти';
+    button.setAttribute('aria-label', signed ? 'Ваш аккаунт' : 'Войти через Google');
 }
 
 // 4. ПРИВЯЗКА СОБЫТИЙ К КНОПКАМ (БЕЗ КЛОНИРОВАНИЯ)
@@ -223,6 +235,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
+    // Такие кнопки есть в шапке и в «Итогах»
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.ln-login')) return;
+        if (window.currentUserId) document.getElementById('menuToggle').click();
+        else window.signInWithGoogle();
+    });
+
     updateAuthUI();
 });
 
