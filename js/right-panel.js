@@ -1,4 +1,4 @@
-// Аппарат с колёсами Луллия и линейками.
+// Аппарат: колёса Луллия и линейки слева, телевизор с диалогом справа (на телефоне сверху).
 // Положение кольца — дробный номер сектора: целое число = сектор стоит под указателем.
 // Колёса и линейки рисуют одно и то же положение, поэтому режимы переключаются без потерь.
 
@@ -20,10 +20,15 @@ const device = {
     shown: {},
     mode: localStorage.getItem('tn_device') === 'ruler' ? 'ruler' : 'wheel',
     linked: false,
+    sound: localStorage.getItem('tn_sound') !== '0',
+    tint: { middle: 0, inner: 0 },
+    announce: null,
+    matched: true,
     dragging: false,
     game: null,
     frame: 0
 };
+window.Device = device;
 const wrap6 = n => ((n % 6) + 6) % 6;
 const indexOf = ring => wrap6(Math.round(device.pos[ring]));
 const calmMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,6 +46,32 @@ function playClick() {
     clickAudio.play().catch(() => {});
 }
 
+// Сигналы игры собираются из чистых тонов, файлы для них не нужны
+let toneContext = null;
+function playTones(notes, type = 'sine', volume = 0.16) {
+    if (!device.sound) return;
+    try {
+        toneContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        toneContext.resume();
+        notes.forEach(([frequency, start, length]) => {
+            const osc = toneContext.createOscillator(), gain = toneContext.createGain(), t = toneContext.currentTime + start;
+            osc.type = type;
+            osc.frequency.value = frequency;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(volume, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+            osc.connect(gain).connect(toneContext.destination);
+            osc.start(t);
+            osc.stop(t + length);
+        });
+    } catch (e) { /* без звука */ }
+}
+window.Sfx = {
+    right: () => playTones([[659, 0, 0.22], [988, 0.12, 0.45]]),
+    wrong: () => playTones([[196, 0, 0.2], [147, 0.16, 0.34]], 'triangle', 0.24),
+    win: () => playTones([[523, 0, 0.25], [659, 0.13, 0.25], [784, 0.26, 0.25], [1047, 0.39, 0.7]])
+};
+
 /* ---------- Тема ---------- */
 // full: любые сочетания подходят (6×6×6), pairs: ответ стоит в том же секторе, что и вопрос
 function themeKind(id) {
@@ -55,8 +86,11 @@ function loadTheme(themeName) {
     currentTheme = themeName;
     window.dataset = { outer: t.outer || [], middle: t.middle || [], inner: t.inner || [] };
     device.game = null;
-    device.linked = themeKind(themeName) === 'pairs';
+    device.linked = false;
+    mixColors();
     for (const r of RINGS) device.pos[r] = device.target[r] = 0;
+    window.Scene?.stop();
+    window.Scene?.prepare(themeName);
     regenerateWheels();
 
     const search = document.getElementById('themeSearch');
@@ -88,15 +122,26 @@ function splitLines(text, limit) {
 }
 
 const WHEEL_GEOMETRY = {
-    outer: { size: 640, rIn: 265, rOut: 320, top: 314, limit: 99, kk: 19, ru: 14, colors: ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff'] },
-    middle: { size: 530, rIn: 195, rOut: 265, top: 257, limit: 26, kk: 19, ru: 14, colors: ['#f4f5f7', '#eaecf0', '#e1e4ea', '#d8dce4', '#cfd4dc', '#c6cbd6'] },
-    inner: { size: 390, rIn: 0, rOut: 195, top: 185, limit: 15, kk: 19, ru: 14, colors: ['#ffffff', '#f8f9fa', '#f1f3f5', '#e9ecef', '#dee2e6', '#ced4da'] }
+    outer: { size: 640, rIn: 265, rOut: 320, top: 314, limit: 99, kk: 19, ru: 14 },
+    middle: { size: 530, rIn: 195, rOut: 265, top: 257, limit: 26, kk: 19, ru: 14 },
+    inner: { size: 390, rIn: 0, rOut: 195, top: 185, limit: 15, kk: 19, ru: 14 }
 };
+
+// Насыщенные цвета снаружи, к центру светлее. Сдвиг случайный, чтобы пары нельзя было найти по цвету
+const PALETTE = {
+    outer: ['#ff7466', '#ffb52e', '#5ccf72', '#22c3d1', '#5b9bff', '#c184ff'],
+    middle: ['#ffa197', '#ffcd6e', '#8fe09e', '#6fdae3', '#91bcff', '#d6adff'],
+    inner: ['#ffc9c3', '#ffe2a6', '#bbedc4', '#a9eaf0', '#bdd6ff', '#e6ceff']
+};
+function mixColors() {
+    device.tint = { outer: 0, middle: 1 + Math.floor(Math.random() * 5), inner: 1 + Math.floor(Math.random() * 5) };
+}
+const colorOf = (ring, i) => PALETTE[ring][wrap6(i + device.tint[ring])];
 
 function drawWheel(el, items, ring) {
     const g = WHEEL_GEOMETRY[ring], c = g.size / 2;
     el.innerHTML = items.map((item, i) => {
-        let svg = `<path d="${svgSectorPath(c, g.rIn, g.rOut)}" fill="${g.colors[i % 6]}" stroke="white" stroke-width="2"/>`;
+        let svg = `<path d="${svgSectorPath(c, g.rIn, g.rOut)}" fill="${colorOf(ring, i)}" stroke="#14202a" stroke-width="2"/>`;
         let r = g.top, n = 0;
         const line = (text, max, cls) => {
             // Кегль подбирается под длину дуги, чтобы текст не обрезался
@@ -107,10 +152,13 @@ function drawWheel(el, items, ring) {
                 <text class="${cls}" style="font-size:${size.toFixed(1)}px"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${escapeMarkup(text)}</textPath></text>`;
             r -= size * 0.25;
         };
-        splitLines(item.kk, g.limit).forEach(t => line(t, g.kk, 'svg-text-kk'));
+        const kk = splitLines(item.kk, g.limit), ru = splitLines(item.ru, g.limit + 4);
+        // В среднее кольцо четыре строки помещаются только мельче
+        const k = ring === 'middle' ? [1, 1, 1, 0.88, 0.74][kk.length + ru.length] : 1;
+        kk.forEach(t => line(t, g.kk * k, 'svg-text-kk'));
         r -= 2;
-        splitLines(item.ru, g.limit + 4).forEach(t => line(t, g.ru, 'svg-text-ru'));
-        return `<div class="segment-cell" style="transform:rotate(${i * 60}deg)"><svg class="wheel-svg" viewBox="0 0 ${g.size} ${g.size}">${svg}</svg></div>`;
+        ru.forEach(t => line(t, g.ru * k, 'svg-text-ru'));
+        return `<div class="segment-cell" data-i="${i}" style="transform:rotate(${i * 60}deg)"><svg class="wheel-svg" viewBox="0 0 ${g.size} ${g.size}">${svg}</svg></div>`;
     }).join('');
 }
 
@@ -125,7 +173,7 @@ function regenerateWheels() {
 
     if (mode === 'ruler') {
         container.innerHTML = `<div class="rulers">${RINGS.map(r => `<div class="strip strip-${r}" ${attrs(r)}>${window.dataset[r].map((item, i) =>
-            `<div class="strip-cell" data-i="${i}"><b>${escapeMarkup(item.kk)}</b><span class="svg-text-ru">${escapeMarkup(item.ru)}</span></div>`).join('')}</div>`).join('')}
+            `<div class="strip-cell" data-i="${i}" style="background-color:${colorOf(r, i)}"><b>${escapeMarkup(item.kk)}</b><span class="svg-text-ru">${escapeMarkup(item.ru)}</span></div>`).join('')}</div>`).join('')}
             <div class="ruler-cursor"></div></div>`;
     } else {
         container.innerHTML = `<div class="device-body">${RINGS.map(r => `<div class="wheel ${r}-wheel" id="${RING_EL[r]}" ${attrs(r)}></div>`).join('')}<div class="pointer-needle"></div></div>`;
@@ -166,8 +214,39 @@ function animate() {
         }
         paint();
         if (moving && !device.dragging) device.frame = requestAnimationFrame(tick);
+        else if (!moving) settled();
     };
     device.frame = requestAnimationFrame(tick);
+}
+
+// Колёса встали на место
+function settled() {
+    const now = RINGS.map(r => wrap6(device.target[r]));
+    const fits = themeKind(currentTheme) === 'pairs' && now[0] === now[1] && now[1] === now[2];
+    const ring = device.announce;
+    device.announce = null;
+    if (ring && !device.game && fits && !device.matched) window.Sfx.right();
+    device.matched = fits;
+    if (ring && device.sound && !window.Scene.busy) {
+        window.Learn.say(window.dataset[ring][wrap6(device.target[ring])].kk, { voice: ring === 'middle' ? 'f' : 'm' });
+    }
+}
+
+/* ---------- Подсветка и озвучка фразы ---------- */
+let hot = null, hotTimer = 0;
+function setHot(ring, i) {
+    if (hot?.ring === ring && hot?.i === i) return false;
+    clearTimeout(hotTimer);
+    document.querySelectorAll('#wheelsContainer .hot').forEach(el => el.classList.remove('hot'));
+    hot = ring ? { ring, i } : null;
+    if (ring) document.querySelector(`#wheelsContainer [data-ring="${ring}"] [data-i="${i}"]`)?.classList.add('hot');
+    return !!ring;
+}
+// По-казахски, потом по-русски. В игре перевод был бы подсказкой
+function sayPhrase(ring, i) {
+    if (!device.sound) return;
+    const item = window.dataset[ring][i], { say } = window.Learn;
+    say(item.kk, { voice: ring === 'middle' ? 'f' : 'm', onEnd: () => { if (!device.game) say(item.ru, { voice: 'r' }); } });
 }
 
 const followers = ring => device.linked || window.isConstructorMode ? RINGS : [ring];
@@ -176,6 +255,10 @@ const ringLocked = ring => device.game && (ring !== 'middle' || device.game.solv
 function turnTo(ring, target) {
     if (ringLocked(ring)) return;
     const delta = target - device.target[ring];
+    window.Scene.stop();
+    window.Learn.hush();
+    setHot(null);
+    device.announce = ring;
     for (const r of followers(ring)) device.target[r] += delta;
     animate();
 }
@@ -189,10 +272,16 @@ function setupRing(el) {
         const b = document.querySelector('#wheelsContainer .device-body').getBoundingClientRect();
         return Math.atan2(e.clientX - b.left - b.width / 2, b.top + b.height / 2 - e.clientY) * 180 / Math.PI;
     };
+    // Какая фраза под курсором или пальцем
+    const sectorAt = e => {
+        if (isWheel) return wrap6(Math.round(device.pos[ring] + angle(e) / 60));
+        const b = el.getBoundingClientRect();
+        return wrap6(Math.round(device.pos[ring] + (e.clientX - b.left - b.width / 2) / (STRIP_WIDTH * stageScale)));
+    };
     const place = e => isWheel ? angle(e) / 60 : e.clientX / (STRIP_WIDTH * stageScale);
 
     el.addEventListener('pointerdown', e => {
-        if (e.button || ringLocked(ring)) return;
+        if (e.button || window.isConstructorMode) return;
         cancelAnimationFrame(device.frame);
         for (const r of RINGS) device.target[r] = device.pos[r];
         drag = { last: place(e), x: e.clientX, y: e.clientY, moved: false, speed: 0, t: e.timeStamp };
@@ -200,8 +289,17 @@ function setupRing(el) {
         el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', e => {
-        if (!drag) return;
-        if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (!drag) {
+            // Короткая задержка, чтобы при движении мыши через колёса голоса не сбивались в кашу
+            if (e.pointerType !== 'mouse' || window.isConstructorMode) return;
+            const i = sectorAt(e);
+            if (setHot(ring, i) && !window.Scene.busy && navigator.userActivation?.hasBeenActive) {
+                hotTimer = setTimeout(() => { if (!window.Scene.busy) sayPhrase(ring, i); }, 450);
+            }
+            return;
+        }
+        if (ringLocked(ring) || !drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
+        if (!drag.moved) { setHot(null); window.Scene.stop(); }
         drag.moved = true;
         const now = place(e);
         let d = now - drag.last;
@@ -223,20 +321,19 @@ function setupRing(el) {
             const end = Math.round(device.pos[ring] - push), delta = end - Math.round(device.pos[ring]);
             for (const r of followers(ring)) device.target[r] += delta;
         } else if (e.type === 'pointerup') {
-            // Касание сектора ставит его под указатель
-            let shift;
-            if (isWheel) shift = Math.round(angle(e) / 60);
-            else {
-                const b = el.getBoundingClientRect();
-                shift = Math.round((e.clientX - b.left - b.width / 2) / (STRIP_WIDTH * stageScale));
-            }
-            for (const r of followers(ring)) device.target[r] += shift;
+            // Касание выделяет фразу и озвучивает её, крутят колёса кнопки под ними
+            const i = sectorAt(e);
+            window.Scene.stop();
+            setHot(null);
+            setHot(ring, i);
+            sayPhrase(ring, i);
         }
         drag = null;
-        animate();
+        if (moved) { device.announce = ring; animate(); }
     };
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag) setHot(null); });
     el.addEventListener('keydown', e => {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
         if (!step) return;
@@ -280,6 +377,7 @@ function updateWheelsDisplay() {
         }
         document.getElementById(`dash-${id}-kk`).innerText = item?.kk || '-';
         document.getElementById(`dash-${id}-ru`).innerText = item?.ru || '-';
+        document.querySelectorAll('#wheelsDisplay .calc-display-line')[n].classList.toggle('long', `${item?.kk}${item?.ru}`.length > 50);
         document.querySelector(`#wheelsContainer [data-ring="${r}"]`)?.setAttribute('aria-valuenow', now[r] + 1);
         document.querySelector(`#wheelsContainer [data-ring="${r}"]`)?.setAttribute('aria-valuetext', item?.kk || '');
     });
@@ -303,21 +401,24 @@ function showDialogNumber(now) {
 
 /* ---------- Кнопки аппарата ---------- */
 function updateKeys() {
-    const key = id => document.getElementById(id);
-    const pairs = themeKind(currentTheme) === 'pairs';
-    key('keyMode').querySelector('span').textContent = device.mode === 'ruler' ? 'Колёса' : 'Линейки';
-    key('keyLink').classList.toggle('lit', device.linked && !device.game);
+    const key = id => document.getElementById(id), g = device.game, stage = document.querySelector('.calculator-device');
+    const label = (id, text) => { key(id).querySelector('span').textContent = text; };
+    label('keyMode', device.mode === 'ruler' ? 'Колёса' : 'Линейки');
+    label('keyGame', g ? 'Выйти из игры' : 'Играть');
+    label('keyCheck', g?.solved ? 'Дальше' : 'Проверить');
     key('keyLink').setAttribute('aria-pressed', device.linked);
-    key('keyGame').classList.toggle('lit', !!device.game);
-    key('keyGame').hidden = !pairs;
-    key('keyGame').querySelector('span').textContent = device.game ? 'Выйти' : 'Игра';
-    key('keyScene').hidden = key('keyLink').hidden = key('keyRandom').hidden = key('keyMode').hidden = !!device.game;
-    key('keyCheck').hidden = !device.game;
-    key('keyCheck').querySelector('span').textContent = device.game?.solved ? 'Дальше' : 'Проверить';
-    document.getElementById('deviceKeys').hidden = !!window.isConstructorMode;
-    document.getElementById('resetWheelsBtn').hidden = device.mode === 'ruler' || !!device.game || !!window.isConstructorMode;
-    document.getElementById('sidebarRight').classList.toggle('constructing', !!window.isConstructorMode);
-    document.getElementById('sidebarRight').classList.toggle('game', !!device.game && !device.game.solved);
+    key('keyGame').setAttribute('aria-pressed', !!g);
+    key('keySound').setAttribute('aria-pressed', device.sound);
+    key('keySound').setAttribute('aria-label', device.sound ? 'Выключить звук' : 'Включить звук');
+    key('keyCheck').hidden = !g;
+    for (const r of ['outer', 'inner']) document.querySelector(`[data-turn=${r}]`).hidden = !!g;
+    document.querySelector('[data-turn=middle]').hidden = !!g?.solved;
+    for (const id of ['keyScene', 'keyLink', 'keyMode', 'keyNext']) key(id).disabled = !!g;
+    key('resetWheelsBtn').hidden = device.mode === 'ruler' || !!g || !!window.isConstructorMode;
+    stage.classList.toggle('constructing', !!window.isConstructorMode);
+    stage.classList.toggle('game', !!g && !g.solved);
+    stage.classList.toggle('in-game', !!g);
+    fitDevice();
 }
 
 function randomDialog() {
@@ -330,12 +431,25 @@ function randomDialog() {
 // Три реплики, которые сейчас стоят (или вот-вот встанут) под указателем
 const currentDialog = () => RINGS.map(r => window.dataset[r][wrap6(Math.round(device.target[r]))]);
 
-// Для сцены: следующий диалог темы, а в теме 6×6×6 случайное сочетание
-window.nextDialog = () => {
-    if (device.linked) turnTo('outer', Math.round(device.target.outer) + 1);
-    else randomDialog();
+// Ручка «Диалог»: следующий диалог темы, а в теме 6×6×6 случайное сочетание
+function nextDialog() {
+    window.Scene.stop();
+    if (themeKind(currentTheme) === 'pairs') {
+        const next = wrap6(device.target.outer + 1);
+        for (const r of RINGS) device.target[r] = Math.round(device.target[r]) + (wrap6(next - device.target[r]) || 6);
+        animate();
+    } else randomDialog();
     return currentDialog();
-};
+}
+
+// Разыгрывает собранный диалог. Если ответ от другого вопроса, сначала подбирает подходящий
+function watchDialog() {
+    if (themeKind(currentTheme) === 'pairs') {
+        for (const r of ['middle', 'inner']) device.target[r] = Math.round(device.target[r]) + wrap6(device.target.outer - device.target[r]);
+        animate();
+    }
+    window.Scene.play(currentTheme, currentDialog());
+}
 
 function toggleLink() {
     device.linked = !device.linked;
@@ -350,54 +464,114 @@ function toggleLink() {
     updateKeys();
 }
 
-// Игра: аппарат задаёт вопрос, нужно повернуть кольцо ответов
-function nextRound() {
-    let q = Math.floor(Math.random() * 6);
-    if (device.game?.q === q) q = (q + 1) % 6;
-    device.game = { q, solved: false, failed: false };
+/* ---------- Игра: найти на колесе ответ, после верного диалог разыгрывается на экране ---------- */
+// onDone(ошибок) зовётся после последнего диалога
+function startMission(rounds = 3, onDone = null, onStep = null) {
+    device.game = { rounds, done: 0, errors: 0, used: [], onDone, onStep };
     device.linked = false;
+    nextRound();
+}
+
+function nextRound() {
+    const g = device.game, free = [0, 1, 2, 3, 4, 5].filter(i => !g.used.includes(i));
+    const q = free[Math.floor(Math.random() * free.length)];
+    Object.assign(g, { q, solved: false, misses: 0 });
+    g.used.push(q);
+    mixColors();
+    regenerateWheels();
     const other = () => (q + 1 + Math.floor(Math.random() * 5)) % 6;
     const go = (r, i) => { device.target[r] = Math.round(device.target[r]) + 6 + wrap6(i - Math.round(device.target[r])); };
     go('outer', q); go('middle', other()); go('inner', other());
-    setStatus('Поверните кольцо ответов');
-    updateKeys();
+    setStatus(`Диалог ${g.done + 1} из ${g.rounds}`);
     animate();
+    g.onStep?.(g.done);
+    const pairs = themeKind(currentTheme) === 'pairs';
+    const ask = () => {
+        if (device.game !== g || g.solved) return;
+        window.Scene.hint(pairs ? 'Какой ответ подходит? Найдите его кнопкой «Ответ» и нажмите «Проверить»'
+            : `Ответьте по-казахски: «${window.dataset.middle[q].ru.replace(/[.\s]+$/, '')}». Найдите фразу кнопкой «Ответ»`);
+    };
+    if (pairs) window.Scene.play(currentTheme, [window.dataset.outer[q]], { onEnd: ask });
+    else ask();
 }
 
 function checkRound() {
     const g = device.game;
-    if (g.solved) return nextRound();
+    if (g.solved) return finishRound();
     const id = `${currentTheme}:middle:${g.q}`;
+    window.Scene.stop();
     if (wrap6(device.target.middle) === g.q) {
         g.solved = true;
-        if (!g.failed) window.Learn?.credit(id, true);
-        device.target.inner = Math.round(device.target.inner) + wrap6(g.q - Math.round(device.target.inner));
-        setStatus(g.failed ? 'Верно!' : 'Верно! +2 очка', 'ok');
+        if (!g.misses) window.Learn.credit(id, true);
+        window.Sfx.right();
+        device.announce = null;
+        if (themeKind(currentTheme) === 'pairs') device.target.inner = Math.round(device.target.inner) + wrap6(g.q - Math.round(device.target.inner));
+        setStatus(g.misses ? 'Верно!' : 'Верно! +2 очка', 'ok');
+        setHot(null);
         updateKeys();
         animate();
+        const show = () => { if (device.game === g && g.solved) window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound }); };
+        window.Scene.hint('Верно! Смотрите, как это звучит в разговоре', 'ok');
+        setTimeout(show, 900);
     } else {
-        if (!g.failed) window.Learn?.credit(id, false);
-        g.failed = true;
-        setStatus('Этот ответ не подходит, крутите дальше', 'warn');
+        if (!g.misses) { window.Learn.credit(id, false); g.errors++; }
+        g.misses++;
+        window.Sfx.wrong();
+        setStatus('Не подходит', 'warn');
+        const deck = document.querySelector('.calc-wheels-deck');
+        deck.classList.remove('shake');
+        void deck.offsetWidth;
+        deck.classList.add('shake');
+        if (g.misses < 2) window.Scene.hint('Этот ответ не подходит. Крутите дальше', 'warn');
+        else {
+            window.Scene.hint('Подсказка: нужный ответ подсвечен на среднем колесе', 'warn');
+            setHot(null);
+            setHot('middle', g.q);
+        }
     }
 }
 
-function toggleGame() {
-    if (!device.game) return nextRound();
-    loadTheme(currentTheme);
+function finishRound() {
+    const g = device.game;
+    if (!g?.solved) return;
+    g.done++;
+    window.Scene.stop();
+    if (g.done < g.rounds) return nextRound();
+    const { onDone, errors } = g;
+    stopMission();
+    window.Sfx.win();
+    if (onDone) onDone(errors);
+    else window.Scene.hint(errors ? 'Игра пройдена. Попробуйте ещё раз, чтобы собрать всё без ошибок' : 'Все диалоги собраны без ошибок!', 'ok');
+}
+
+function stopMission() {
+    device.game = null;
+    window.Scene.stop();
+    mixColors();
+    regenerateWheels();
+    settled();
 }
 
 /* ---------- Размер: аппарат рисуется один раз и масштабируется целиком ---------- */
 let stageScale = 1;
+// A: колёса с экраном фраз слева, телевизор справа. B: телевизор сверху, колёса снизу (телефон).
+// C: телефон на боку, всё рядом. K: конструктор, телевизор не нужен
 function fitDevice() {
     const room = document.getElementById('deviceRoom'), stage = document.querySelector('.calculator-device');
     const w = room.clientWidth, h = room.clientHeight;
     if (!w || !h) return;
-    stageScale = Math.min(w / 660, h / 780);
-    // На высоком экране показываем колесо целиком, а не верхнюю половину
-    const height = Math.min(1056, Math.max(780, Math.floor(h / stageScale)));
+    const size = { A: [1200, 880], B: [660, 985], C: [1130, 520], K: [660, 780] };
+    const fit = Object.fromEntries(Object.entries(size).map(([k, [a, b]]) => [k, Math.min(w / a, h / b)]));
+    const best = Math.max(fit.B, fit.C);
+    const layout = window.isConstructorMode ? 'K' : fit.A >= 0.72 || fit.A >= best * 0.85 ? 'A' : fit.B >= fit.C ? 'B' : 'C';
+    stageScale = Math.min(fit[layout], 1.6);
+    const limit = { A: [1560, 1120], B: [660, 1330], C: [1400, 620], K: [660, 1005] }[layout];
+    const width = Math.min(limit[0], Math.floor(w / stageScale)), height = Math.min(limit[1], Math.floor(h / stageScale));
+    stage.dataset.layout = layout;
+    stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
-    stage.style.transform = `translate(${(w - 660 * stageScale) / 2}px, ${Math.max(0, (h - height * stageScale) / 2)}px) scale(${stageScale})`;
+    stage.style.setProperty('--tv', `${Math.max(420, height - 60 - 96 - 668)}px`);
+    stage.style.transform = `translate(${(w - width * stageScale) / 2}px, ${(h - height * stageScale) / 2}px) scale(${stageScale})`;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -410,16 +584,33 @@ document.addEventListener('DOMContentLoaded', () => {
         regenerateWheels();
     });
     on('keyLink', toggleLink);
-    on('keyRandom', randomDialog);
+    on('keyNext', nextDialog);
+    on('keySound', () => {
+        device.sound = !device.sound;
+        localStorage.setItem('tn_sound', device.sound ? '1' : '0');
+        if (!device.sound) window.Learn.hush();
+        updateKeys();
+    });
+    document.querySelectorAll('[data-turn]').forEach(b => b.addEventListener('click', () => turnTo(b.dataset.turn, Math.round(device.target[b.dataset.turn]) + 1)));
     on('wheelsDisplay', e => {
         // Касание строки на экране озвучивает её
         const row = e.target.closest('.calc-display-line');
         if (!row || window.isConstructorMode) return;
         const n = [...row.parentElement.children].indexOf(row);
-        window.Learn.say(currentDialog()[n].kk, { voice: n === 1 ? 'f' : 'm' });
+        window.Scene.stop();
+        sayPhrase(RINGS[n], wrap6(device.target[RINGS[n]]));
     });
-    on('keyGame', toggleGame);
-    on('keyScene', () => window.Scene.open(currentTheme, currentDialog()));
+    on('keyGame', () => {
+        if (!device.game) return startMission();
+        const mission = device.game.onDone;
+        stopMission();
+        if (mission) window.Learn.show('learn');
+    });
+    on('keyScene', watchDialog);
+    on('tvScreen', () => {
+        if (window.Scene.busy) return window.Scene.skip();
+        if (!device.game) watchDialog();
+    });
     on('resetWheelsBtn', () => {
         for (const r of RINGS) device.target[r] = Math.round(device.target[r] / 6) * 6;
         animate();

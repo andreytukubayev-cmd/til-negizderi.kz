@@ -1,7 +1,6 @@
 // js/chat.js — ИИ-помощник: сначала база фраз (бесплатно), потом ИИ
 
 let userName = localStorage.getItem('userName') || null;
-let waitingForName = false;
 let busy = false;
 
 if (typeof currentTheme === 'undefined' || !currentTheme) {
@@ -183,17 +182,7 @@ async function respond(mode, message) {
 }
 
 /* ---------- Имя и история ---------- */
-const HINT = '💡 Напишите фразу, нажмите «Отправить» и выберите: перевести её или обсудить ситуацию.';
-
-function setNameFromMessage(name) {
-    userName = name.slice(0, 40);
-    localStorage.setItem('userName', userName);
-    waitingForName = false;
-    addMessage(name, 'user');
-    addMessage(`👋 Рад познакомиться, ${userName}! Я помогу вам выучить казахский язык.\n\n${HINT}`, 'bot');
-    updateStatsTitle();
-    updateStats();
-}
+const HINT = '💡 Напишите фразу, нажмите «Спросить» и выберите: перевести её или обсудить ситуацию.';
 
 async function startChat() {
     document.getElementById('messages').innerHTML = '';
@@ -208,8 +197,7 @@ async function startChat() {
     } else if (userName) {
         addMessage(`👋 Здравствуйте, ${userName}!\n\n${HINT}`, 'bot');
     } else {
-        waitingForName = true;
-        addMessage('👋 **Здравствуйте!**\n\nЯ ИИ-помощник по казахскому языку. Перевожу фразы и подсказываю, что сказать в разных ситуациях.\n\n**Как вас зовут?**', 'bot');
+        addMessage(`👋 **Здравствуйте!** Перевожу фразы на казахский и подсказываю, что сказать в разных ситуациях.\n\n${HINT}`, 'bot');
     }
     updateStats();
 }
@@ -231,11 +219,6 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const message = input.value.trim();
         if (!message || busy) return;
-        if (waitingForName) {
-            input.value = '';
-            setNameFromMessage(message);
-            return;
-        }
         menu.classList.add('active');
         document.getElementById('actionTranslate').focus();
     });

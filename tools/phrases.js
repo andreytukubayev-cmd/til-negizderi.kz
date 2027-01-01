@@ -1,9 +1,11 @@
-// Список фраз для озвучки: вопросы и реакции мужским голосом, ответы женским
+// Список фраз для озвучки: вопросы и реакции мужским голосом, ответы женским, переводы русским диктором
 const C = require('../js/learn.js');
 global.window = {}; global.document = { addEventListener() {} };
 require('../js/wheels_library.js');
+const bank = C.buildBank(window.WHEELS_LIBRARY);
 const all = [
-    ...C.buildBank(window.WHEELS_LIBRARY).map(b => ({ kk: b.kk, voice: b.circle === 'middle' ? 'f' : 'm' })),
-    ...C.BASICS.map(b => ({ kk: b.kk, voice: 'f' }))
-].map(p => ({ ...p, name: C.audioName(p.kk, p.voice) }));
+    ...bank.map(b => ({ text: b.kk, voice: b.circle === 'middle' ? 'f' : 'm' })),
+    ...C.BASICS.map(b => ({ text: b.kk, voice: 'f' })),
+    ...bank.map(b => ({ text: b.ru, voice: 'r' }))
+].map(p => ({ ...p, name: C.audioName(p.text, p.voice) }));
 console.log(JSON.stringify([...new Map(all.map(p => [p.name, p])).values()]));

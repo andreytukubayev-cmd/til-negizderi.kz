@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Казахский язык через живые диалоги: короткие уроки, повторение, словарь и ИИ-помощник по методике Тукубаева А.С.">
-    <meta name="theme-color" content="#1a2639">
+    <meta name="theme-color" content="#e7eef1">
     <link rel="stylesheet" href="stylesheet.css">
     <link rel="stylesheet" href="learn.css">
     <link rel="manifest" href="manifest.webmanifest">
@@ -14,107 +14,81 @@
 </head>
 <body>
     <div class="menu-overlay" id="menuOverlay"></div>
-
-    <div class="container">
-        <div class="sidebar" id="sidebar">
-            <div class="profile">
-                <div class="avatar-placeholder">
-                    <img src="as.jpg" alt="Тукубаев А.С." class="avatar">
-                </div>
-                <h2>Тукубаев А.С.</h2>
-                <p>Методика изучения<br>казахского языка<br>
-                для студентов, педагогов и госслужащих</p>
+    <aside class="sidebar" id="sidebar" aria-label="О методике и вход">
+        <button type="button" class="ln-icon" id="menuClose" aria-label="Закрыть">✕</button>
+        <div class="profile">
+            <img src="as.jpg" alt="Тукубаев А.С." class="avatar">
+            <div><h2>Тукубаев А.С.</h2><p>Автор методики изучения казахского языка для студентов, педагогов и госслужащих</p></div>
+        </div>
+        <div class="stats">
+            <h3 id="statsTitle">Ваш аккаунт</h3>
+            <p>Войдите, чтобы прогресс сохранялся на всех устройствах. Переведено фраз: <b id="totalTranslations">0</b></p>
+            <div id="auth-google-container">
+                <button id="google-signin-btn" class="btn-google"><img src="https://authjs.dev/img/providers/google.svg" alt="" width="20" height="20">Войти через Google</button>
             </div>
-
-            <div class="method-info">
-                <h3>🎯 О методике</h3>
-                <p style="text-align: justify; margin-bottom: 5px;">
+            <button id="logout-btn" class="btn-logout" style="display: none;">Выйти из аккаунта</button>
+        </div>
+        <div class="method-info">
+            <h3>О методике</h3>
+                <p>
                     В когнитивной психологии и нейробиологии уровень рабочей памяти (включая её компонент — фонологическую петлю) обычно оценивается через распределение в популяции (колоколообразная кривая Гаусса) и объем удерживаемых единиц информации.
                 </p>
 
-                <details style="margin-bottom: 15px; cursor: pointer;">
-                    <summary style="font-weight: bold; color: #00bcd4; margin-bottom: 15px; padding: 5px 0; font-size: 13px;">
-                        📖 Развернуть/свернуть...
+                <details>
+                    <summary>
+                        Читать полностью
                     </summary>
                     
-                    <div style="padding-left: 12px; border-left: 2px solid rgba(255,255,255,0.15); margin-top: 10px;">
-                        <p style="text-align: justify; margin-bottom: 20px;">   
+                    <div>
+                        <p>   
                             Понятие «магического числа 7±2» (Джордж Миллер) для рабочей памяти сейчас пересмотрено. Современные исследования (например, Нэльсона Коуэна) доказывают, что чистый объем рабочей памяти (без применения фокусов кодирования и мнемотехник) у обычного человека составляет всего 4±1 единицы информации. Однако, устоявшиеся методики обучения языкам продолжают опираться на сильную фонологическую и рабочую память, хотя людей с таким типом памяти около 10-15%. В результате такого обучения, из группы в 20 слушателей, более-менее комфортно себя чувствуют лишь 2-3 человека.<br><br>
                             Ситуация усугубляется очередностью обучения, когда слушателю, не умеющему говорить на языке и не понимающему его, предлагается учить алфавит, числа и грамматику. Хотя в природе заложено, что ребенок сперва начинает говорить и понимать речь, а лишь затем переходит к алфавиту.
                         </p>
                         
-                        <p style="text-align: justify; margin-bottom: 20px;">
+                        <p>
                             Авторская концепция <b>Тукубаева А.С.</b> фокусируется на естественном освоении языка через контекст и практику, минуя классические академические барьеры.
                         </p>
 
-                        <ul style="margin-bottom: 15px; padding-left: 20px;">
-                            <li style="text-align: justify; margin-bottom: 8px;"><b>Естественный алгоритм:</b> Сначала формирование навыка понимания и живой речи, затем — систематизация правил.</li>
-                            <li style="text-align: justify; margin-bottom: 8px;"><b>Деловая коммуникация на выбор:</b> Изучение структур, необходимых для студенческой жизни, профессионального общения и официального стиля.</li>
-                            <li style="text-align: justify; margin-bottom: 8px;"><b>Прикладной характер:</b> Инструменты для мгновенного внедрения языка в ежедневную учебную или рабочую деятельность.</li>
+                        <ul>
+                            <li><b>Естественный алгоритм:</b> Сначала формирование навыка понимания и живой речи, затем — систематизация правил.</li>
+                            <li><b>Деловая коммуникация на выбор:</b> Изучение структур, необходимых для студенческой жизни, профессионального общения и официального стиля.</li>
+                            <li><b>Прикладной характер:</b> Инструменты для мгновенного внедрения языка в ежедневную учебную или рабочую деятельность.</li>
                         </ul>
 
-                        <p style="font-size: 11px; margin-bottom: 15px;">Озвучка: голоса <a href="https://github.com/IS2AI/Kazakh_TTS" style="color:#00bcd4" rel="noopener" target="_blank">ISSAI KazakhTTS</a>, лицензия CC BY 4.0.</p>
+                        <p>Озвучка: голоса <a href="https://github.com/IS2AI/Kazakh_TTS" rel="noopener" target="_blank">ISSAI KazakhTTS</a>, лицензия CC BY 4.0; русский диктор Piper. Персонажи собраны в MakeHuman.</p>
 
-                        <div style="padding: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; font-style: italic; font-size: 11px; margin-top: 15px; text-align: justify;">
+                        <div>
                             "Методика ориентирована на результат: от первого диалога до свободного владения в профессиональной среде."
                         </div>
                     </div>
                 </details>
             </div>
 
-            <div class="stats">
-                <h3 id="statsTitle">📊 Ваша статистика</h3>
-                <div class="stat-item">
-                    <span class="stat-label">Переведено фраз:</span>
-                    <span class="stat-value" id="totalTranslations">0</span>
-                </div>
-                
-                <div id="auth-google-container">
-                    <button id="google-signin-btn" class="btn-google">
-                        <img src="https://authjs.dev/img/providers/google.svg" alt="Google" width="20" height="20">
-                        Войти через Google
-                    </button>
-                </div>
-                <button id="logout-btn" class="btn-logout" style="display: none;">Выйти из аккаунта</button>
-            </div>      
-        </div>
 
+    </aside>
+
+    <div class="container">
         <div class="chat-area">
-            <div class="chat-header">
-                <button class="menu-toggle" id="menuToggle" aria-label="О методике и вход">☰</button>
-                <div class="header-text">
-                    <h1>Казахский язык</h1>
-                    <p>По методике Тукубаева А.С.</p>
-                </div>
+            <header class="chat-header">
+                <div class="header-text"><h1>Тіл негіздері</h1><p>Казахский через диалоги</p></div>
                 <div id="learnBadges"></div>
-            </div>
-
-            <nav class="ln-tabs" role="tablist" aria-label="Разделы">
-                <button type="button" role="tab" class="ln-tab only-narrow" data-view="wheel">Аппарат</button>
-                <button type="button" role="tab" class="ln-tab" data-view="learn">Уроки</button>
-                <button type="button" role="tab" class="ln-tab" data-view="review">Повтор <span id="reviewCount" hidden></span></button>
-                <button type="button" role="tab" class="ln-tab" data-view="dict">Словарь</button>
-                <button type="button" role="tab" class="ln-tab" data-view="chat">ИИ-чат</button>
-                <button type="button" role="tab" class="ln-tab" data-view="stats">Итоги</button>
-            </nav>
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="О методике и вход"><img src="as.jpg" alt=""></button>
+            </header>
 
             <main id="learnView"></main>
 
             <div id="chatView" hidden>
-            <div class="messages" id="messages"></div>
-
-            <form class="input-area" id="chatForm">
-                <input type="text" id="userInput" maxlength="300" placeholder="Напишите фразу на русском..." required />
-                <button type="submit" id="sendBtn">📤 Отправить</button>
-            </form>
+                <div class="messages" id="messages"></div>
+                <form class="input-area" id="chatForm">
+                    <input type="text" id="userInput" maxlength="300" placeholder="Напишите фразу по-русски" aria-label="Фраза по-русски" required>
+                    <button type="submit" id="sendBtn">Спросить</button>
+                </form>
             </div>
         </div>
 
-        <div class="sidebar-right" id="sidebarRight">
-
+        <section class="sidebar-right" id="sidebarRight" aria-label="Колёса и экран">
             <div id="deviceRoom">
-            <div class="calculator-device">
-                
+            <div class="calculator-device" data-layout="A">
                 <div class="calc-search-row">
 <div class="search-wrapper">
     <input type="text" id="themeSearch" class="theme-search-input" placeholder="Поиск темы...">
@@ -145,7 +119,7 @@
 
                 <div id="wheelsDisplay" class="calc-screen-area">
                     <div class="calc-display-line">
-                        <span class="lbl-q">ВОПРОС 🔊</span>
+                        <span class="lbl-q">ВОПРОС</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-q-kk">-</span>
                             <span class="lang-ru" id="dash-q-ru">-</span>
@@ -153,7 +127,7 @@
                     </div>
 
                     <div class="calc-display-line">
-                        <span class="lbl-a">ОТВЕТ 🔊</span>
+                        <span class="lbl-a">ОТВЕТ</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-a-kk">-</span>
                             <span class="lang-ru" id="dash-a-ru">-</span>
@@ -161,7 +135,7 @@
                     </div>
 
                     <div class="calc-display-line">
-                        <span class="lbl-r">РЕАКЦИЯ 🔊</span>
+                        <span class="lbl-r">РЕАКЦИЯ</span>
                         <div class="txt-box">
                             <span class="lang-kk" id="dash-r-kk">-</span>
                             <span class="lang-ru" id="dash-r-ru">-</span>
@@ -169,24 +143,53 @@
                     </div>
                 </div>
 
+                <div id="deviceStatus" role="status"></div>
+
                 <div class="calc-wheels-deck">
                     <div id="wheelsContainer" class="wheels-container"></div>
+                    <button type="button" id="resetWheelsBtn" class="reset-btn-outside" aria-label="Вернуть колёса в начало"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
                 </div>
-                <button type="button" id="resetWheelsBtn" class="reset-btn-outside" aria-label="Вернуть кольца в начало"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
-                <div id="deviceStatus" role="status"></div>
+
+                <div class="turn-keys">
+                    <button type="button" data-turn="outer" aria-label="Повернуть колесо вопросов">Вопрос<svg viewBox="0 0 24 24"><path d="M5 15a8 8 0 1 1 3 4.5M5 9v6h6"/></svg></button>
+                    <button type="button" data-turn="middle" aria-label="Повернуть колесо ответов">Ответ<svg viewBox="0 0 24 24"><path d="M5 15a8 8 0 1 1 3 4.5M5 9v6h6"/></svg></button>
+                    <button type="button" data-turn="inner" aria-label="Повернуть колесо реакций">Реакция<svg viewBox="0 0 24 24"><path d="M5 15a8 8 0 1 1 3 4.5M5 9v6h6"/></svg></button>
+                    <button type="button" id="keyCheck" hidden><span>Проверить</span></button>
+                </div>
+
+                <div class="tv">
+                    <div id="tvScreen">
+                        <div class="tv-bg"></div><div class="tv-far"></div><div class="tv-near"></div><div class="tv-glass"></div>
+                        <div class="tv-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+                        <div class="tv-hint" role="status" hidden></div>
+                        <div class="tv-foot"><div class="tv-sub" aria-live="polite" hidden><b lang="kk"></b><span></span></div><div class="tv-ask" hidden></div></div>
+                        <button type="button" class="tv-ru" aria-label="Русские субтитры">RU</button>
+                    </div>
+                    <div class="tv-panel">
+                        <div class="tv-knob"><button type="button" id="keyNext" aria-label="Следующий диалог"></button><span>Диалог</span></div>
+                        <div class="tv-knob"><button type="button" id="keySound" aria-pressed="true"></button><span>Звук</span></div>
+                        <div class="tv-keys">
+                            <button type="button" id="keyScene"><span>Смотреть</span></button>
+                            <button type="button" id="keyGame"><span>Играть</span></button>
+                            <button type="button" id="keyMode"><span>Линейки</span></button>
+                            <button type="button" id="keyLink" title="Крутить все три колеса вместе"><span>Вместе</span></button>
+                        </div>
+                        <div class="tv-grille" aria-hidden="true"></div>
+                    </div>
+                </div>
             </div>
             </div>
-            <div id="deviceKeys" class="device-keys">
-                <button type="button" id="keyMode"><span>Линейки</span></button>
-                <button type="button" id="keyLink" class="lamp"><span>Сцепка</span></button>
-                <button type="button" id="keyRandom"><span>Случайно</span></button>
-                <button type="button" id="keyCheck" class="primary" hidden><span>Проверить</span></button>
-                <button type="button" id="keyScene"><span>Сцена</span></button>
-                <button type="button" id="keyGame" class="lamp"><span>Игра</span></button>
-            </div>
-        </div>
+        </section>
+
+        <nav class="ln-tabs" role="tablist" aria-label="Разделы">
+            <button type="button" role="tab" class="ln-tab" data-view="learn">Маршрут</button>
+            <button type="button" role="tab" class="ln-tab only-narrow" data-view="wheel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M4.2 7.5l3.5 2M16.3 14.5l3.5 2M19.8 7.5l-3.5 2M7.7 14.5l-3.5 2"/></svg>Колёса</button>
+            <button type="button" role="tab" class="ln-tab" data-view="dict">Словарь</button>
+            <button type="button" role="tab" class="ln-tab" data-view="chat">ИИ-чат</button>
+            <button type="button" role="tab" class="ln-tab" data-view="stats">Итоги</button>
+        </nav>
     </div>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/wheels_library.js"></script>
@@ -214,14 +217,16 @@
             menuOverlay.classList.remove('active');
             document.body.style.overflow = '';
         }
-        if (menuToggle) menuToggle.addEventListener('click', (e) => { e.stopPropagation(); sidebar.classList.contains('open') ? closeMenu() : openMenu(); });
+        menuToggle.addEventListener('click', openMenu);
+        document.getElementById('menuClose').addEventListener('click', closeMenu);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
         if (menuOverlay) menuOverlay.addEventListener('click', closeMenu);
         
         // === Управление статистикой ===
         function updateStatsTitle() {
             const statsTitle = document.getElementById('statsTitle');
             const userName = localStorage.getItem('userName');
-            statsTitle.textContent = userName ? `📊 Ваша статистика, ${userName}` : `📊 Ваша статистика`;
+            statsTitle.textContent = userName ? `Ваш аккаунт, ${userName}` : 'Ваш аккаунт';
         }
         updateStatsTitle();
         window.addEventListener('storage', (e) => { if (e.key === 'userName') updateStatsTitle(); });

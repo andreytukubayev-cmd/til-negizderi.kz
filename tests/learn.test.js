@@ -59,3 +59,17 @@ test('поиск в базе', () => {
     assert.ok(C.findSimilar(bank, 'сколько стоит билет на самолет').length);
     assert.equal(C.findExact(bank, '?!'), null);
 });
+
+test('уровни: звёзды, следующий этап и звание считаются по пройденному', () => {
+    assert.deepEqual([C.starsFor(6, 6), C.starsFor(8, 10), C.starsFor(1, 10)], [3, 2, 1]);
+    const p = C.empty();
+    assert.equal(C.nextStage(p, 't'), 0);
+    for (const i of [0, 1, 2, 3, 4]) p.lessons[`t:${i}`] = 2;
+    assert.equal(C.nextStage(p, 't'), -1);
+    assert.equal(C.themeStars(p, 't'), 10);
+    assert.equal(C.rank(0).name, 'Новичок');
+    assert.equal(C.rank(300).name, 'Собеседник');
+    assert.equal(C.rank(99999).next, null);
+    const merged = C.merge({ ...C.empty(), lessons: { a: 1, b: 3 } }, { ...C.empty(), lessons: { a: 3, b: 1, c: 2 } });
+    assert.deepEqual(merged.lessons, { a: 3, b: 3, c: 2 });
+});
