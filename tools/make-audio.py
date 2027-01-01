@@ -7,11 +7,16 @@
   скачать и распаковать voice-kk-issai-high.tar.gz из релиза rhasspy/piper v0.0.2
   и vits-piper-ru_RU-dmitri-medium.tar.bz2 из релиза tts-models k2-fsa/sherpa-onnx
   node tools/phrases.js > phrases.json
-  python tools/make-audio.py kk-issai-high.onnx ru_RU-dmitri-medium.onnx phrases.json
+  python tools/make-audio.py kk-issai-high.onnx ru_RU-dmitri-medium.onnx phrases.json [папка распознавателя]
+
+Русский диктор глотает первый согласный фразы («что» звучит как «то»). Поэтому перед каждым предложением
+он говорит короткое «да...», а запись отрезается ровно там, где начинается нужное слово: длительность звуков
+сообщает сама модель. Распознаватель (sherpa-onnx-small-zipformer-ru-2024-09-18) проверяет, что первый звук слышен.
 """
 import json, re, subprocess, sys
 from pathlib import Path
 import numpy as np
+import onnxruntime
 from piper import PiperVoice, SynthesisConfig
 
 SPEAKERS = {'m': 1, 'f': 3}  # Исеке и Рая
@@ -44,8 +49,54 @@ def spoken_ru(t):
         t = t.replace(a, b)
     return re.sub(r'(\d) (\d{3})\b', r'\1\2', t)
 
-def main(kazakh, russian, phrases):
-    voices = {'kk': PiperVoice.load(kazakh), 'ru': PiperVoice.load(russian)}
+LEAD = 'dˈa... '   # разгон диктора, в запись не попадает
+class Russian:
+    def __init__(self, path):
+        self.voice = PiperVoice.load(path)
+        # Длительности звуков (/Ceil_output_0) модель считает, но не отдаёт: дописываем их в список её ответов
+        name = b'/Ceil_output_0'
+        item = b'\x0a' + bytes([len(name)]) + name
+        graph = b'\x62' + bytes([len(item)]) + item
+        self.net = onnxruntime.InferenceSession(Path(path).read_bytes() + b'\x3a' + bytes([len(graph)]) + graph)
+        self.rate = self.voice.config.sample_rate
+
+    def sentence(self, sounds):
+        ids, start = self.voice.config.phoneme_id_map, 0
+        seq = [*ids['^'], *ids['_']]
+        for i, c in enumerate([*LEAD, *sounds]):
+            if i == len(LEAD):
+                start = len(seq)
+            if c in ids:
+                seq += [*ids[c], *ids['_']]
+        seq += ids['$']
+        audio, lengths = self.net.run(None, {'input': np.array([seq], np.int64), 'input_lengths': np.array([len(seq)], np.int64),
+                                             'scales': np.array([0.667, 1, 0.8], np.float32)})
+        # 30 мс до слова плавно нарастают, чтобы не было щелчка
+        cut = max(0, int(lengths.ravel()[:start].sum()) * 256 - 660)
+        audio = audio.ravel()[cut:].copy()
+        audio[:440] *= np.linspace(0, 1, 440)
+        return audio
+
+    def say(self, text):
+        return np.concatenate([self.sentence(s) for s in self.voice.phonemize(text)])
+
+class Ear:
+    def __init__(self, folder):
+        import sherpa_onnx
+        part = lambda kind: str(sorted(Path(folder).glob(f'{kind}*.onnx'))[0])
+        self.net = sherpa_onnx.OfflineRecognizer.from_transducer(part('encoder'), part('decoder'), part('joiner'), f'{folder}/tokens.txt', num_threads=4)
+
+    def first_ok(self, text, audio, rate):
+        words = lambda t: re.sub('[^а-я ]', '', t.lower().replace('ё', 'е')).split()
+        s = self.net.create_stream()
+        s.accept_waveform(rate, np.pad(audio, 1600))
+        self.net.decode_stream(s)
+        want, heard = words(text), words(s.result.text)
+        return bool(heard) and heard[0][0] == want[0][0]
+
+def main(kazakh, russian, phrases, ear=None):
+    kk, ru_voice, ear = PiperVoice.load(kazakh), Russian(russian), ear and Ear(ear)
+    doubtful = []
     OUT.mkdir(exist_ok=True)
     names = []
     for p in json.loads(Path(phrases).read_text('utf8')):
@@ -56,13 +107,20 @@ def main(kazakh, russian, phrases):
         if target.exists():  # имя зависит от текста, поэтому старый файл подходит
             continue
         ru = p['voice'] == 'r'
-        voice = voices['ru' if ru else 'kk']
-        cfg = SynthesisConfig(length_scale=1.0) if ru else \
-            SynthesisConfig(speaker_id=SPEAKERS[p['voice']], length_scale=1.1, noise_scale=0.5, noise_w_scale=0.6)
-        text = spoken_ru(p['text']) if ru else spoken(p['text'])
-        audio = np.concatenate([c.audio_float_array for c in voice.synthesize(text, cfg)])
+        if ru:
+            text, rate = spoken_ru(p['text']), ru_voice.rate
+            for _ in range(8):   # каждая запись немного другая, берём первую с отчётливым началом
+                audio = ru_voice.say(text)
+                if not ear or re.match(r'\W*\d', text) or ear.first_ok(text, audio, rate):
+                    break
+            else:
+                doubtful.append(text)
+        else:
+            rate = kk.config.sample_rate
+            cfg = SynthesisConfig(speaker_id=SPEAKERS[p['voice']], length_scale=1.1, noise_scale=0.5, noise_w_scale=0.6)
+            audio = np.concatenate([c.audio_float_array for c in kk.synthesize(spoken(p['text']), cfg)])
         audio = np.pad(audio / max(0.01, np.abs(audio).max()) * (0.7 if ru else 0.85), (1100, 2200))
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(voice.config.sample_rate), '-ac', '1',
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '1',
                         '-i', '-', '-b:a', '40k', str(target)],
                        input=(audio * 32767).astype('<i2').tobytes(), check=True)
     for f in OUT.glob('*.mp3'):
@@ -70,6 +128,7 @@ def main(kazakh, russian, phrases):
             f.unlink()
     (OUT / 'index.json').write_text(json.dumps(sorted(names)))
     print(len(names), 'фраз')
+    print('проверить слухом:', *doubtful, sep='\n')
 
 if __name__ == '__main__':
     main(*sys.argv[1:])

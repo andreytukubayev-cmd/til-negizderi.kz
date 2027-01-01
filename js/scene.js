@@ -87,7 +87,7 @@ window.Scene = (() => {
     // Персонаж произносит текст и зовёт done, когда голос закончил
     let run = 0, opened = -1e4, blocked = false;
     const unblock = () => { if (blocked) { blocked = false; hint(''); } };
-    function utter(text, who, done, { ru, slow } = {}) {
+    function utter(text, who, done, { ru, slow, read } = {}) {
         const time = Math.max(ru ? 1200 : 1700, text.length * 90), id = ++run;
         const end = () => { if (id !== run) return; run++; clearTimeout(timer); silence(); done?.(); };
         clearTimeout(timer);
@@ -108,14 +108,14 @@ window.Scene = (() => {
                 silence();
                 hint('Нажмите, чтобы включить голос', 'warn');
                 blocked = true;
-                window.Sound.onOpen(() => { if (id === run) { opened = performance.now(); unblock(); utter(text, who, done, { ru, slow }); } });
+                window.Sound.onOpen(() => { if (id === run) { opened = performance.now(); unblock(); utter(text, who, done, { ru, slow, read }); } });
             }
         });
         // Без записи казахскую фразу персонаж проговаривает беззвучно, перевод только читают
         const mute = () => {
             if (!ru) actors[who].speak(text, time / 1000);
             clearTimeout(timer);
-            timer = setTimeout(end, ru ? 900 : time);
+            timer = setTimeout(end, ru && !read ? 900 : time);
         };
         if (voiced) timer = setTimeout(end, 15000);   // если голос не сообщит об окончании
         else mute();
@@ -201,6 +201,15 @@ window.Scene = (() => {
             timer = setTimeout(stop, 1200);
         }, { slow, kkOnly });
     }
+    // Парень объясняет по-русски. Слова показывает аппарат, под парнем остаётся его вопрос
+    function tell(theme, text, { line, onEnd } = {}) {
+        stop();
+        prepare(theme);
+        look('near');
+        caption(line?.kk, line?.ru);
+        playing(true);
+        utter(text, 'near', () => { stop(); onEnd?.(); }, { ru: true, read: true });
+    }
     // Надпись и кнопки, которые остаются на экране, пока человек думает
     function prompt(text, { line, state, list, side = '' } = {}) {
         look(side);
@@ -235,5 +244,5 @@ window.Scene = (() => {
         });
         show();
     });
-    return { placeOf, prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
+    return { placeOf, prepare, play, speak, tell, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
 })();

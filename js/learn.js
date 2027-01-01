@@ -46,6 +46,11 @@ const LearnCore = (() => {
         return 1 - row[b.length] / Math.max(a.length, b.length);
     }
 
+    // Показ игры: парень объясняет, рука крутит колесо
+    const GAME_DEMO = {
+        ask: 'Я спрашиваю, а девушка должна ответить.', find: 'Найдите на среднем колесе нужную фразу.',
+        turn: 'Крутите среднее колесо, пока нужный ответ не встанет под стрелку.', check: 'Теперь нажмите кнопку «Проверить».', go: 'Подошло! Теперь ваша очередь.'
+    };
     const BASICS = [
         { ru: 'Привет', kk: 'Сәлем' }, { ru: 'Здравствуйте', kk: 'Сәлеметсіз бе' }, { ru: 'Как дела', kk: 'Қалыңыз қалай' },
         { ru: 'Спасибо', kk: 'Рахмет' }, { ru: 'До свидания', kk: 'Сау болыңыз' }
@@ -230,7 +235,7 @@ const LearnCore = (() => {
             .slice(0, limit).map(x => x.b);
     }
 
-    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, STAGES, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, dayKey, addDays, empty, isEmpty,
+    return { INTERVALS, LEARNED_BOX, CIRCLE_RU, STAGES, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
         sanitize, merge, grade, addXp, totalXp, streak, buildBank, due, lessonItems, options, tiles, words,
         lessonPlan, reviewPlan, findExact, findSimilar, shuffle };
 })();
@@ -350,7 +355,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     const made = new Map();
     const canSay = kk => !!fileFor(kk) || !voiceDown;
     function preload(text, voice = 'm') {
-        const name = fileFor(text, voice), key = name ? `audio/${name}.mp3` : `/api/voice?v=${voice}&t=${encodeURIComponent(text)}`;
+        const name = fileFor(text, voice), key = name ? `audio/${name}.mp3` : `/api/voice?v=${voice}${/[rw]/.test(voice) ? '&n=2' : ''}&t=${encodeURIComponent(text)}`;
         if (!name && (voiceDown || text.length > 160)) return null;
         if (!made.has(key)) {
             if (made.size > 80) made.delete(made.keys().next().value);
@@ -611,8 +616,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             const panel = done => {
                 $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Игра на колёсах</h2>
                     <div class="ln-lamps" role="img" aria-label="Собрано диалогов: ${done} из 3">${[0, 1, 2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>
-                    <ol><li>Парень на экране задаёт вопрос.</li><li>Девушка отвечает тем, что стоит на среднем колесе.</li><li>Ответ к месту? Нажмите «Да, подходит». Если нет, нажмите «Нет, другой».</li><li>Потом внутренним колесом выберите, что скажет парень, и послушайте весь разговор.</li></ol>
-                    <p class="ln-note">Не поняли фразу? Нажмите «Перевод».</p>
+                    <ol><li>Парень задаёт вопрос.</li><li>Поверните среднее колесо, чтобы ответ девушки встал под стрелку.</li><li>Нажмите «Проверить». Если подошло, они разыграют разговор.</li></ol>
                     <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
             };
             window.startMission(3, errors => complete(theme, n, 3 - Math.min(2, errors), 10), panel);

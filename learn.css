@@ -45,10 +45,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .menu-toggle { width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: none; }
 .menu-toggle img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.ln-tabs { grid-area: nav; display: flex; justify-content: space-between; padding: 4px 12px 12px; }
-.ln-tab { border: 0; background: none; min-height: 44px; padding: 8px; font-size: .9rem; color: var(--soft); border-radius: 10px; }
+.ln-tabs { grid-area: nav; display: flex; gap: 2px; padding: 4px 8px 8px; }
+.ln-tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; min-height: 52px; padding: 6px 2px; font-size: .8rem; color: var(--soft); border-radius: 14px; }
 .ln-tab:hover { color: var(--ink); }
-.ln-tab.active { color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--go); border-radius: 0; }
+.ln-tab.active { background: var(--go); color: #fff; font-weight: 700; }
 .ln-tab svg, .ln-stages svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .only-narrow { display: none; }
 
@@ -256,18 +256,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .hot { z-index: 5; }
 .segment-cell.hot path[fill]:not([fill=none]) { fill: #fff; stroke: #ffcf33; stroke-width: 7; }
 .strip-cell.hot { background-color: #fff !important; box-shadow: inset 0 0 0 6px #ffcf33; opacity: 1; }
+/* Игра: крутится одно среднее колесо, остальные уходят в тень */
 .in-game .outer-wheel, .in-game .inner-wheel, .in-game .strip-outer, .in-game .strip-inner { cursor: default; }
-.game .svg-text-ru, .game #wheelsDisplay .lang-ru { visibility: hidden; }
-.game .outer-wheel .svg-text-ru, .game[data-layout=A] #wheelsDisplay .calc-display-line:first-child .lang-ru { visibility: visible; }
-/* Крутится одно среднее колесо, остальные уходят в тень */
-.in-game #wheelsDisplay .calc-display-line:nth-child(3) .txt-box { opacity: .25; }
-.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .22; }
-.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell { opacity: .3; }
-.in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
-.in-game .middle-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; }
+.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell, .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .3; }
+.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .15; }
+.in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .middle-wheel [aria-current], .solved .strip-middle .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
+.in-game .middle-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; } .solved .middle-wheel { box-shadow: 0 0 0 3px #14202a; }
+.in-game .strip-middle { border-color: #ffcf33; border-block-width: 6px; }
 .in-game .outer-wheel { box-shadow: none; }
-.react .inner-wheel .segment-cell, .react .strip-inner .strip-cell { opacity: 1; } .react .inner-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; }
-.solved .middle-wheel { box-shadow: 0 0 0 3px #14202a; } .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .3; } .solved .middle-wheel [aria-current], .solved .strip-middle .current { opacity: 1; }
+.segment-cell.won { z-index: 5; opacity: 1; } .segment-cell.won path[fill]:not([fill=none]) { fill: #5ccf72; stroke: #fff; stroke-width: 7; } .strip-cell.won { background-color: #5ccf72 !important; box-shadow: inset 0 0 0 6px #fff; }
+.fly { position: absolute; left: 50%; top: 190px; z-index: 40; padding: 8px 24px; border-radius: 30px; background: #1f6b34; color: #fff; font-size: 34px; font-weight: 800; white-space: nowrap; transform: translateX(-50%); pointer-events: none; animation: fly 1.3s ease-out forwards; }
+@keyframes fly { 0% { transform: translate(-50%, 50px) scale(.6); opacity: 0; } 25% { transform: translate(-50%, 0) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -130px); opacity: 0; } }
+/* Показ перед игрой: рука на экране, трогать пока нечего, только «Пропустить» */
+#demoHand { position: absolute; left: -18px; top: -2px; z-index: 75; width: 84px; filter: drop-shadow(0 5px 8px #000a); pointer-events: none; opacity: 0; }
+#demoHand.on, #demoHand.press { opacity: 1; } #demoHand.glide { transition: transform .45s ease, opacity .2s; } #demoHand svg { display: block; fill: #fff; stroke: #14202a; stroke-width: 2.5; stroke-linejoin: round; transition: transform .15s; transform-origin: 45% 0; } #demoHand.press svg { fill: #ffe9a8; transform: scale(.88); }
+.demo .calc-wheels-deck, .demo .turn-keys, .demo #tvScreen { pointer-events: none; }
+.turn-keys button.down { transform: translateY(4px); filter: brightness(1.15); box-shadow: inset 0 3px 6px #0006; }
 
 /* Пока человек отвечает в уроке, колёса не подсказывают */
 .quiz .wheel text, .role .wheel text, .role .strip-cell > *, .quiz .strip-cell > *, .quiz #wheelsDisplay .txt-box { visibility: hidden; }
@@ -316,6 +320,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 
 .calc-screen-area:has(> :first-child.long) ~ #deviceStatus { visibility: hidden; }
 
+/* Итог игры с кнопками не должен прятаться под фразами */
+.calculator-device:not([data-layout=A]):has(.tv-ask:not([hidden])) :is(.calc-screen-area, #deviceStatus) { visibility: hidden; }
+
 /* В роли человек вспоминает ответ сам, поэтому экран с фразами молчит */
 .role .calc-screen-area .txt-box { visibility: hidden; }
 
@@ -328,21 +335,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .turn-keys #keyCheck { background: #fff; }
 .calc-display-line .lbl-q { color: #ff7466 !important; } .calc-display-line .lbl-a { color: #5ccf72 !important; } .calc-display-line .lbl-r { color: #ffc94a !important; }
 
-/* Игра: вопрос и две кнопки ответа всегда на месте, лишнее убрано, место отдано колёсам */
-#gameTask { padding: 10px 20px 8px; background: #14202a; border-top: 2px solid #0a0e11; text-align: center; display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.2; z-index: 46; }
+/* Игра: одна строка задания и одна кнопка, лишнее убрано, место отдано колёсам */
+#gameTask { padding: 8px 20px; background: #14202a; border-top: 2px solid #0a0e11; text-align: center; display: flex; flex-direction: column; justify-content: center; min-width: 0; z-index: 46; }
 #gameTask[hidden] { display: none; }
-#gameTask small { font-size: 18px; font-weight: 600; color: #c5d2da; } #gameTask p { margin: 3px 0 0; font-size: 20px; color: #fff; text-wrap: balance; } #gameTask b { font-size: 25px; color: #ffd84d; margin-right: 6px; }
-#gameTask[data-state=warn] { background: #7a2a1f; } #gameTask[data-state=ok] { background: #1f6b34; } #gameTask[data-state=note] { background: #6b5200; } #gameTask[data-state] small { color: #fff; }
-.in-game .turn-keys #keyCheck { background: #5ccf72; } .in-game .turn-keys [data-turn=middle], .in-game .turn-keys [data-turn=inner] { background: #e9e3d3; } .in-game .turn-keys button { font-size: 25px; }
+#gameTask p { margin: 0; font-size: 27px; font-weight: 700; line-height: 1.18; color: #fff; text-wrap: balance; }
+#gameTask[data-state=warn] { background: #8c2c1f; } #gameTask[data-state=ok] { background: #1f6b34; } #gameTask[data-state=note] { background: #6b5200; }
+.in-game .turn-keys #keyCheck { background: #5ccf72; font-size: 30px; } .demo .tv-keys #keyGame { background: #ffcf33 !important; }
 .in-game[data-layout=B] { grid-template: "tv" var(--tv) "deck" minmax(0, 1fr) "task" 84px "turn" 96px / 660px; }
 .in-game[data-layout=B]::before, .in-game[data-layout=B] .calc-search-row, .in-game[data-layout=C] .calc-search-row { display: none; }
 .in-game[data-layout=B] #gameTask { grid-area: task; }
 .in-game[data-layout=C] { grid-template: "deck head" 92px "deck tv" minmax(0, 1fr) "turn tv" 96px / 660px minmax(0, 1fr); } .in-game[data-layout=C]::before { display: none; } .in-game[data-layout=C] #gameTask { grid-area: head; border-left: 3px solid #0a0e11; }
-.in-game[data-layout=A] #gameTask { grid-area: head; align-self: end; margin: 0 40px 24px; height: 82px; padding: 4px 14px; border: 0; border-radius: 12px; }
-.in-game[data-layout=A] #gameTask p { display: none; } .in-game[data-layout=A] #gameTask small { font-size: 23px; color: #fff; }
+.in-game[data-layout=A] #gameTask { grid-area: head; align-self: end; margin: 0 40px 24px; height: 82px; padding: 4px 14px; border: 0; border-radius: 12px; } .in-game[data-layout=A] #gameTask p { font-size: 25px; }
 .in-game[data-layout=B] .tv-sub b { font-size: 25px; } .in-game[data-layout=C] .tv-sub b { font-size: 24px; } .in-game[data-layout=C] .tv-foot { padding-bottom: 8px; } .in-game[data-layout=B] .tv-sub span { font-size: 19px; } .in-game[data-layout=B] .tv-foot { padding-bottom: 10px; }
 .in-game[data-layout=A] #wheelsDisplay .calc-display-line:nth-child(3) { visibility: hidden; }
-.solved[data-layout=A] #gameTask p { display: block; } .solved[data-layout=A] #gameTask small { font-size: 18px; }
+.tv-stars { position: absolute; left: 50%; top: 16px; display: flex; gap: 4px; padding: 5px 14px; border-radius: 30px; background: #061018b3; transform: translateX(-50%); } .tv-stars[hidden] { display: none; }
+.tv-stars svg { width: 34px; height: 34px; fill: #ffffff2e; stroke: #ffffffb3; stroke-width: 1.4; } .tv-stars .on { fill: #ffcf33; stroke: #ffcf33; }
+.tv-stars:has(~ .tv-hint:not([hidden])) { visibility: hidden; }
 
 /* Линейки */
 .rulers { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 12px 0; }
@@ -431,16 +439,13 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
     [data-view=wheel] .chat-area { display: none; }
     .only-narrow { display: flex; }
     .ln-tabs { background: var(--paper); padding: 4px 4px max(4px, env(safe-area-inset-bottom)); gap: 2px; }
-    .ln-tab { flex: 1; padding: 6px 2px; font-size: .78rem; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-    .ln-tab.only-narrow { background: var(--ink); color: #fff; border-radius: 14px; flex: 1.3; }
-    .ln-tab.only-narrow.active { background: var(--go); box-shadow: none; }
     .chat-header { padding: 12px 16px 8px; }
     #learnView { padding: 4px 12px 20px; }
 }
 @media (max-height: 500px) and (max-width: 1099px) {
     .container { grid-template: "nav main" minmax(0, 1fr) / 84px minmax(0, 1fr); }
     .ln-tabs { flex-direction: column; }
-    .ln-tab, .ln-tab.only-narrow { flex: 1 1 0; min-height: 0; padding: 2px; }
+    .ln-tab { min-height: 0; padding: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

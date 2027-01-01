@@ -22,8 +22,13 @@ const file = name => join(process.cwd(), 'voices', name);
 
 ort.env.wasm.numThreads = 1;
 const models = {};
-const model = voice => models[voice] ||= readFile(file(`${voice}.onnx`)).then(b => ort.InferenceSession.create(b)).catch(e => { delete models[voice]; throw e; });
+const model = voice => models[voice] ||= readFile(file(`${voice}.onnx`)).then(b => ort.InferenceSession.create(voice === 'r' ? Buffer.concat([b, withLengths]) : b)).catch(e => { delete models[voice]; throw e; });
 let table;
+
+// Русский диктор глотает первый согласный («что» звучит как «то»), поэтому сначала говорит «да...», и это отрезается.
+// Где начинается нужное слово, знает сама модель: дописываем длительности звуков в список её ответов
+const LEAD = 'dˈa... ', LENGTHS = '/Ceil_output_0';
+const withLengths = Buffer.concat([Buffer.from([0x3a, 18, 0x62, 16, 0x0a, 14]), Buffer.from(LENGTHS)]);
 
 async function phonemes(text, lang) {
   const espeak = await ESpeak({ arguments: ['--phonout', 'out', '-b', '1', '--ipa', '-q', '-v', lang, '--', text] });
@@ -33,7 +38,9 @@ async function phonemes(text, lang) {
 // Одно предложение или его часть до знака препинания
 async function speak(part, mark, session, { lang, pace }) {
   const { ids } = table;
-  const line = [...ids['^'], ...ids._];
+  const line = [...ids['^'], ...ids._], ru = lang === 'ru';
+  if (ru) for (const c of LEAD) line.push(...ids[c], ...ids._);
+  const start = line.length;
   for (const c of ((await phonemes(part, lang)).replace(/\s+/g, ' ') + mark).normalize('NFD')) if (ids[c]) line.push(...ids[c], ...ids._);
   line.push(...ids.$);
   const long = list => BigInt64Array.from(list, BigInt);
@@ -42,7 +49,11 @@ async function speak(part, mark, session, { lang, pace }) {
     input_lengths: new ort.Tensor('int64', long([line.length]), [1]),
     scales: new ort.Tensor('float32', Float32Array.of(0.5, pace, 0.6), [3])
   });
-  return Object.values(out)[0].data;
+  if (!ru) return out.output.data;
+  const before = out[LENGTHS].data.slice(0, start).reduce((n, v) => n + v, 0);
+  const sound = out.output.data.slice(Math.max(0, before * 256 - 660));
+  for (let i = 0; i < 440; i++) sound[i] *= i / 440;
+  return sound;
 }
 
 export async function synthesize(text, voice) {
