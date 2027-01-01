@@ -14,7 +14,7 @@ window.Scene = (() => {
     }
 
     let set = '', lines = [], at = -1, timer = 0, options = {}, busy = false;
-    let subtitles = localStorage.getItem('tn_scene_ru') !== '0';
+    let russian = localStorage.getItem('tn_scene_ru') !== '0';
 
     // Слева парень, справа девушка: оба из роликов, губы подбирает js/talker.js
     const actors = { near: window.Talker.create('guy'), far: window.Talker.create('girl') };
@@ -36,7 +36,7 @@ window.Scene = (() => {
         $('.tv-sub b').textContent = kk || '';
         $('.tv-sub span').textContent = ru || '';
         $('.tv-sub').hidden = !kk && !ru;
-        $('.tv-sub span').hidden = !subtitles && !!kk;
+        $('.tv-sub span').hidden = !russian && !!kk;
     }
     function hint(text, state = '') {
         $('.tv-hint').textContent = text || '';
@@ -58,22 +58,31 @@ window.Scene = (() => {
     function playing(on) {
         busy = on;
         Object.values(actors).forEach(a => a.live(on));
-        document.querySelector('.calculator-device').classList.toggle('playing', on);
+        for (const el of ['.calculator-device', '#tvScreen']) document.querySelector(el).classList.toggle('playing', on);
         document.querySelector('.calculator-device').classList.toggle('role', on && options.mine !== undefined);
     }
 
-    // Произносит одну реплику и зовёт done, когда голос закончил
-    function utter(kk, who, done) {
-        const time = Math.max(1700, kk.length * 90), id = ++run;
+    // Персонаж произносит текст и зовёт done, когда голос закончил
+    let run = 0;
+    function utter(text, who, done, { ru, slow } = {}) {
+        const time = Math.max(ru ? 1200 : 1700, text.length * 90), id = ++run;
         const end = () => { if (id !== run) return; run++; clearTimeout(timer); silence(); done?.(); };
         clearTimeout(timer);
-        const voiced = window.Device?.sound !== false && window.Learn.say(kk, {
-            voice: who === 'far' ? 'f' : 'm', onEnd: end, onStart: sound => { if (id === run) actors[who].speak(kk, 0, sound); }
+        const voice = ru ? (who === 'far' ? 'w' : 'r') : (who === 'far' ? 'f' : 'm');
+        const voiced = window.Device?.sound !== false && window.Learn.say(text, {
+            voice, slow, onEnd: end, onStart: sound => { if (id === run) actors[who].speak(text, 0, sound); }
         });
-        if (!voiced) actors[who].speak(kk, time / 1000);
-        timer = setTimeout(end, voiced ? time * 3 : time);   // если голос не сообщит об окончании
+        // Перевод без записи только читают, губы при этом не двигаются
+        if (!voiced && !ru) actors[who].speak(text, time / 1000);
+        timer = setTimeout(end, voiced ? time * 4 : ru ? 900 : time);   // если голос не сообщит об окончании
     }
-    let run = 0;
+    // По-казахски и сразу по-русски тем же голосом: так фраза запоминается
+    function utterBoth({ kk, ru }, who, done, { slow, kkOnly } = {}) {
+        utter(kk, who, () => {
+            if (kkOnly || !russian || !ru) return done();
+            timer = setTimeout(() => utter(ru, who, done, { ru: true }), 250);
+        }, { slow });
+    }
 
     function step(n) {
         clearTimeout(timer);
@@ -92,7 +101,7 @@ window.Scene = (() => {
         if (options.mine === n) return yourTurn(kk, ru);
         caption(kk, ru);
         // Сначала раскрывается окно говорящего, потом персонаж начинает говорить
-        timer = setTimeout(() => utter(kk, who, () => { timer = setTimeout(() => step(n + 1), 650); }), 550);
+        timer = setTimeout(() => utterBoth({ kk, ru }, who, () => { timer = setTimeout(() => step(n + 1), 500); }), 450);
     }
 
     // Роль: реплику произносит сам человек, потом сравнивает себя с образцом
@@ -120,14 +129,25 @@ window.Scene = (() => {
         step(0);
     }
     // Одна фраза урока; при задании «на слух» субтитров нет
-    function speak(theme, item, { silentText } = {}) {
+    function speak(theme, item, { silentText, kkOnly = silentText, slow, onEnd } = {}) {
         stop();
         prepare(theme);
         const who = item.circle === 'middle' ? 'far' : 'near';
         look(who);
-        caption(silentText ? '' : item.kk, silentText ? '' : item.ru);
+        caption(silentText ? '' : item.kk, kkOnly ? '' : item.ru);
+        if (window.Device?.sound === false) hint('Звук выключен, его включает ручка «Звук»', 'warn');
         playing(true);
-        utter(item.kk, who, () => { timer = setTimeout(stop, 1200); });
+        utterBoth(item, who, () => {
+            if (onEnd) { stop(); return onEnd(); }
+            timer = setTimeout(stop, 1200);
+        }, { slow, kkOnly });
+    }
+    // Надпись и кнопки, которые остаются на экране, пока человек думает
+    function prompt(text, { line, state, list, side = '' } = {}) {
+        look(side);
+        hint(text, state);
+        caption(line?.kk, line?.ru);
+        buttons(list);
     }
     function stop() {
         clearTimeout(timer);
@@ -144,14 +164,14 @@ window.Scene = (() => {
 
     document.addEventListener('DOMContentLoaded', () => {
         const ru = $('.tv-ru');
-        const show = () => { ru.setAttribute('aria-pressed', subtitles); if (at >= 0 && options.mine !== at) caption(lines[at].kk, lines[at].ru); };
+        const show = () => { ru.setAttribute('aria-pressed', russian); if (at >= 0 && options.mine !== at) caption(lines[at].kk, lines[at].ru); };
         ru.addEventListener('click', e => {
             e.stopPropagation();
-            subtitles = !subtitles;
-            localStorage.setItem('tn_scene_ru', subtitles ? '1' : '0');
+            russian = !russian;
+            localStorage.setItem('tn_scene_ru', russian ? '1' : '0');
             show();
         });
         show();
     });
-    return { prepare, play, speak, stop, hint, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (at >= 0 && options.mine !== at) step(at + 1); } };
+    return { prepare, play, speak, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (at >= 0 && options.mine !== at) step(at + 1); } };
 })();

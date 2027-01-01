@@ -302,7 +302,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     let recorded = new Set(), player = null, playId = 0;
     fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
         .catch(e => console.warn('Озвучка не загружена:', e));
-    const fileFor = (kk, voice) => (voice === 'r' ? ['r'] : [voice, 'm', 'f']).filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
+    const fileFor = (kk, voice) => (voice === 'r' ? ['r', 'w'] : voice === 'w' ? ['w', 'r'] : [voice, 'm', 'f']).filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
     const canSay = kk => !!fileFor(kk);
 
     function hush() {
@@ -379,11 +379,13 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').hidden = name === 'chat' || name === 'wheel';
         // К незаконченному занятию можно вернуться с колёс и из словаря
         if (name === 'learn' && session) {
+            dock();
             if ($('learnView').querySelector('.ln-top')) return;
             if (session.locked && session.plan[session.i].type !== 'intro') session.i++;   // на это задание уже ответили
             return step();
         }
         if (name !== 'wheel') stopMic();
+        dock();
         if (name !== 'chat' && name !== 'wheel') render();
         $('learnView').scrollTop = 0;
     }
@@ -458,12 +460,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             return start(C.lessonPlan(C.lessonItems(bank(), theme, n)), (right, total) => complete(theme, n, C.starsFor(right, total)));
         }
         session = null;
+        window.Device.follow(null, false);
+        dock();
         if (kind === 'wheels') {
             const panel = done => {
                 $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Игра на колёсах</h2>
                     <div class="ln-lamps" role="img" aria-label="Собрано диалогов: ${done} из 3">${[0, 1, 2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>
-                    <ol><li>Послушайте вопрос на экране.</li><li>Крутите среднее колесо кнопкой «Ответ», пока не найдёте подходящий.</li><li>Нажмите «Проверить». Если верно, диалог оживёт на экране.</li></ol>
-                    <p class="ln-note">Наведите курсор на фразу или коснитесь её, чтобы услышать.</p>
+                    <ol><li>Парень на экране задаёт вопрос.</li><li>Нажимайте «Другой ответ»: колесо повернётся, и девушка ответит.</li><li>Ответ к месту? Нажмите «Подходит».</li></ol>
+                    <p class="ln-note">Не поняли фразу? Нажмите «Показать перевод».</p>
                     <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
             };
             window.startMission(3, errors => complete(theme, n, 3 - Math.min(2, errors), 10), panel);
@@ -557,6 +561,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     /* ---------- Прохождение урока и повторения ---------- */
     function start(plan, done) {
         if (!plan.length) return;
+        window.pauseCoach();
         session = { plan, i: 0, total: plan.length, xp: 0, right: 0, answered: 0, mistakes: new Set(), graded: new Set(), bank: bank(), done };
         step();
     }
@@ -592,15 +597,31 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 : type === 'speak' ? '<button type="button" class="ln-btn ghost" data-reveal>Показать ответ</button>' : ''}</div>`;
         $('learnView').scrollTop = 0;
         if (type === 'build') drawTiles();
+        dock();
+        window.Device.follow(item, type !== 'intro');
         if (type === 'intro' || type === 'listen') voicePhrase(item, type === 'listen');
         else window.Scene.stop();
     }
-    // На широком экране фразу произносит персонаж на экране телевизора, на узком звучит только голос
-    function voicePhrase(item, silentText) {
-        if (narrow.matches || !window.WHEELS_LIBRARY[item.theme] || window.Device?.sound === false) return say(item.kk, { voice: voiceOf(item) });
-        window.Scene.speak(item.theme, item, { silentText });
+    // Фразу всегда произносит персонаж на экране
+    function voicePhrase(item, silentText, more) {
+        window.Scene.speak(window.WHEELS_LIBRARY[item.theme] ? item.theme : window.currentTheme, item, { silentText, ...more });
     }
-    const voiceOf = item => item.circle === 'middle' ? 'f' : 'm';
+    // Любая кнопка с динамиком: фразу говорит персонаж. Перевод звучит, только если он не подсказка
+    function voiceButton(kk, slow) {
+        const task = session && !$('learnView').hidden && session.plan[session.i];
+        if (task && task.item.kk === kk) {
+            const open = session.locked;
+            return voicePhrase(task.item, !open && task.type === 'listen', { slow, kkOnly: !open || slow });
+        }
+        voicePhrase(bank().find(b => b.kk === kk) || { kk, ru: '', circle: 'inner' }, false, { slow });
+    }
+    // На телефоне экран с персонажами переезжает к уроку и словарю
+    function dock() {
+        const here = narrow.matches && (view === 'dict' || view === 'learn' && session), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
+        $('lessonTv').hidden = !here;
+        if (screen.parentElement !== home) home.prepend(screen);
+        if (here) window.Scene.prepare(window.currentTheme);
+    }
     // Самопроверка: показать и озвучить ответ, дальше человек честно оценивает себя
     function reveal() {
         const { item } = session.plan[session.i];
@@ -608,7 +629,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('micBtn')?.remove();
         $('micNote').innerHTML = `<span class="ln-phrase" lang="kk">${esc(item.kk)}</span> ${sayBtn(item.kk)}`;
         $('foot').innerHTML = '<button type="button" class="ln-btn ghost" data-self="wrong">Пока не могу</button><button type="button" class="ln-btn" data-self="ok">Получилось</button>';
-        say(item.kk, { voice: voiceOf(item) });
+        window.Device.follow(item, false);
+        voicePhrase(item, false, { kkOnly: true });
     }
     function drawTiles() {
         const s = session;
@@ -645,6 +667,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             ${ok && type !== 'listen' ? '' : `<span lang="kk">${esc(item.kk)}</span> <small>${esc(item.ru)}</small>`}</div>
             <button type="button" class="ln-btn" data-next>Дальше</button>`;
         window.Sfx[ok ? 'right' : 'wrong']();
+        window.Device.follow(item, false);
         $('foot').querySelector('[data-next]').focus({ preventScroll: true });
         $('foot').scrollIntoView({ block: 'nearest' });
         setTimeout(() => { if (session === s && s.locked && s.plan[s.i].item === item) voicePhrase(item); }, 550);
@@ -659,6 +682,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         C.addXp(progress, 5);
         session = null;
         window.Scene.stop();
+        window.Device.follow(null, false);
+        dock();
         window.Sfx.win();
         if (s.done) return s.done(s.right, s.answered);
         save();
@@ -689,9 +714,9 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const b = e.target.closest('button');
         if (!b) return;
         const d = b.dataset;
-        if ('say' in d) { window.Scene.stop(); return say(d.say); }
-        if ('slow' in d) { window.Scene.stop(); return say(d.slow, { slow: true }); }
-        if (d.group) { group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); $('learnView').scrollTop = 0; return; }
+        if ('say' in d) return voiceButton(d.say);
+        if ('slow' in d) return voiceButton(d.slow, true);
+        if (d.group) { group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); window.startCoach(); $('learnView').scrollTop = 0; return; }
         if (d.stage) return startStage(d.theme, Number(d.stage));
         if (d.open) { openTheme = d.open; render(); $('learnView').scrollTop = 0; return; }
         if ('abort' in d) { if (window.Device?.game) window.stopMission(); window.Scene.stop(); return render(); }
@@ -701,7 +726,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (d.del) { progress.saved[d.del] = { del: 1, t: Date.now() }; delete progress.items[d.del]; save(); return renderDictList(); }
         if ('home' in d) { openTheme = null; return render(); }
         if (!session) return;
-        if ('quit' in d) { stopMic(); window.Scene.stop(); hush(); session = null; return render(); }
+        if ('quit' in d) { stopMic(); window.Scene.stop(); hush(); session = null; window.Device.follow(null, false); dock(); return render(); }
         if ('next' in d) { session.i++; return step(); }
         if ('check' in d) return check();
         if ('mic' in d) return listenMic();
@@ -722,13 +747,20 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => show(t.dataset.view)));
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
         show('learn');
-        narrow.addEventListener('change', () => { if (view === 'wheel' && !narrow.matches) show('learn'); });
+        narrow.addEventListener('change', () => { dock(); if (view === 'wheel' && !narrow.matches) show('learn'); });
         // Вызовы Supabase нельзя делать прямо внутри onAuthStateChange: клиент может зависнуть
         window.supabaseClient?.auth.onAuthStateChange((_event, s) => setTimeout(() => setUser(s?.user?.id || null), 0));
     });
 
     return {
-        show, savePhrase, push, openDevice, credit, hush, say, canSay,
+        show, savePhrase, push, openDevice, credit, hush, say, canSay, get inLesson() { return !!session; },
+        // Касание экрана во время урока повторяет фразу
+        replay() {
+            if (!session || $('learnView').hidden) return false;
+            const { type, item } = session.plan[session.i];
+            if (session.locked || ['listen', 'kk2ru'].includes(type)) voiceButton(item.kk);   // в остальных заданиях это был бы ответ
+            return true;
+        },
         refresh: () => { if (!session && !window.Device?.game && !window.Scene.busy) render(); },
         find: text => C.findExact([...bank(), ...C.BASICS], text),
         similar: text => C.findSimilar(bank(), text)

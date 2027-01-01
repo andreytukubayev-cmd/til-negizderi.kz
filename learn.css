@@ -229,7 +229,33 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .strip-cell.hot { background-color: #fff !important; box-shadow: inset 0 0 0 6px #ffcf33; opacity: 1; }
 .in-game .outer-wheel, .in-game .inner-wheel, .in-game .strip-outer, .in-game .strip-inner { cursor: default; }
 .game .svg-text-ru, .game #wheelsDisplay .lang-ru { visibility: hidden; }
-.game #wheelsDisplay .calc-display-line:nth-child(n+2) .txt-box { opacity: .35; }
+.game .outer-wheel .svg-text-ru, .game[data-layout=A] #wheelsDisplay .calc-display-line:first-child .lang-ru { visibility: visible; }
+/* Крутится одно среднее колесо, остальные уходят в тень */
+.in-game #wheelsDisplay .calc-display-line:nth-child(3) .txt-box { opacity: .25; }
+.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .22; }
+.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell { opacity: .3; }
+.in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
+.in-game .middle-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; }
+.in-game .outer-wheel { box-shadow: none; }
+
+/* Пока человек отвечает в уроке, колёса не подсказывают */
+.quiz .wheel text, .role .wheel text, .role .strip-cell > *, .quiz .strip-cell > *, .quiz #wheelsDisplay .txt-box { visibility: hidden; }
+.quiz .calc-wheels-deck, .quiz .turn-keys, .quiz .tv-panel, .role .calc-wheels-deck, .role .turn-keys, .role .tv-panel { opacity: .4; pointer-events: none; }
+/* Экран с персонажами над уроком на телефоне: те же размеры, уменьшенные вдвое */
+#lessonTv { flex: 0 0 auto; height: min(30vh, 250px); margin: 0 0 12px; overflow: hidden; }
+#lessonTv[hidden] { display: none; }
+#lessonTv #tvScreen { width: 200%; height: 200%; transform: scale(.5); transform-origin: 0 0; }
+#lessonTv .tv-play { display: none; } #lessonTv .tv-sub b { font-size: 42px; } #lessonTv .tv-sub span { font-size: 34px; } #lessonTv .tv-hint { font-size: 30px; }
+
+/* Знакомство с аппаратом */
+#coach { position: absolute; z-index: 70; width: 340px; padding: 16px 20px 18px; border-radius: 18px; background: #fff; color: #14202a; box-shadow: 0 10px 34px #000a; }
+#coach[hidden], .playing #coach { display: none; }
+#coach::after { content: ''; position: absolute; top: 100%; left: var(--arrow); margin-left: -12px; border: 12px solid transparent; border-top-color: #fff; border-bottom: 0; }
+#coach b { font-size: 16px; color: #c23a26; } #coach p { margin: 4px 0 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+#coach button { position: absolute; top: 4px; right: 4px; width: 46px; height: 46px; border: 0; background: none; font-size: 20px; color: #5b6b75; }
+.coached { outline: 5px solid #fff; outline-offset: 3px; animation: coached 1.4s ease-in-out infinite; }
+@keyframes coached { 50% { outline-color: #ffcf33; outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .coached { animation: none; } }
 .shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-9px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-5px); } }
 .calculator-device .reset-btn-outside { position: absolute; top: 62px; right: 14px; z-index: 30; }
@@ -282,7 +308,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 
 /* ---------- Телевизор ---------- */
 .tv { grid-area: tv; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px 28px 22px 22px; background: linear-gradient(90deg, #0d1215 0 3px, transparent 3px), linear-gradient(160deg, #37424a, #222a30 60%, #1a2025); }
-#tvScreen { position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; cursor: pointer; background: #0a1116; border-radius: 52px / 44px; border: 12px solid #0b0f12; outline: 3px solid #55636d; outline-offset: 0; isolation: isolate; }
+#tvScreen { color: #fff; position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; cursor: pointer; background: #0a1116; border-radius: 52px / 44px; border: 12px solid #0b0f12; outline: 3px solid #55636d; outline-offset: 0; isolation: isolate; }
 /* Разделённый экран: два окна рядом, говорящий раскрывается шире */
 .tv-split { position: absolute; inset: 0; display: flex; gap: 6px; background: #0b0f12; }
 .tv-near, .tv-far { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex-grow .5s ease, filter .5s ease; }
@@ -295,45 +321,50 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 [data-focus=near] .tv-far, [data-focus=far] .tv-near { filter: brightness(.68) saturate(.8); }
 [data-focus=near] .tv-near::after, [data-focus=far] .tv-far::after { content: ''; position: absolute; inset: 0; border-top: 7px solid #ffcf33; }
 .tv-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(125deg, #ffffff24, transparent 26%), radial-gradient(ellipse at center, transparent 62%, #0008); }
-.tv-play { position: absolute; right: 24px; top: 24px; width: 84px; height: 84px; border-radius: 50%; background: #061018b3; display: grid; place-items: center; }
-.tv-play svg { width: 56px; fill: #fff; }
+.tv-play { position: absolute; right: 22px; top: 20px; display: flex; align-items: center; gap: 4px; padding: 8px 20px 8px 10px; border-radius: 32px; background: #061018cc; color: #fff; font-size: 21px; font-weight: 700; }
+.tv-play svg { width: 42px; fill: #fff; }
 #tvScreen:hover .tv-play { background: var(--go); }
 .playing .tv-play, .in-game .tv-play { display: none; }
-[data-layout=B] .tv-play, [data-layout=C] .tv-play { top: 18px; left: auto; right: 18px; margin: 0; width: 64px; height: 64px; } [data-layout=B] .tv-play svg, [data-layout=C] .tv-play svg { width: 40px; }
+[data-layout=B] .tv-play, [data-layout=C] .tv-play { top: 14px; right: 14px; font-size: 18px; padding: 5px 16px 5px 6px; } [data-layout=B] .tv-play svg, [data-layout=C] .tv-play svg { width: 34px; }
 .tv-hint { position: absolute; top: 18px; left: 26px; right: 26px; padding: 12px 18px; border-radius: 16px; background: #ffcf33; color: #14202a; font-size: 20px; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
-.in-game .tv-hint { top: auto; bottom: 20px; }
 .tv-hint[data-state=ok] { background: #5ccf72; } .tv-hint[data-state=warn] { background: #ff9d8f; }
 .tv-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 24px 20px; text-align: center; background: linear-gradient(transparent, #061018e6 46%); text-wrap: balance; }
 .tv-foot:not(:has(> :not([hidden]))) { display: none; }
-.tv-sub b { display: block; font-size: 31px; line-height: 1.15; color: #ffd84d; }
+/* Текст рядом с тем, кто говорит */
+[data-focus=near] .tv-foot { right: calc(100% / 2.45); } [data-focus=far] .tv-foot { left: calc(100% / 2.45); }
+.tv-sub b { display: block; font-size: 29px; line-height: 1.15; color: #ffd84d; }
 .tv-sub span { display: block; font-size: 21px; margin-top: 3px; }
 .tv-ask { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
 .tv-ask button { border: 0; border-radius: 14px; padding: 13px 24px; font-size: 21px; font-weight: 700; background: #dfe9ed; color: #14202a; }
 .tv-ask .main { background: #5ccf72; }
-.tv-ru { position: absolute; right: 22px; bottom: 22px; border: 2px solid #ffffff66; border-radius: 10px; background: #061018b3; color: #fff; padding: 8px 10px; font-size: 15px; font-weight: 700; display: none; }
-.playing .tv-ru { display: block; } .tv-ru[aria-pressed=false] { opacity: .55; text-decoration: line-through; }
+.tv-ru { position: absolute; right: 22px; top: 20px; border: 2px solid #ffffff66; border-radius: 10px; background: #061018b3; color: #fff; padding: 8px 10px; font-size: 15px; font-weight: 700; display: none; }
+.playing .tv-ru { display: block; } .playing .tv-hint { right: 92px; } .tv-ru[aria-pressed=false] { opacity: .55; text-decoration: line-through; }
 
 .tv-panel { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; }
 .tv-knob { text-align: center; font-size: 17px; font-weight: 600; color: #c5d2da; }
 .tv-knob button { position: relative; display: block; width: 88px; height: 88px; margin: 0 auto 8px; border-radius: 50%; border: 0; background: radial-gradient(circle, #e9e3d3 0 54%, #b5ae9c 56% 62%, #14191d 64%); transition: transform .25s; }
 .tv-knob button::after { content: ''; position: absolute; left: 50%; top: 15px; width: 7px; height: 25px; margin-left: -3.5px; border-radius: 4px; background: #c23a26; }
 #keyNext:active { transform: rotate(60deg); } #keySound { transform: rotate(60deg); } #keySound[aria-pressed=false] { transform: rotate(-60deg); filter: grayscale(1) brightness(.8); }
-.tv-keys { flex: 1 0 236px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tv-keys { flex: 1 1 236px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.tv-keys button { grid-column: span 2; } .tv-keys #keyScene, .tv-keys #keyGame { grid-column: span 3; }
 .tv-keys button { min-height: 52px; border: 0; border-radius: 12px; background: #e9e3d3; color: #1a2227; font-size: 19px; font-weight: 700; box-shadow: inset 0 -4px 0 #0003, 0 3px 0 #0c1013; }
 .tv-keys #keyGame { background: #ffb52e; } .tv-keys [aria-pressed=true] { background: #5ccf72 !important; }
 .tv-keys button:disabled, .tv-knob button:disabled { opacity: .35; }
-.tv-grille { flex: 0 1 120px; min-width: 0; overflow: hidden; align-self: stretch; border-radius: 12px; background: repeating-linear-gradient(90deg, #0b0f12 0 6px, #3a454d 6px 13px); }
 [data-layout=B] .tv { flex-direction: row; gap: 14px; padding: 14px 16px 14px 18px; }
 [data-layout=B] .tv-panel { width: 146px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 6px; }
 [data-layout=B] .tv-knob button { width: 70px; height: 70px; } [data-layout=B] .tv-knob button::after { top: 11px; height: 20px; }
 [data-layout=B] .tv-keys { grid-column: 1 / -1; grid-template-columns: 1fr; }
-[data-layout=B] .tv-keys button { min-height: 72px; }
+[data-layout=B] .tv-keys button { min-height: 62px; }
 [data-layout=C] .tv { gap: 10px; padding: 10px 14px 12px; }
 [data-layout=C] #tvScreen { border-width: 8px; }
 [data-layout=C] .tv-panel { gap: 10px; } [data-layout=C] .tv-knob { font-size: 14px; }
 [data-layout=C] .tv-knob button { width: 62px; height: 62px; margin-bottom: 3px; } [data-layout=C] .tv-knob button::after { top: 9px; height: 18px; }
-[data-layout=C] .tv-keys { grid-template-columns: repeat(3, 1fr); gap: 7px; } [data-layout=C] .tv-keys button { min-height: 64px; font-size: 17px; }
-[data-layout=B] .tv-grille, [data-layout=C] .tv-grille, [data-layout=B] #keyLink, [data-layout=C] #keyLink { display: none; }
+[data-layout=C] .tv-keys { grid-template-columns: repeat(2, 1fr); gap: 7px; } [data-layout=C] .tv-keys button { min-height: 46px; font-size: 17px; }
+[data-layout=B] #keyLink, [data-layout=C] #keyLink { display: none; }
+[data-layout=B] .tv-keys button, [data-layout=C] .tv-keys button { grid-column: auto !important; }
+/* В игре остаётся только то, что в ней нужно */
+.in-game .tv-keys button:disabled, .in-game .tv-knob:has(:disabled) { display: none; }
+.in-game .tv-keys #keyGame { grid-column: 1 / -1 !important; }
 [data-layout=K] .tv, [data-layout=K] .turn-keys { display: none; }
 
 /* ---------- Конструктор тем ---------- */
@@ -365,3 +396,11 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
     .ln-tabs { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Телефон на боку: персонажи справа от урока */
+@media (max-height: 500px) and (max-width: 1099px) {
+    .chat-area:has(#lessonTv:not([hidden])) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 42%; column-gap: 8px; }
+    .chat-area:has(#lessonTv:not([hidden])) .chat-header { grid-column: 1; }
+    #lessonTv { grid-area: 1 / 2 / 3 / 3; height: 100%; margin: 0; }
+    .chat-area:has(#lessonTv:not([hidden])) #learnView { grid-area: 2 / 1; }
+}

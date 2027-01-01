@@ -1,4 +1,4 @@
-"""Измеряет громкость каждой казахской фразы 24 раза в секунду: 0 пауза, 9 самый открытый звук.
+"""Измеряет громкость каждой фразы 24 раза в секунду: 0 пауза, 9 самый открытый звук.
 
 Запуск после tools/make-audio.py: python tools/talker/levels.py
 Результат audio/levels.json читает js/talker.js.
@@ -22,7 +22,7 @@ def levels(name):
     return ''.join(str(int(v)) for v in np.where(rel < .05, 0, np.clip(np.round(9 * rel ** .7), 1, 9)))
 
 if __name__ == '__main__':
-    names = [n for n in json.loads((AUDIO / 'index.json').read_text()) if n[0] != 'r']
+    names = json.loads((AUDIO / 'index.json').read_text())
     with ThreadPoolExecutor() as pool:
         data = dict(zip(names, pool.map(levels, names)))
     (AUDIO / 'levels.json').write_text(json.dumps(data, separators=(',', ':')))

@@ -52,6 +52,7 @@ test('каждая фраза тем озвучена', () => {
     for (const b of bank) {
         const n = C.audioName(b.kk, b.circle === 'middle' ? 'f' : 'm');
         assert.ok(names.has(n) && fs.statSync(`${__dirname}/../audio/${n}.mp3`).size > 3000, b.kk);
+        assert.ok(names.has(C.audioName(b.ru, b.circle === 'middle' ? 'w' : 'r')), b.ru);
     }
 });
 test('поиск в базе', () => {

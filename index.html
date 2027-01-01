@@ -55,7 +55,7 @@
                             <li><b>Прикладной характер:</b> Инструменты для мгновенного внедрения языка в ежедневную учебную или рабочую деятельность.</li>
                         </ul>
 
-                        <p>Озвучка: голоса <a href="https://github.com/IS2AI/Kazakh_TTS" rel="noopener" target="_blank">ISSAI KazakhTTS</a>, лицензия CC BY 4.0; русский диктор Piper. Персонажи собраны в MakeHuman.</p>
+                        <p>Озвучка: голоса <a href="https://github.com/IS2AI/Kazakh_TTS" rel="noopener" target="_blank">ISSAI KazakhTTS</a>, лицензия CC BY 4.0; русские голоса Piper и <a href="https://github.com/supertone-inc/supertonic" rel="noopener" target="_blank">Supertonic</a>.</p>
 
                         <div>
                             "Методика ориентирована на результат: от первого диалога до свободного владения в профессиональной среде."
@@ -75,6 +75,7 @@
                 <button type="button" class="menu-toggle" id="menuToggle" aria-label="О методике и вход"><img src="as.jpg" alt=""></button>
             </header>
 
+            <div id="lessonTv" hidden></div>
             <main id="learnView"></main>
 
             <div id="chatView" hidden>
@@ -157,24 +158,26 @@
                     <button type="button" id="keyCheck" hidden><span>Проверить</span></button>
                 </div>
 
+                <div id="coach" role="status" hidden><button type="button" aria-label="Закрыть подсказки">✕</button><b></b><p></p></div>
+
                 <div class="tv">
                     <div id="tvScreen">
                         <div class="tv-split"><div class="tv-near"></div><div class="tv-far"></div></div><div class="tv-glass"></div>
-                        <div class="tv-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+                        <div class="tv-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Смотреть</div>
                         <div class="tv-hint" role="status" hidden></div>
                         <div class="tv-foot"><div class="tv-sub" aria-live="polite" hidden><b lang="kk"></b><span></span></div><div class="tv-ask" hidden></div></div>
-                        <button type="button" class="tv-ru" aria-label="Русские субтитры">RU</button>
+                        <button type="button" class="tv-ru" aria-label="Русский перевод голосом и текстом">RU</button>
                     </div>
                     <div class="tv-panel">
-                        <div class="tv-knob"><button type="button" id="keyNext" aria-label="Следующий диалог"></button><span>Диалог</span></div>
+                        <div class="tv-knob"><button type="button" id="keyNext" aria-label="Следующий диалог"></button><span>Дальше</span></div>
                         <div class="tv-knob"><button type="button" id="keySound" aria-pressed="true"></button><span>Звук</span></div>
                         <div class="tv-keys">
                             <button type="button" id="keyScene"><span>Смотреть</span></button>
                             <button type="button" id="keyGame"><span>Играть</span></button>
                             <button type="button" id="keyMode"><span>Линейки</span></button>
-                            <button type="button" id="keyLink" title="Крутить все три колеса вместе"><span>Вместе</span></button>
+                            <button type="button" id="keyLink" title="Крутить все три колеса вместе"><span>Крутить все</span></button>
+                            <button type="button" id="keyHelp"><span>Как играть</span></button>
                         </div>
-                        <div class="tv-grille" aria-hidden="true"></div>
                     </div>
                 </div>
             </div>

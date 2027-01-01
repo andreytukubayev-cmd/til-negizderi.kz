@@ -50,6 +50,8 @@ def main(kazakh, russian, phrases):
     names = []
     for p in json.loads(Path(phrases).read_text('utf8')):
         names.append(p['name'])
+        if p['voice'] == 'w':  # переводы девушки записывает make-audio-women.py
+            continue
         target = OUT / f"{p['name']}.mp3"
         if target.exists():  # имя зависит от текста, поэтому старый файл подходит
             continue
