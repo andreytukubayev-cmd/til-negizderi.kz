@@ -2,7 +2,12 @@
 // Экран разделён, как в новостях: у каждого своё окно, окно говорящего шире и ярче.
 
 window.Scene = (() => {
-    const FRAMES = ['closed', 'half', 'open', 'blink'];
+    // Кадры лица: рот прикрыт, рот открыт. У парня их по три, они сняты с настоящей речи
+    const FACES = {
+        m: { file: 'guy', soft: ['half1', 'half2', 'half3', 'closed'], wide: ['open1', 'open2', 'open3'] },
+        f: { file: '', soft: ['half', 'closed'], wide: ['open'] },
+    };
+    const framesOf = sex => [...FACES[sex].soft, ...FACES[sex].wide, 'blink'];
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     const $ = s => document.querySelector(`#tvScreen ${s}`);
 
@@ -26,19 +31,24 @@ window.Scene = (() => {
         set = next;
         const [place, cast] = next.split(':');
         for (const [side, sex] of [['near', 'm'], ['far', 'f']]) {
-            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="">` + FRAMES.map(f => `<img class="face f-${f}" src="scene/${cast}_${sex}_${f}.webp" alt="">`).join('');
+            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="">` + framesOf(sex).map(f => `<img class="face f-${f}" src="scene/${FACES[sex].file || `${cast}_${sex}`}_${f}.webp" alt="">`).join('');
             frame(side, 'closed');
         }
     }
-    const frame = (side, name) => { $(`.tv-${side}`).dataset.frame = name; };
+    function frame(side, name) {
+        const pane = $(`.tv-${side}`);
+        pane.dataset.frame = name;
+        pane.querySelectorAll('.face').forEach(img => img.classList.toggle('on', img.classList.contains(`f-${name}`)));
+    }
 
     // Губы двигаются, пока звучит голос, в остальное время персонажи моргают
     setInterval(() => {
         if (!set || document.hidden || calm.matches) return;
         for (const side of ['near', 'far']) {
             if (side === talker) {
-                const now = $(`.tv-${side}`).dataset.frame;
-                const next = FRAMES.slice(0, 3).filter(f => f !== now);
+                // Слог: рот то открыт, то прикрыт, форма каждый раз другая
+                const { soft, wide } = FACES[side === 'near' ? 'm' : 'f'];
+                const next = wide.includes($(`.tv-${side}`).dataset.frame) ? soft : wide;
                 frame(side, next[Math.floor(Math.random() * next.length)]);
             } else if ($(`.tv-${side}`).dataset.frame !== 'closed') frame(side, 'closed');
             else if (Math.random() < 0.03) frame(side, 'blink');

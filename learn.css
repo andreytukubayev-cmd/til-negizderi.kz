@@ -289,7 +289,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 #tvScreen .place { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; filter: blur(2px); }
 #tvScreen .tv-far .place { object-position: 75% 50%; }
 #tvScreen .face { position: absolute; left: 50%; bottom: 0; height: 86%; width: auto; max-width: none; transform: translateX(-50%); visibility: hidden; }
-#tvScreen [data-frame=closed] .f-closed, #tvScreen [data-frame=half] .f-half, #tvScreen [data-frame=open] .f-open, #tvScreen [data-frame=blink] .f-blink { visibility: visible; }
+#tvScreen .face.on { visibility: visible; }
 [data-focus=near] .tv-near, [data-focus=far] .tv-far { flex-grow: 1.45; }
 [data-focus=near] .tv-far, [data-focus=far] .tv-near { filter: brightness(.68) saturate(.8); }
 [data-focus=near] .tv-near::after, [data-focus=far] .tv-far::after { content: ''; position: absolute; inset: 0; border-top: 7px solid #ffcf33; }
