@@ -835,12 +835,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     let place = '', speaking = '', phraseStage = false;
     const talkOf = (theme, i) => ['outer', 'middle', 'inner'].map(c => window.WHEELS_LIBRARY[theme]?.[c]?.[i]).filter(l => l?.kk && l.ru);
     function renderDict() {
-        const back = place || query;
+        if (place && place !== 'my' && !window.WHEELS_LIBRARY[place]) place = '';
         $('learnView').innerHTML = `
-            <div class="ln-find">${back ? `<button type="button" class="ln-back" data-places>‹ ${place && query ? 'Назад' : 'Все ситуации'}</button>` : ''}
-                <input type="search" id="dictSearch" class="ln-search" placeholder="Найти фразу: сколько стоит" aria-label="Поиск фразы по-русски или по-казахски" value="${esc(query)}"></div>
+            ${place ? `<div class="ln-find ln-here"><button type="button" class="ln-exit" data-places aria-label="Ко всем ситуациям"><span aria-hidden="true">‹</span> Все</button><h2>${place === 'my' ? 'Мои фразы' : esc(titleOf(place))}</h2></div>`
+                : `<div class="ln-find">${query ? '<button type="button" class="ln-exit" data-places aria-label="Ко всем ситуациям"><span aria-hidden="true">‹</span> Все</button>' : ''}
+                <label class="ln-lens"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" id="dictSearch" class="ln-search" placeholder="Поиск, например: сколько" aria-label="Поиск фразы по-русски или по-казахски" value="${esc(query)}"></label></div>`}
             <div id="dictList"></div>`;
         const field = $('dictSearch');
+        if (!field) return renderDictList();
         field.addEventListener('input', e => {
             const was = !!query;
             query = e.target.value;
@@ -871,15 +873,15 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 : `<p class="ln-note">Такой фразы пока нет. Её может перевести ИИ.</p><button type="button" class="ln-btn wide" data-askai>Спросить в ИИ-чате</button>`)
                 + my.map(own).join('') + talks.slice(0, 30).map(k => { const n = k.lastIndexOf(':'); return talkCard(k.slice(0, n), Number(k.slice(n + 1)), true, q); }).join('');
         } else if (place === 'my') {
-            box.innerHTML = '<h2 class="ln-place">Мои фразы</h2><p class="ln-note">Вы сохранили их из ИИ-чата.</p>' + mine.map(own).join('');
+            box.innerHTML = '<p class="ln-note">Вы сохранили их из ИИ-чата.</p>' + mine.map(own).join('');
         } else if (place && window.WHEELS_LIBRARY[place]) {
-            box.innerHTML = `<h2 class="ln-place">${esc(titleOf(place))}</h2><p class="ln-note">Нажмите на разговор: парень спросит, девушка ответит.</p>`
+            box.innerHTML = `<p class="ln-note">Нажмите на разговор: парень спросит, девушка ответит.</p>`
                 + [0, 1, 2, 3, 4, 5].filter(i => talkOf(place, i).length).map(i => talkCard(place, i)).join('')
                 + `<button type="button" class="ln-btn ghost wide" data-onwheels>Крутить эту тему на колёсах</button>`;
         } else {
             place = '';
             const groups = [...GROUPS].sort((a, b) => (b[0] === group) - (a[0] === group)).filter(g => themesOf(g[0]).length);
-            box.innerHTML = `<p class="ln-note">Выберите, где вы сейчас, или найдите фразу по слову.</p>
+            box.innerHTML = `<p class="ln-note">Выберите, где вы сейчас, или найдите фразу по слову в строке поиска.</p>
                 ${mine.length ? `<button type="button" class="ln-spot wide" data-place="my">Мои фразы<small>${mine.length}</small></button>` : ''}
                 ${groups.map(g => `<h3 class="ln-h">${g[1]}</h3><div class="ln-spots">${themesOf(g[0]).map(id => `<button type="button" class="ln-spot" data-place="${esc(id)}">${esc(titleOf(id))}</button>`).join('')}</div>`).join('')}`;
         }
