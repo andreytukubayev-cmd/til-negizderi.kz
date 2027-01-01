@@ -617,7 +617,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 return `<li class="${full ? 'full' : stars ? 'part' : ''}"><button type="button" data-open="${esc(t)}" ${t === id ? 'aria-current="true"' : ''}>
                     <i>${i + 1}</i><b>${esc(titleOf(t))}</b>${stars ? `<small>★ ${stars} из ${most(t)}</small>` : t === current ? '<small>вы здесь</small>' : ''}</button></li>`;
             }).join('')}</ol>`}
-            ${fresh ? '' : window.Support.card('route')}${chips()}${author}`;
+            ${shown === 'prof' || shown === 'own' ? window.Sets.authorCard() : ''}${fresh ? '' : window.Support.card('route')}${chips()}${author}`;
         if (map) window.City.go(shown, id);
     }
     // Автор и методика: спокойная карточка внизу маршрута

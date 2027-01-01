@@ -177,6 +177,16 @@ else window.Sets = (() => {
         } catch (e) { console.warn(e); box.querySelector('.cls-qr').hidden = true; }
     }
 
+    // Ссылка на свой набор; если чего-то не хватает, возвращает текст с причиной
+    async function toClass(id) {
+        const s = window.Learn.sets[id];
+        if (s.link) showLink(s.ru, s.link);
+        else if (author.status !== 'approved') showAuthor();
+        else if (!SetsCore.complete(s)) return 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
+        else try { showLink(s.ru, await giveLink(id)); } catch (error) { return error.message; }
+        return '';
+    }
+
     // Что можно сделать со своим набором
     function tools(id) {
         const s = window.Learn.sets[id];
@@ -209,14 +219,10 @@ else window.Sets = (() => {
             else if (!SetsCore.complete(window.Learn.sets[id])) note = 'Заполните все шесть диалогов, потом набор можно отправить.';
             else asking = id;
         } else if (act === 'class') {
-            const s = window.Learn.sets[id];
-            if (s.link) return showLink(s.ru, s.link);
-            if (author.status !== 'approved') return showAuthor();
-            if (!SetsCore.complete(s)) note = 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
-            else {
-                b.disabled = true;
-                try { const link = await giveLink(id); window.Learn.refresh(); return showLink(s.ru, link); } catch (error) { note = error.message; }
-            }
+            b.disabled = true;
+            note = await toClass(id);
+            b.disabled = false;
+            if (!note) return window.Learn.refresh();
         } else if (act === 'cancel') asking = null;
         else if (act === 'author-yes' || act === 'author-no' || act === 'bot') {
             b.disabled = true;
@@ -231,5 +237,5 @@ else window.Sets = (() => {
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, placeClass, openClass, tools, authorCard, adminTools, review, get author() { return author.status === 'approved'; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
+    return { ...SetsCore, load, placeClass, openClass, tools, toClass, authorCard, adminTools, review, get author() { return author.status === 'approved'; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
 })();
