@@ -832,22 +832,24 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     /* ---------- Фразы: разговорник по ситуациям ---------- */
     // Показываем не отдельные слова, а короткие разговоры: вопрос, ответ и реакцию
+    const lens = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+    let finding = false;   // поиск свёрнут в значок, пока его не нажали
     let place = '', speaking = '', phraseStage = false;
     const talkOf = (theme, i) => ['outer', 'middle', 'inner'].map(c => window.WHEELS_LIBRARY[theme]?.[c]?.[i]).filter(l => l?.kk && l.ru);
     function renderDict() {
         if (place && place !== 'my' && !window.WHEELS_LIBRARY[place]) place = '';
         $('learnView').innerHTML = `
-            ${place ? `<div class="ln-find ln-here"><button type="button" class="ln-exit" data-places aria-label="Ко всем ситуациям"><span aria-hidden="true">‹</span> Все</button><h2>${place === 'my' ? 'Мои фразы' : esc(titleOf(place))}</h2></div>`
-                : `<div class="ln-find">${query ? '<button type="button" class="ln-exit" data-places aria-label="Ко всем ситуациям"><span aria-hidden="true">‹</span> Все</button>' : ''}
-                <label class="ln-lens"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="search" id="dictSearch" class="ln-search" placeholder="Поиск, например: сколько" aria-label="Поиск фразы по-русски или по-казахски" value="${esc(query)}"></label></div>`}
+            <div class="ln-find ${place || finding ? 'ln-here' : ''}">${finding ? `<label class="ln-lens">${lens}<input type="search" id="dictSearch" class="ln-search" placeholder="Поиск по фразам" aria-label="Поиск по фразам, по-русски или по-казахски" value="${esc(query)}"></label>
+                <button type="button" class="ln-icon" data-find-off aria-label="Закрыть поиск">✕</button>`
+                : `${place ? '<button type="button" class="ln-exit" data-places aria-label="Ко всем ситуациям"><span aria-hidden="true">‹</span> Все</button>' : ''}<h2>${!place ? 'Где вы сейчас?' : place === 'my' ? 'Мои фразы' : esc(titleOf(place))}</h2>
+                <button type="button" class="ln-icon" data-find aria-label="Поиск по фразам" title="Поиск по фразам">${lens}</button>`}</div>
             <div id="dictList"></div>`;
         const field = $('dictSearch');
         if (!field) return renderDictList();
         field.addEventListener('input', e => {
-            const was = !!query;
             query = e.target.value;
-            place = '';
-            if (was !== !!query) { renderDict(); const f = $('dictSearch'); f.focus(); f.setSelectionRange(query.length, query.length); } else renderDictList();
+            renderDictList();
+            $('learnView').scrollTop = 0;
         });
         // Пока открыта клавиатура, место нужно списку, а не сцене
         field.addEventListener('focus', () => { stopTalk(); phraseStage = false; dock(); });
@@ -881,8 +883,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         } else {
             place = '';
             const groups = [...GROUPS].sort((a, b) => (b[0] === group) - (a[0] === group)).filter(g => themesOf(g[0]).length);
-            box.innerHTML = `<p class="ln-note">Выберите, где вы сейчас, или найдите фразу по слову в строке поиска.</p>
-                ${mine.length ? `<button type="button" class="ln-spot wide" data-place="my">Мои фразы<small>${mine.length}</small></button>` : ''}
+            box.innerHTML = `${mine.length ? `<button type="button" class="ln-spot wide" data-place="my">Мои фразы<small>${mine.length}</small></button>` : ''}
                 ${groups.map(g => `<h3 class="ln-h">${g[1]}</h3><div class="ln-spots">${themesOf(g[0]).map(id => `<button type="button" class="ln-spot" data-place="${esc(id)}">${esc(titleOf(id))}</button>`).join('')}</div>`).join('')}`;
         }
     }
@@ -1163,8 +1164,10 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if ('review' in d) return start(C.reviewPlan(progress, C.due(progress, bank()).slice(0, 15)));
         if (d.goal) { progress.goal = Number(d.goal); save(); return render(); }
         if (d.talk) return playTalk(d.talk);
-        if (d.place) { place = d.place; query = ''; renderDict(); $('learnView').scrollTop = 0; return; }
-        if ('places' in d) { stopTalk(); if (query) query = ''; else place = ''; phraseStage = false; dock(); renderDict(); $('learnView').scrollTop = 0; return; }
+        if ('find' in d) { stopTalk(); finding = true; renderDict(); return $('dictSearch').focus(); }
+        if ('findOff' in d) { stopTalk(); finding = false; query = ''; phraseStage = false; dock(); renderDict(); $('learnView').scrollTop = 0; return; }
+        if (d.place) { place = d.place; query = ''; finding = false; renderDict(); $('learnView').scrollTop = 0; return; }
+        if ('places' in d) { stopTalk(); place = query = ''; finding = false; phraseStage = false; dock(); renderDict(); $('learnView').scrollTop = 0; return; }
         if (d.learn) { const n = d.learn.lastIndexOf(':'); for (const c of ['outer', 'middle', 'inner']) progress.items[`${d.learn.slice(0, n)}:${c}:${d.learn.slice(n + 1)}`] ||= { b: 0, n: 0, d: C.dayKey() }; save(); return renderDictList(); }
         if ('onwheels' in d) { const id = place; window.loadTheme(id); openTheme = id; return show(narrow.matches ? 'wheel' : 'learn'); }
         if ('askai' in d) { const text = query; show('chat'); $('userInput').value = text; $('userInput').focus(); return; }
