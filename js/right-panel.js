@@ -88,6 +88,7 @@ function loadTheme(themeName) {
     if (search && document.activeElement !== search) {
         search.value = search.dataset.oldValue = t.titleRu || '';
     }
+    document.querySelector('#keyTheme b').textContent = window.Learn?.titleOf(themeName) || t.titleRu || themeName;
     const editBtn = document.getElementById('editConstructorBtn');
     if (editBtn) editBtn.style.display = themeName.startsWith('own_') || t.owner && t.owner === window.currentUserId ? 'flex' : 'none';
     if (typeof updateCurrentTheme === 'function') updateCurrentTheme(currentTheme);
@@ -257,8 +258,8 @@ function sayPhrase(ring, i) {
 }
 
 const followers = ring => device.linked || window.isConstructorMode ? RINGS : [ring];
-// В игре крутится только среднее колесо, а во время показа его крутит рука на экране
-const gameRing = g => g.solved || g.demo ? null : 'middle';
+// В игре сначала крутится среднее колесо, потом внутреннее. Во время показа их крутит рука на экране
+const gameRing = g => g.demo ? null : g.react ? 'inner' : g.solved ? null : 'middle';
 const ringLocked = ring => !!device.game && ring !== gameRing(device.game);
 // Вместо молчания объясняем, какое колесо сейчас крутить
 function explainLock() {
@@ -422,7 +423,7 @@ function showDialogNumber(now) {
         return setStatus(`Сочетание ${now.outer * 36 + now.middle * 6 + now.inner + 1} из 216`);
     }
     if (now.outer === now.middle && now.middle === now.inner) setStatus(`Диалог ${now.outer + 1} из 6`, 'ok');
-    else if (now.outer === now.middle) setStatus('Ответ подходит к вопросу', 'ok');
+    else if (answerFits(now.outer, now.middle)) setStatus('Ответ подходит к вопросу', 'ok');
     else setStatus('Ответ от другого вопроса', 'warn');
 }
 
@@ -432,7 +433,7 @@ function updateKeys() {
     const label = (id, text) => { key(id).querySelector('span').textContent = text; };
     label('keyMode', device.mode === 'ruler' ? 'Колёса' : 'Линейки');
     label('keyGame', g?.demo ? 'Пропустить' : g ? 'Выйти' : 'Играть');
-    label('keyCheck', g?.solved ? 'Дальше' : 'Проверить');
+    label('keyCheck', g?.react ? 'Послушать разговор' : g?.solved ? 'Дальше' : 'Проверить');
     label('keyScene', g ? 'Вопрос ещё раз' : 'Смотреть');
     key('keyLink').setAttribute('aria-pressed', device.linked);
     key('keyGame').setAttribute('aria-pressed', false);
@@ -442,12 +443,13 @@ function updateKeys() {
     key('keySound').nextElementSibling.textContent = device.sound ? 'Звук' : 'Без звука';
     for (const r of RINGS) document.querySelector(`[data-turn=${r}]`).hidden = !!g;
     for (const id of ['keyLink', 'keyMode', 'keyNext']) key(id).disabled = !!g;
-    for (const id of ['keyScene', 'keyHelp']) key(id).disabled = !!g && (g.solved || !!g.demo);
+    for (const id of ['keyScene', 'keyHelp']) key(id).disabled = !!g && (g.solved && !g.react || !!g.demo);
     drawTask();
     key('resetWheelsBtn').hidden = device.mode === 'ruler' || !!g || !!window.isConstructorMode;
     stage.classList.toggle('constructing', !!window.isConstructorMode);
     stage.classList.toggle('in-game', !!g);
     stage.classList.toggle('solved', !!g?.solved);
+    stage.classList.toggle('react', !!g?.react);
     stage.classList.toggle('demo', !!g?.demo);
     fitDevice();
 }
@@ -475,7 +477,7 @@ function nextDialog() {
 
 // Разыгрывает собранный диалог. Если ответ от другого вопроса, сначала подбирает подходящий
 function watchDialog() {
-    if (themeKind(currentTheme) === 'pairs') {
+    if (themeKind(currentTheme) === 'pairs' && !answerFits(wrap6(device.target.outer), wrap6(device.target.middle))) {
         for (const r of ['middle', 'inner']) device.target[r] = Math.round(device.target[r]) + wrap6(device.target.outer - device.target[r]);
         animate();
     }
@@ -512,7 +514,7 @@ function toggleLink() {
 
 /* ---------- Игра: найти на колесе ответ, после верного диалог разыгрывается на экране ---------- */
 // onDone(ошибок) зовётся после последнего диалога
-function startMission(rounds = 3, onDone = null, onStep = null, demo = !localStorage.getItem('tn_gamedemo')) {
+function startMission(rounds = 3, onDone = null, onStep = null, demo = !localStorage.getItem('tn_gamedemo2')) {
     endCoach();
     device.game = { rounds, done: 0, errors: 0, used: [], onDone, onStep, solved: false };
     device.linked = false;
@@ -525,28 +527,42 @@ function drawTask(text, state) {
     const box = document.getElementById('gameTask'), g = device.game, stars = document.querySelector('.tv-stars');
     box.hidden = stars.hidden = !g;
     if (!g) return;
-    [...stars.children].forEach((star, i) => star.classList.toggle('on', i < g.done + (g.solved && !g.demo ? 1 : 0)));
+    [...stars.children].forEach((star, i) => star.classList.toggle('on', i < g.done + (g.solved && !g.react ? 1 : 0)));
     stars.setAttribute('aria-label', `Найдено ответов: ${g.done}`);
-    const at = wrap6(Math.round(device.target.middle));
+    const ring = gameRing(g), at = wrap6(Math.round(device.target[ring || 'middle']));
     if (text) g.note = { text, state, at };
     // Замечание живёт, пока человек не повернул колесо
-    if (g.note && gameRing(g) && g.note.at !== at) g.note = null;
+    if (g.note && ring && g.note.at !== at) g.note = null;
     const ruler = device.mode === 'ruler', wanted = window.dataset.middle[g.q]?.ru.replace(/[.\s]+$/, '');
     box.dataset.state = g.note?.state || '';
-    box.firstElementChild.textContent = g.note?.text || (themeKind(currentTheme) === 'pairs' ? `${ruler ? 'Сдвиньте среднюю линейку' : 'Поверните среднее колесо'}: что ответит девушка?` : `Найдите на ${ruler ? 'средней линейке' : 'среднем колесе'}: «${wanted}»`);
+    box.firstElementChild.textContent = g.note?.text || (g.react ? `Теперь ${ruler ? 'нижняя линейка' : 'внутреннее колесо'}: что скажет парень?` : themeKind(currentTheme) === 'pairs' ? `${ruler ? 'Сдвиньте среднюю линейку' : 'Поверните среднее колесо'}: что ответит девушка?` : `Найдите на ${ruler ? 'средней линейке' : 'среднем колесе'}: «${wanted}»`);
 }
 
 // Вопрос парня: сам звучит в начале и по кнопке «Вопрос ещё раз»
 function askQuestion() {
     const g = device.game;
+    if (g?.react && !g.demo) return window.Scene.play(currentTheme, currentDialog().slice(0, 2), { onEnd: askAnswer });
     if (!g || g.solved || g.demo) return;
     if (themeKind(currentTheme) === 'pairs') window.Scene.play(currentTheme, [window.dataset.outer[g.q]], { onEnd: askAnswer });
     else askAnswer();
 }
 
+const pick = list => list[Math.floor(Math.random() * list.length)];
+// В парной теме принимается любой ответ, подходящий по смыслу (js/answers.js), в остальных ищем названную фразу
+const answerFits = (q, a) => themeKind(currentTheme) === 'pairs' ? window.Answers.fits(currentTheme, window.dataset, q, a) : q === a;
+function wrongAnswers(q) {
+    const list = [0, 1, 2, 3, 4, 5].filter(a => !answerFits(q, a));
+    return list.length ? list : [0, 1, 2, 3, 4, 5].filter(a => a !== q);
+}
+// Вопросы, к которым подходит почти всё, пропускаем: там нечего искать
+function questions() {
+    const all = [0, 1, 2, 3, 4, 5], good = all.filter(q => all.filter(a => !answerFits(q, a)).length > 1);
+    return good.length >= 3 ? good : all;
+}
+
 // Ставит под стрелку вопрос q, а на среднее колесо заведомо другой ответ
 function setRound(q, answer) {
-    Object.assign(device.game, { q, solved: false, misses: 0, note: null });
+    Object.assign(device.game, { q, solved: false, react: false, misses: 0, note: null });
     mixColors();
     regenerateWheels();
     const go = (r, i) => { device.target[r] = Math.round(device.target[r]) + 6 + wrap6(i - Math.round(device.target[r])); };
@@ -557,35 +573,42 @@ function setRound(q, answer) {
 }
 
 function nextRound() {
-    const g = device.game, free = [0, 1, 2, 3, 4, 5].filter(i => !g.used.includes(i));
-    const q = free[Math.floor(Math.random() * free.length)];
+    const g = device.game, q = pick(questions().filter(i => !g.used.includes(i)));
     g.used.push(q);
     g.onStep?.(g.done);
-    setRound(q, q + 1 + Math.floor(Math.random() * 5));
+    setRound(q, pick(wrongAnswers(q)));
     askQuestion();
 }
 
 // Вопрос остаётся на экране, пока человек ищет ответ
 function askAnswer() {
     const g = device.game;
+    if (g?.react && !g.demo) return window.Scene.prompt('', { line: currentDialog()[1], side: 'far' });
     if (!g || g.solved || g.demo) return;
     const pairs = themeKind(currentTheme) === 'pairs';
     window.Scene.prompt('', { line: pairs ? window.dataset.outer[g.q] : null, side: pairs ? 'near' : '' });
 }
 
-const answerCell = () => document.querySelector(`#wheelsContainer [data-ring="middle"] [data-i="${device.game.q}"]`);
+const answerCell = () => document.querySelector(`#wheelsContainer [data-ring="middle"] [data-i="${wrap6(Math.round(device.target.middle))}"]`);
 
 function checkRound() {
     const g = device.game;
     if (!g || g.demo) return;
-    if (g.solved) return finishRound();
+    if (g.solved && !g.react) return finishRound();
     device.announce = null;
     device.speaking = false;
-    const id = `${currentTheme}:middle:${g.q}`;
     window.Scene.stop();
     setHot(null);
-    if (wrap6(device.target.middle) === g.q) {
-        g.solved = true;
+    if (g.react) {
+        // Любая реакция годится: разыгрываем всё, что собрано на колёсах
+        g.react = false;
+        drawTask('Слушайте ваш разговор', 'ok');
+        updateKeys();
+        return window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound });
+    }
+    const chosen = wrap6(Math.round(device.target.middle)), right = answerFits(g.q, chosen), id = `${currentTheme}:middle:${right ? chosen : g.q}`;
+    if (right) {
+        g.solved = g.react = true;
         window.Sfx.right();
         answerCell().classList.add('won');
         if (!g.misses) {
@@ -596,12 +619,11 @@ function checkRound() {
             fly.addEventListener('animationend', () => fly.remove());
             document.querySelector('.calc-wheels-deck').append(fly);
         }
-        // Реакция парня встаёт сама, и весь разговор сразу разыгрывается
-        if (themeKind(currentTheme) === 'pairs') device.target.inner = Math.round(device.target.inner) + wrap6(g.q - Math.round(device.target.inner));
-        drawTask('Подошло! Слушайте весь разговор', 'ok');
+        g.note = null;
+        drawTask(`Подошло! Теперь ${device.mode === 'ruler' ? 'нижняя линейка' : 'внутреннее колесо'}: что скажет парень?`, 'ok');
         updateKeys();
         animate();
-        setTimeout(() => { if (device.game === g && g.solved && !window.Scene.busy) window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound }); }, 1000);
+        askAnswer();
     } else {
         if (!g.misses) { window.Learn.credit(id, false); g.errors++; }
         g.misses++;
@@ -620,7 +642,7 @@ function checkRound() {
 async function showDemo() {
     const g = device.game, run = {}, text = LearnCore.GAME_DEMO, pairs = themeKind(currentTheme) === 'pairs';
     const stage = document.querySelector('.calculator-device'), hand = document.getElementById('demoHand');
-    const q = Math.floor(Math.random() * 6), alive = () => device.game === g && g.demo === run;
+    const q = pick(questions().filter(i => !answerFits(i, wrap6(i + 4)))) ?? 0, alive = () => device.game === g && g.demo === run;
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const tell = line => new Promise(done => {
         drawTask(line);
@@ -630,21 +652,22 @@ async function showDemo() {
         const s = stage.getBoundingClientRect();
         hand.style.transform = `translate(${(x - s.left) / stageScale}px, ${(y - s.top) / stageScale}px)`;
     };
-    // Место на среднем колесе: turn это доля сектора от стрелки
-    const onRing = turn => {
+    // Место на колесе: turn это доля сектора от стрелки
+    const onRing = (turn, ring = 'middle') => {
+        const far = ring === 'middle' ? .36 : .21;
         const body = document.querySelector('#wheelsContainer .device-body')?.getBoundingClientRect();
-        if (body) return put(body.left + body.width * (.5 + .36 * Math.sin(turn * Math.PI / 3)), body.top + body.height * (.5 - .36 * Math.cos(turn * Math.PI / 3)));
-        const strip = document.querySelector('.strip-middle').getBoundingClientRect();
+        if (body) return put(body.left + body.width * (.5 + far * Math.sin(turn * Math.PI / 3)), body.top + body.height * (.5 - far * Math.cos(turn * Math.PI / 3)));
+        const strip = document.querySelector(`.strip-${ring}`).getBoundingClientRect();
         put(strip.left + strip.width / 2 + turn * STRIP_WIDTH * stageScale, strip.top + strip.height * .6);
     };
-    const drag = () => new Promise(done => {
-        const from = device.target.middle, start = performance.now();
+    const drag = (ring = 'middle') => new Promise(done => {
+        const from = device.target[ring], start = performance.now();
         const frame = now => {
             if (!alive()) return;
             const k = Math.min(1, Math.max(0, now - start) / 800), part = k * k * (3 - 2 * k);
-            device.pos.middle = device.target.middle = k < 1 ? from + part : from + 1;
+            device.pos[ring] = device.target[ring] = k < 1 ? from + part : from + 1;
             paint();
-            onRing(.5 - part);
+            onRing(.5 - part, ring);
             if (k < 1) requestAnimationFrame(frame); else done();
         };
         requestAnimationFrame(frame);
@@ -672,9 +695,13 @@ async function showDemo() {
     }
     await turning;
     if (!alive()) return;
-    const checking = tell(text.check), key = document.getElementById('keyCheck'), b = key.getBoundingClientRect();
-    hand.className = 'on glide';
-    put(b.left + b.width * .7, b.top + b.height * .2);
+    const key = document.getElementById('keyCheck'), toKey = () => {
+        const b = key.getBoundingClientRect();
+        hand.className = 'on glide';
+        put(b.left + b.width * .8, b.top + b.height * .2);
+    };
+    const checking = tell(text.check);
+    toKey();
     await checking;
     if (!alive()) return;
     hand.className = 'on press';
@@ -684,19 +711,30 @@ async function showDemo() {
     if (!alive()) return;
     window.Sfx.right();
     answerCell().classList.add('won');
-    g.note = null;
-    hand.className = 'on';
-    drawTask(text.go, 'ok');
-    await wait(600);
+    // Второй шаг: рамка переходит на внутреннее колесо
+    g.solved = g.react = true;
+    updateKeys();
+    await wait(500);
     if (!alive()) return;
-    hand.className = '';
-    await new Promise(done => window.Scene.tell(currentTheme, text.go, { onEnd: done }));
+    const replying = tell(text.reply);
+    hand.className = 'on glide';
+    onRing(.5, 'inner');
+    await wait(1700);
+    if (!alive()) return;
+    hand.className = 'on press';
+    await drag('inner');
+    hand.className = 'on';
+    await replying;
+    if (!alive()) return;
+    const going = tell(text.go);
+    toKey();
+    await going;
     if (alive()) endDemo();
 }
 function endDemo() {
-    localStorage.setItem('tn_gamedemo', '1');
+    localStorage.setItem('tn_gamedemo2', '1');
     document.getElementById('demoHand').className = '';
-    device.game.demo = null;
+    Object.assign(device.game, { demo: null, react: false, solved: false });
     window.Scene.stop();
     nextRound();
 }
@@ -713,9 +751,22 @@ function finishRound() {
     window.Sfx.win();
     if (onDone) return onDone(errors);
     window.Scene.prompt(errors ? `Игра пройдена, ошибок: ${errors}` : 'Все ответы найдены без ошибок!', {
-        state: 'ok', list: [['Закрыть', () => window.Scene.stop()], ['Сыграть ещё', () => startMission(), true]]
+        state: 'ok', list: [['Выбрать тему', window.Learn.pickTheme], ['Следующая тема', () => playTheme(window.Learn.nextTheme(currentTheme)), true]]
     });
 }
+
+// Смена темы: во время игры новая тема сразу начинается с первого вопроса
+function playTheme(id) {
+    window.Learn.openTheme(id);
+    loadTheme(id);
+    startMission();
+}
+window.chooseTheme = id => {
+    const playing = !!device.game;
+    if (playing) { stopMission(); playTheme(id); }
+    else { window.Learn.openTheme(id); loadTheme(id); }
+    window.Learn.openDevice();
+};
 
 function stopMission() {
     device.game = null;
@@ -783,7 +834,7 @@ function fitDevice() {
     stage.dataset.layout = layout;
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
-    stage.style.setProperty('--tv', `${playing ? Math.max(340, height - 84 - 96 - 668) : Math.max(390, height - 60 - 96 - 668)}px`);
+    stage.style.setProperty('--tv', `${playing ? Math.max(330, height - 64 - 80 - 92 - 650) : Math.max(390, height - 64 - 96 - 668)}px`);
     stage.style.transform = `translate(${(w - width * stageScale) / 2}px, ${(h - height * stageScale) / 2}px) scale(${stageScale})`;
     if (coachStep >= 0) drawCoach();
     else startCoach();
@@ -833,6 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
         animate();
     });
     on('keyCheck', checkRound);
+    on('keyTheme', () => window.Learn.pickTheme());
     on('keyHelp', () => {
         if (!device.game) return startMission(3, null, null, true);
         device.game.used.pop();   // после показа этот же раунд начинается заново

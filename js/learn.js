@@ -49,7 +49,8 @@ const LearnCore = (() => {
     // Показ игры: парень объясняет, рука крутит колесо
     const GAME_DEMO = {
         ask: 'Я спрашиваю, а девушка должна ответить.', find: 'Найдите на среднем колесе нужную фразу.',
-        turn: 'Крутите среднее колесо, пока нужный ответ не встанет под стрелку.', check: 'Теперь нажмите кнопку «Проверить».', go: 'Подошло! Теперь ваша очередь.'
+        turn: 'Крутите среднее колесо, пока нужный ответ не встанет под стрелку.', check: 'Теперь нажмите кнопку «Проверить».',
+        reply: 'Подошло! Теперь на внутреннем колесе выберите, что скажу я.', go: 'Нажмите ещё раз и послушайте весь разговор. Ваша очередь!'
     };
     const BASICS = [
         { ru: 'Привет', kk: 'Сәлем' }, { ru: 'Здравствуйте', kk: 'Сәлеметсіз бе' }, { ru: 'Как дела', kk: 'Қалыңыз қалай' },
@@ -616,7 +617,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             const panel = done => {
                 $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Игра на колёсах</h2>
                     <div class="ln-lamps" role="img" aria-label="Собрано диалогов: ${done} из 3">${[0, 1, 2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>
-                    <ol><li>Парень задаёт вопрос.</li><li>Поверните среднее колесо, чтобы ответ девушки встал под стрелку.</li><li>Нажмите «Проверить». Если подошло, они разыграют разговор.</li></ol>
+                    <ol><li>Парень задаёт вопрос.</li><li>Поверните среднее колесо, чтобы ответ девушки встал под стрелку.</li><li>Нажмите «Проверить». К вопросу может подойти несколько ответов.</li><li>Внутренним колесом выберите, что скажет парень, и послушайте весь разговор.</li></ol>
                     <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
             };
             window.startMission(3, errors => complete(theme, n, 3 - Math.min(2, errors), 10), panel);
@@ -655,6 +656,51 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <p>${stars < 3 ? 'Пройдите этап без ошибок, чтобы получить три звезды.' : ''} Сегодня набрано очков: ${progress.days[C.dayKey()] || 0}.</p>
             ${go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
             <button type="button" class="ln-btn ghost wide" data-home>К маршруту</button></section>`;
+    }
+
+    /* ---------- Выбор темы для колёс ---------- */
+    function pickTheme() {
+        let box = $('themePicker');
+        if (!box) {
+            box = document.createElement('dialog');
+            box.id = 'themePicker';
+            box.setAttribute('aria-label', 'Выбор темы');
+            document.body.append(box);
+            box.addEventListener('input', e => drawPicker(e.target.value));
+            box.addEventListener('click', e => {
+                const b = e.target.closest('button');
+                if (!b && e.target !== box) return;
+                box.close();
+                if (b?.dataset.theme) window.chooseTheme(b.dataset.theme);
+                if (b?.dataset.make) { if (window.Device.game) window.stopMission(); $(b.dataset.make).click(); }
+            });
+        }
+        window.Scene.stop();
+        box.innerHTML = `<header><h2>Выберите тему</h2><button type="button" aria-label="Закрыть">✕</button></header>
+            <input type="search" placeholder="Найти тему" aria-label="Найти тему"><div class="tp-body"><div class="tp-list"></div>
+            <footer><button type="button" class="ln-btn ghost" data-make="toggleConstructorBtn">Создать свою тему</button>
+            ${$('editConstructorBtn').style.display !== 'none' ? '<button type="button" class="ln-btn ghost" data-make="editConstructorBtn">Изменить эту тему</button>' : ''}</footer></div>`;
+        drawPicker('');
+        box.showModal();
+        box.querySelector('header button').focus();
+        box.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    }
+    function drawPicker(text) {
+        const find = C.norm(text), now = window.currentTheme;
+        const match = id => !find || C.norm(`${titleOf(id)} ${(window.WHEELS_LIBRARY[id].keywords || []).join(' ')}`).includes(find);
+        const groups = [...GROUPS].sort((a, b) => now.startsWith(b[0] + '_') - now.startsWith(a[0] + '_'));
+        $('themePicker').querySelector('.tp-list').innerHTML = groups.map(g => [g, themesOf(g[0]).filter(match)]).filter(([, ids]) => ids.length)
+            .map(([g, ids]) => `<h3>${g[1]}</h3><div>${ids.map(id => `<button type="button" data-theme="${esc(id)}" ${id === now ? 'aria-current="true"' : ''}>${esc(titleOf(id))}</button>`).join('')}</div>`).join('') || '<p>Такой темы пока нет. Её можно создать самому или попросить в ИИ-чате.</p>';
+    }
+    const nextTheme = id => { const list = themesOf(id.split('_')[0]); return list[(list.indexOf(id) + 1) % list.length]; };
+    // Маршрут переходит на ту же тему, что и колёса
+    function openThemeOnRoute(id) {
+        openTheme = id;
+        routed = id;
+        group = id.split('_')[0];
+        localStorage.setItem('tn_group', group);
+        checking = false;
+        if (view === 'learn' && !session) { endListen(); render(); }
     }
 
     /* ---------- Фразы: разговорник по ситуациям ---------- */
@@ -968,7 +1014,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     });
 
     return {
-        show, savePhrase, push, saveSet, removeSet, preload, get sets() { return liveSets(); },
+        show, pickTheme, nextTheme, titleOf, openTheme: openThemeOnRoute, savePhrase, push, saveSet, removeSet, preload, get sets() { return liveSets(); },
         openSet(id) { session = null; checking = false; group = 'own'; localStorage.setItem('tn_group', group); openTheme = id; window.loadTheme(id); show('learn'); },
         // На телефоне экран с персонажами встаёт над перепиской
         stageInChat() { chatStage = true; dock(); }, openDevice, credit, hush, say, canSay, get inLesson() { return !!session; },
