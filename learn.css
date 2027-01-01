@@ -292,9 +292,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .tv-far { height: min(74cqh, 84cqw); bottom: 0; right: max(-9cqw, calc(50% - 62cqh)); transform-origin: 50% 100%; }
 .tv-near { height: min(96cqh, 104cqw); bottom: -10cqh; left: max(-21cqw, calc(50% - 88cqh)); transform-origin: 40% 100%; }
 /* Лёгкий перевод резкости: лицо второго собеседника остаётся узнаваемым */
-[data-focus=near] .tv-far { filter: blur(.3cqmin) brightness(.88); }
+[data-focus=near] .tv-far { filter: blur(.2cqmin) brightness(.88); }
 [data-focus=near] .tv-near { transform: scale(1.03); }
-[data-focus=far] .tv-near { filter: blur(.45cqmin) brightness(.82); transform: translateX(-3cqw); }
+[data-focus=far] .tv-near { filter: blur(.22cqmin) brightness(.82); transform: translateX(-3cqw); }
 [data-focus=far] .tv-far { transform: scale(1.07); }
 .tv-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(125deg, #ffffff24, transparent 26%), radial-gradient(ellipse at center, transparent 62%, #0008); }
 .tv-play { position: absolute; right: 24px; top: 24px; width: 84px; height: 84px; border-radius: 50%; background: #061018b3; display: grid; place-items: center; }
