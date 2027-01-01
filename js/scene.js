@@ -47,12 +47,19 @@ window.Scene = (() => {
         set = place;
         for (const side of ['near', 'far']) {
             const [near, far, up] = VIEWS[place], x = ((side === 'near' ? near : far) - .1) / .8 * 100;
-            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="" style="top:${-up * 100}%;object-position:${Math.min(100, Math.max(0, x))}% 50%">`;
+            $(`.tv-${side}`).innerHTML = `<img class="place" fetchpriority="low" src="scene/bg_${place}.webp" alt="" style="top:${-up * 100}%;object-position:${Math.min(100, Math.max(0, x))}% 50%">`;
             $(`.tv-${side}`).append(actors[side].canvas);
             actors[side].load();
         }
     }
-    const silence = () => Object.values(actors).forEach(a => a.hush());
+    // Голос ещё загружается: телевизор «прогревается», чтобы тишина не выглядела поломкой
+    let warming = 0;
+    function warm(on) {
+        clearTimeout(warming);
+        if (on) warming = setTimeout(() => document.getElementById('tvScreen').classList.add('warm'), 300);
+        else document.getElementById('tvScreen').classList.remove('warm');
+    }
+    const silence = () => { warm(false); Object.values(actors).forEach(a => a.hush()); };
     function look(side) { document.getElementById('tvScreen').dataset.focus = side; }
     function caption(kk, ru) {
         $('.tv-sub b').textContent = kk || '';
@@ -87,25 +94,29 @@ window.Scene = (() => {
     // Персонаж произносит текст и зовёт done, когда голос закончил
     let run = 0, opened = -1e4, blocked = false;
     const unblock = () => { if (blocked) { blocked = false; hint(''); } };
-    function utter(text, who, done, { ru, slow, read } = {}) {
+    // begin: голос зазвучал, в этот же миг появляются слова и двигаются губы
+    function utter(text, who, done, { ru, slow, read, begin } = {}) {
         const time = Math.max(ru ? 1200 : 1700, text.length * 90), id = ++run;
         const end = () => { if (id !== run) return; run++; clearTimeout(timer); silence(); done?.(); };
         clearTimeout(timer);
+        const go = () => { warm(false); begin?.(); begin = null; };
         const voice = ru ? (who === 'far' ? 'w' : 'r') : (who === 'far' ? 'f' : 'm');
         const voiced = window.Device?.sound !== false && window.Learn.say(text, {
             voice, slow, onEnd: end,
             onStart: sound => {
                 if (id !== run) return;
+                go();
                 actors[who].speak(text, 0, sound);
                 clearTimeout(timer);
                 timer = setTimeout(end, time * 4);
             },
             onFail: e => {
                 if (id !== run) return;
-                if (e.name !== 'NotAllowedError') { hint('Голос не загрузился, проверьте интернет', 'warn'); return mute(); }
+                if (e.name !== 'NotAllowedError') return late();
                 // Браузер запретил звук: ждём касания и повторяем эту же фразу
                 clearTimeout(timer);
                 silence();
+                go();
                 hint('Нажмите, чтобы включить голос', 'warn');
                 blocked = true;
                 window.Sound.onOpen(() => { if (id === run) { opened = performance.now(); unblock(); utter(text, who, done, { ru, slow, read }); } });
@@ -113,19 +124,21 @@ window.Scene = (() => {
         });
         // Без записи казахскую фразу персонаж проговаривает беззвучно, перевод только читают
         const mute = () => {
+            go();
             if (!ru) actors[who].speak(text, time / 1000);
             clearTimeout(timer);
             timer = setTimeout(end, ru && !read ? 900 : time);
         };
-        if (voiced) timer = setTimeout(end, 15000);   // если голос не сообщит об окончании
+        const late = () => { if (id !== run) return; window.Learn.hush(); hint('Голос не загрузился, проверьте интернет', 'warn'); mute(); };
+        if (voiced) { warm(true); timer = setTimeout(late, 9000); }
         else mute();
     }
     // По-казахски и сразу по-русски тем же голосом: так фраза запоминается
-    function utterBoth({ kk, ru }, who, done, { slow, kkOnly } = {}) {
+    function utterBoth({ kk, ru }, who, done, { slow, kkOnly, begin } = {}) {
         utter(kk, who, () => {
             if (kkOnly || !russian || !ru) return done();
             timer = setTimeout(() => utter(ru, who, done, { ru: true }), 250);
-        }, { slow });
+        }, { slow, begin });
     }
 
     function step(n) {
@@ -145,7 +158,7 @@ window.Scene = (() => {
         const { kk, ru } = lines[n], who = n === 1 ? 'far' : 'near';
         look(who);
         if (options.mine === n) return yourTurn(kk, ru);
-        caption(kk, ru);
+        caption('', '');
         options.onLine?.(n);
         // Сначала раскрывается окно говорящего, потом персонаж начинает говорить
         timer = setTimeout(() => utterBoth({ kk, ru }, who, () => {
@@ -155,7 +168,7 @@ window.Scene = (() => {
             hint('Повторите вслух', 'ok');
             options.onRepeat?.(wait);
             timer = setTimeout(() => { hint(''); step(n + 1); }, wait);
-        }), 450);
+        }, { begin: () => caption(kk, ru) }), 450);
     }
 
     // Роль: реплику произносит сам человек, потом сравнивает себя с образцом
@@ -165,12 +178,11 @@ window.Scene = (() => {
         buttons([['Услышать ответ', () => {
             buttons(null);
             hint('');
-            caption(kk, ru);
             utter(kk, 'far', () => {
                 hint('Получилось сказать так же?');
                 const go = ok => { hint(''); options.onAnswer?.(ok); step(at + 1); };
                 buttons([['Пока нет', () => go(false)], ['Получилось', () => go(true), true]]);
-            });
+            }, { begin: () => caption(kk, ru) });
         }, true]]);
     }
 
@@ -193,13 +205,14 @@ window.Scene = (() => {
         prepare(theme);
         const who = item.circle === 'middle' ? 'far' : 'near';
         look(who);
-        caption(silentText ? '' : item.kk, kkOnly ? '' : item.ru);
+        caption('', '');
+        if (window.Device?.sound !== false && russian && !kkOnly && item.ru) window.Learn.preload(item.ru, who === 'far' ? 'w' : 'r')?.catch(() => {});
         if (window.Device?.sound === false) hint('Звук выключен, его включает ручка «Звук»', 'warn');
         playing(true);
         utterBoth(item, who, () => {
             if (onEnd) { stop(); return onEnd(); }
             timer = setTimeout(stop, 1200);
-        }, { slow, kkOnly });
+        }, { slow, kkOnly, begin: () => caption(silentText ? '' : item.kk, kkOnly ? '' : item.ru) });
     }
     // Парень объясняет по-русски. Слова показывает аппарат, под парнем остаётся его вопрос
     function tell(theme, text, { line, onEnd } = {}) {
@@ -244,5 +257,14 @@ window.Scene = (() => {
         });
         show();
     });
-    return { placeOf, prepare, play, speak, tell, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
+    // Подсказки говорит тот же парень с экрана
+    function host(on) {
+        look(on ? 'near' : '');
+        document.querySelector('.calculator-device').classList.toggle('hosting', on);
+        document.getElementById('tvScreen').classList.toggle('hosting', on);
+        silence();
+        actors.near.live(on);
+        return actors.near;
+    }
+    return { host, placeOf, prepare, play, speak, tell, stop, hint, prompt, get dialog() { return lines.length > 0; }, get busy() { return busy; }, get asking() { return options.mine === at && at >= 0; }, skip: () => { if (!blocked && performance.now() - opened > 700 && at >= 0 && options.mine !== at) step(at + 1); } };
 })();

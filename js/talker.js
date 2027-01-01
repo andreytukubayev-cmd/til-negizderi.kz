@@ -79,7 +79,7 @@ else window.Talker = (() => {
     const { FPS, guess, plan } = TalkerCore;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let levels = {};
-    const ready = fetch('audio/levels.json').then(r => r.json()).then(l => { levels = l; }).catch(e => console.warn('Громкость фраз не загружена:', e));
+    fetch('audio/levels.json', { priority: 'low' }).then(r => r.json()).then(l => { levels = l; }).catch(e => console.warn('Громкость фраз не загружена:', e));
 
     const VERTEX = 'attribute vec2 p; varying vec2 v; void main() { v = vec2(p.x + 1., 1. - p.y) / 2.; gl_Position = vec4(p, 0, 1); }';
     // Сдвигает и наклоняет голову, плечи остаются на месте; два кадра на стыке смешиваются
@@ -90,9 +90,32 @@ else window.Talker = (() => {
         }
         void main() { gl_FragColor = mix(texture2D(a, from(v, moveA, midA)), texture2D(b, from(v, moveB, midB)), fade); }`;
 
+    // Кадры общие для всех экранов с этим персонажем. Загружаются по четыре и уступают дорогу голосу
+    const pictures = new Map(), queue = [];
+    let active = 0;
+    function pump() {
+        if (window.Sound?.loading > 0) return setTimeout(pump, 120);
+        while (active < 4 && queue.length) {
+            active++;
+            queue.shift()().finally(() => { active--; pump(); });
+        }
+    }
+    function fetchPicture(url, urgent) {
+        if (!pictures.has(url)) pictures.set(url, new Promise((ok, no) => {
+            const job = async () => {
+                const img = new Image();
+                img.fetchPriority = urgent ? 'auto' : 'low';
+                img.src = url;
+                try { await img.decode(); ok(img); } catch (e) { pictures.delete(url); no(e); }
+            };
+            if (urgent) job(); else { queue.push(job); if (queue.length === 1) pump(); }
+        }));
+        return pictures.get(url);
+    }
+
     function create(name) {
         const canvas = Object.assign(document.createElement('canvas'), { className: 'face on', width: 640, height: 640 });
-        let clip = null, gl = null, set = null, textures = [], loading = null;
+        let clip = null, gl = null, set = null, textures = [], loading = null, first = null;
         let path = null, clock = null, alive = false, raf = 0, before = 0;
         let now = 0, old = 0, fade = 1, energy = 0, seen = [0, 0, 0];
 
@@ -121,10 +144,7 @@ else window.Talker = (() => {
         async function picture(i) {
             // На телефоне окно маленькое: берём уменьшенные кадры, они легче для связи и памяти
             const small = Math.min(window.innerWidth, window.innerHeight) < 720 ? 's/' : '';
-            const img = new Image();
-            if (i) img.fetchPriority = 'low';
-            img.src = `scene/${name}/${small}${String(i).padStart(2, '0')}.webp`;
-            await img.decode();
+            const img = await fetchPicture(`scene/${name}/${small}${String(i).padStart(2, '0')}.webp`, !i);
             const texture = gl.createTexture();
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -134,11 +154,15 @@ else window.Talker = (() => {
         }
         function load() {
             return loading ||= (async () => {
-                clip ||= await fetch(`scene/${name}/clip.json`).then(r => r.json());
-                start();
-                await picture(0);
-                draw();
-                await Promise.all(Array.from({ length: clip.count - 1 }, (_, i) => picture(i + 1)));
+                await (first = (async () => {
+                    clip ||= await fetch(`scene/${name}/clip.json`).then(r => r.json());
+                    start();
+                    await picture(0);
+                    draw();
+                })());
+                // Сначала редкие кадры по всему ролику: с ними рот уже двигается, пока грузятся остальные
+                const rank = i => i % 8 ? i % 4 ? i % 2 ? 3 : 2 : 1 : 0;
+                await Promise.all(Array.from({ length: clip.count - 1 }, (_, i) => i + 1).sort((a, b) => rank(a) - rank(b) || a - b).map(picture));
             })().catch(e => { loading = null; console.warn('Персонаж не загружен:', e); });
         }
         canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); textures = []; now = old = 0; });
@@ -157,6 +181,13 @@ else window.Talker = (() => {
             gl.uniform1f(set('fade'), fade);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
+        // Если кадр ещё не загружен, берём загруженный с похоже открытым ртом
+        function have(i) {
+            if (textures[i]) return i;
+            let best = 0;
+            for (let k = 0; k < clip.count; k++) if (textures[k] && Math.abs(clip.open[k] - clip.open[i]) < Math.abs(clip.open[best] - clip.open[i])) best = k;
+            return best;
+        }
         function tick(time) {
             raf = 0;
             if (!clip || !textures[0]) { if (alive) wake(); return; }
@@ -164,7 +195,7 @@ else window.Talker = (() => {
             before = time;
             // Губы чуть опережают звук, как у живого человека
             const at = path && clock ? Math.floor((clock() + 0.04) * FPS) : 0;
-            const next = path && clock ? path[Math.min(Math.max(at, 0), path.length - 1)] : 0;
+            const next = have(path && clock ? path[Math.min(Math.max(at, 0), path.length - 1)] : 0);
             if (next !== now && textures[next]) {
                 const near = Math.abs(next - now) <= 3 && now && next;
                 old = near ? next : now;
@@ -185,12 +216,14 @@ else window.Talker = (() => {
 
         return {
             canvas, load,
+            // Первого кадра достаточно, чтобы начать говорить
+            ready() { load(); return first || loading; },
             // Пока идёт диалог, персонаж слегка движется, даже когда слушает
             live(on) { alive = on && !calm.matches; if (!alive) path = null; wake(); },
             // sound: имя записи голоса и проигрыватель; без записи ритм берётся из текста
             async speak(text, seconds, sound) {
                 if (calm.matches) return;
-                await Promise.all([load(), ready]);
+                if (!textures[0]) { load(); await (first || loading); }
                 if (!clip) return;
                 const began = performance.now();
                 let base = null;

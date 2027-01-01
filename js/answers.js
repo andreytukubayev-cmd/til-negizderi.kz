@@ -6,7 +6,7 @@ const Answers = (() => {
         stud_stolovaya: ',025,,2,,', stud_aeroport: '4,,5,5,0,', stud_soveshanie: ',34,4,14,3,24', stud_biblioteka: ',025,03,2,0,012',
         stud_para: ',,,4,3,', stud_obshezhitie: ',,1,124,,', stud_sportzal: '4,5,,02,0,014', stud_dekanat: ',2,,024,12,0124',
         stud_vyhodnye: '45,0345,01345,5,015,3', stud_proekt: '134,,345,0,0,1', stud_stipendiya: '1,04,,,01,', stud_transport: '1,0,4,,2,0',
-        stud_bolnica: '25,,0,025,1,', prof_soveshanie: ',,,,,', prof_urok: ',03,,4,,4', prof_subbotnik: ',5,,,2,1',
+        stud_bolnica: '235,,03,025,1,', prof_soveshanie: ',,,,,', prof_urok: ',03,,4,,4', prof_subbotnik: ',5,,,2,1',
         prof_konferenciya: '3,23,3,,3,', prof_zhurnal: '2,2,01,,,3', prof_rodit_sobran: '5,,4,,2,0', prof_plan_otchet: '5,3,,5,15,0',
         prof_povishenie_kvalif: ',5,,,,', prof_stolovaya: ',,,5,,3', prof_konflikt_stud: '123,23,135,1,5,24', prof_konflikt_kollegi: '12,0,1,,,',
         spec_priem_grazhdan: '1,0,,,,', spec_planovoe_soveschanie: ',,,,1,', spec_proverka_kontrol: ',,4,5,2,0', spec_dokumentooborot: '5,3,,1,0,0',

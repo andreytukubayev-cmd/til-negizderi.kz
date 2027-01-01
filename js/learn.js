@@ -348,20 +348,23 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     /* ---------- Озвучка: готовые файлы из папки audio, их делает tools/make-audio.py ---------- */
     let recorded = new Set(), playId = 0, player = null;
-    fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
-        .catch(e => console.warn('Озвучка не загружена:', e));
+    // Пока список записей не пришёл, фразы ждут его, иначе готовую запись начал бы делать сервер
+    let listed = fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
+        .catch(e => console.warn('Озвучка не загружена:', e)).then(() => { listed = null; });
     const fileFor = (kk, voice) => (voice === 'r' ? ['r', 'w'] : voice === 'w' ? ['w', 'r'] : [voice, 'm', 'f']).filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
     // Для новых фраз голос делает наш сервер (api/voice.mjs). Если он недоступен, персонаж говорит без звука
     let voiceDown = false;
     const made = new Map();
     const canSay = kk => !!fileFor(kk) || !voiceDown;
     function preload(text, voice = 'm') {
+        if (listed) return listed.then(() => preload(text, voice) || Promise.reject(new Error('нет записи')));
         const name = fileFor(text, voice), key = name ? `audio/${name}.mp3` : `/api/voice?v=${voice}${/[rw]/.test(voice) ? '&n=2' : ''}&t=${encodeURIComponent(text)}`;
         if (!name && (voiceDown || text.length > 160)) return null;
         if (!made.has(key)) {
             if (made.size > 80) made.delete(made.keys().next().value);
             // Через fetch файл попадает в кэш и звучит без интернета
-            made.set(key, fetch(key).then(async r => {
+            window.Sound.loading++;
+            made.set(key, fetch(key, { priority: 'high' }).then(async r => {
                 if (!r.ok || !/^audio|octet/.test(r.headers.get('content-type') || 'audio')) throw new Error(r.status);
                 const blob = await r.blob();
                 return { name, blob, levels: name ? null : await window.Talker.measure(blob) };
@@ -369,7 +372,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 made.delete(key);
                 if (!name && !/^4/.test(e.message)) { voiceDown = true; setTimeout(() => { voiceDown = false; }, 60000); }
                 throw e;
-            }));
+            }).finally(() => { window.Sound.loading--; }));
         }
         return made.get(key);
     }
@@ -853,7 +856,18 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         window.Device.follow(item, type !== 'intro');
         if (type === 'intro' || type === 'listen') voicePhrase(item, type === 'listen');
         else window.Scene.stop();
+        // Голос следующего задания загружается, пока идёт это
+        fetchLines([s.plan[s.i + 1]?.item]);
         window.Guide?.visit();
+    }
+    // Заранее загружает голос фраз вместе с переводом
+    function fetchLines(items) {
+        if (window.Device?.sound === false) return;
+        for (const it of items.filter(Boolean)) {
+            const her = it.circle === 'middle';
+            preload(it.kk, her ? 'f' : 'm')?.catch(() => {});
+            if (it.ru) preload(it.ru, her ? 'w' : 'r')?.catch(() => {});
+        }
     }
     // Фразу всегда произносит персонаж на экране
     function voicePhrase(item, silentText, more) {

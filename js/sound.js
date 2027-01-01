@@ -94,5 +94,5 @@ window.Sound = (() => {
             source.start();
         });
     }
-    return { context, play, tick, stretch, onOpen(fn) { waiting = fn; } };
+    return { loading: 0, context, play, tick, stretch, onOpen(fn) { waiting = fn; } };
 })();

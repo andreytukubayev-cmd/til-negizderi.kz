@@ -1,34 +1,36 @@
 // Живые подсказки: парень объясняет голосом, рука показывает, куда нажать, остальное затемнено.
+// Где видно телевизор, парень говорит прямо с него, а слова идут субтитрами. Где телевизора нет, он в карточке.
+// Всё, что выделено рамкой, нажимается по-настоящему и ведёт показ дальше.
 // У каждой вкладки свой короткий показ: сам включается при первом открытии, потом по кнопке «?».
 const GuideCore = (() => {
     const HELLO = 'Здравствуйте! Здесь вы заговорите по-казахски: послушаете разговор и ответите сами.';
-    // at: что показать, act: человек нажимает это сам, quiet: сначала дождаться конца сцены
+    // at: что показать, act: человек нажимает это сам, end: нажал сам, значит дальше показывать не нужно, look: смотреть на телевизор, quiet: сначала дождаться конца сцены
     const START = { at: '.ln-hero > [data-stage]', text: 'Нажмите эту кнопку, и мы вместе разберём разговор.', act: true };
     const GUIDES = {
         hello: [{ text: HELLO }, { at: '.ln-choice', text: 'Где вам нужен казахский? Выберите, и я подберу разговоры.', act: true }, START],
         learn: [
-            { at: '.ln-stages', text: 'Это шаги одной темы. За каждый шаг вы получаете звёзды.' },
-            { at: '.calculator-device', text: 'А это колёса. Крутите их и собирайте свои разговоры.' },
+            { at: '.ln-stages', text: 'Это шаги одной темы. За каждый шаг вы получаете звёзды.', end: true },
+            { at: '.calculator-device', text: 'А это колёса. Крутите их и собирайте свои разговоры.', end: true },
             START
         ],
         lesson: [
-            { at: '#tvScreen', text: 'Смотрите на нас и слушайте. Каждую фразу повторите вслух.' },
-            { at: '.ln-opts', text: 'Выберите здесь верный ответ.' },
-            { at: '.ln-tiles', text: 'Нажимайте на слова по порядку, чтобы собрать фразу.' },
-            { at: '#foot [data-next]', text: 'Потом нажмите «Дальше».' }
+            { at: '#tvScreen', text: 'Смотрите на нас и слушайте. Каждую фразу повторите вслух.', look: true },
+            { at: '.ln-opts', text: 'Выберите здесь верный ответ.', act: true },
+            { at: '.ln-tiles', text: 'Нажимайте на слова по порядку, чтобы собрать фразу.', act: true },
+            { at: '#foot [data-next]', text: 'Потом нажмите «Дальше».', act: true }
         ],
         wheel: [
             { at: '#keyScene', text: 'Нажмите «Смотреть», и мы разыграем разговор с колёс.', act: true },
             { at: '[data-turn=middle]', text: 'Поверните колесо этой кнопкой или пальцем. Девушка ответит по-другому.', act: true, quiet: true },
             { at: '#keyTheme', text: 'Здесь меняют тему разговора.', quiet: true },
-            { at: '#keyGame', text: 'А это игра: я спрашиваю, вы ищете ответ. Попробуйте!' }
+            { at: '#keyGame', text: 'А это игра: я спрашиваю, вы ищете ответ. Попробуйте!', act: true }
         ],
         dict: [
             { at: '.ln-spot', text: 'Выберите, где вы сейчас, и я покажу готовые разговоры.', act: true },
             { at: '.ln-talk:first-of-type', text: 'Нажмите на разговор, и мы его произнесём.', act: true }
         ],
         chat: [
-            { at: '#chatForm', text: 'Напишите по-русски, что хотите сказать. Помощник переведёт или составит разговор.' },
+            { at: '#chatForm', text: 'Напишите по-русски, что хотите сказать. Помощник переведёт или составит разговор.', end: true },
             { at: '.msg-ideas', text: 'Или нажмите на готовую ситуацию.' }
         ],
         stats: [
@@ -43,12 +45,12 @@ if (typeof module !== 'undefined') module.exports = GuideCore;
 else window.Guide = (() => {
     const { GUIDES } = GuideCore;
     const seen = new Set((localStorage.getItem('tn_guide') || '').split(' ').filter(Boolean));
-    let run = null, man = null, frame = 0;
+    let run = null, man = null, portrait = null, frame = 0;
     const root = document.createElement('div'), $ = s => root.querySelector(s);
     root.id = 'guide';
     root.hidden = true;
-    root.innerHTML = `<div class="gd-block"></div><div class="gd-dim"></div><div class="gd-ring"></div>
-        <section class="gd-card" role="dialog" aria-label="Подсказка"><div class="gd-face"></div><p aria-live="polite"></p><div class="gd-keys"><button type="button" data-skip>Пропустить</button><button type="button" data-go>Дальше</button></div></section>
+    root.innerHTML = `<div class="gd-dim"></div><div class="gd-tv"></div><div class="gd-ring"></div>
+        <section class="gd-card" role="dialog" aria-label="Подсказка"><div class="gd-face"></div><p aria-live="polite"></p><span class="gd-wait"><i class="warmer"></i>Включаю голос…</span><div class="gd-keys"><button type="button" data-skip>Пропустить</button><button type="button" data-go>Дальше</button></div></section>
         <div class="gd-hand" aria-hidden="true"><svg viewBox="0 0 48 60"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></div>`;
 
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -62,14 +64,24 @@ else window.Guide = (() => {
         const x = Math.max(2, box.left, Math.min(...r(b => b.left)) - pad), y = Math.max(2, box.top, Math.min(...r(b => b.top)) - pad);
         return { x, y, r: Math.min(innerWidth - 2, box.right, Math.max(...r(b => b.right)) + pad), b: Math.min(innerHeight - 2, box.bottom - 2, Math.max(...r(b => b.bottom)) + pad) };
     }
+    // Телевизор виден целиком: парень говорит с него, вторая его копия не нужна
+    function screen() {
+        const r = document.getElementById('tvScreen').getBoundingClientRect();
+        return r.width > 120 && r.top >= -4 && r.bottom <= innerHeight + 4 && r.left >= -4 && r.right <= innerWidth + 4 ? { x: r.left, y: r.top, r: r.right, b: r.bottom } : null;
+    }
+    const hole = ({ x, y, r, b }, k) => `M${x + k} ${y}H${r - k}Q${r} ${y} ${r} ${y + k}V${b - k}Q${r} ${b} ${r - k} ${b}H${x + k}Q${x} ${b} ${x} ${b - k}V${y + k}Q${x} ${y} ${x + k} ${y}Z`;
     // Рамка, затемнение, карточка и рука следуют за элементом, даже если страница сдвинулась
     function place() {
         frame = requestAnimationFrame(place);
         if (!run || root.hidden) return;
-        const a = area(run.step?.at), W = innerWidth, H = innerHeight, card = $('.gd-card'), cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
+        const { step } = run, a = step.look ? null : area(step.at), tv = run.tv && screen(), W = innerWidth, H = innerHeight;
+        const card = $('.gd-card');
+        card.style.maxWidth = tv && tv.b - tv.y < 170 && tv.x > 260 ? `${tv.x - 20}px` : '';
+        const cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
         for (const s of ['.gd-ring', '.gd-hand']) $(s).hidden = !a;
-        $('.gd-dim').classList.toggle('dark', !a);   // с рамкой темноту даёт её тень: у неё круглые углы
-        $('.gd-dim').style.clipPath = a ? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${a.x}px ${a.y}px, ${a.r}px ${a.y}px, ${a.r}px ${a.b}px, ${a.x}px ${a.b}px, ${a.x}px ${a.y}px)` : '';
+        // Сквозь отверстия в затемнении видно и можно нажать. Телевизор только виден: его закрывает прозрачный щит
+        $('.gd-dim').style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z${a ? hole(a, 16) : ''}${tv ? hole(tv, 18) : ''}")`;
+        Object.assign($('.gd-tv').style, tv ? { display: 'block', transform: `translate(${tv.x}px, ${tv.y}px)`, width: `${tv.r - tv.x}px`, height: `${tv.b - tv.y}px` } : { display: 'none' });
         const middle = (n, size, max) => Math.max(8, Math.min(max - size - 8, n - size / 2));
         let x = (W - cw) / 2, y = (H - ch) / 2;
         if (a) {
@@ -79,24 +91,48 @@ else window.Guide = (() => {
             if (side === 'down' || side === 'up') { x = middle(cx, cw, W); y = side === 'down' ? a.b + gap : a.y - ch - gap; }
             else { y = middle(cy, ch, H); x = side === 'right' ? a.r + gap : a.x - cw - gap; }
             x = Math.max(8, Math.min(W - cw - 8, x)); y = Math.max(8, Math.min(H - ch - 8, y));
-            // Рука стоит в нижней правой части элемента и не закрывает карточку
-            $('.gd-hand').style.transform = `translate(${Math.min(W - 50, a.x + (a.r - a.x) * .72)}px, ${Math.min(H - 48, a.y + (a.b - a.y) * (a.b - a.y > 130 ? .5 : .55))}px)`;
+            // Рука показывает на первую кнопку из выделенных, а если нажимать не нужно, стоит у нижнего края
+            const first = step.act && found(step.at)[0].getBoundingClientRect();
+            const [hx, hy] = first ? [first.left + first.width * .72, first.top + first.height * .55] : [cx, a.b - 22];
+            $('.gd-hand').style.transform = `translate(${Math.min(W - 40, hx - 24)}px, ${Math.min(H - 48, hy)}px)`;
+        }
+        if (tv) {
+            // Субтитры под парнем: у нижнего края экрана, частью ниже него, если там нечего закрывать
+            const tall = tv.b - tv.y, low = Math.min(H - ch - 6, tv.b - (tall < 220 ? 6 : 46));
+            x = middle((tv.x + tv.r) / 2, cw, W);
+            y = a && low + ch > a.y - 4 && low < a.b && x < a.r && x + cw > a.x ? tv.b - ch - 8 : low;
+            // Совсем низкий экран закрывать нельзя: слова рядом с ним
+            if (tall < 170 && tv.x > cw + 16) { x = tv.x - cw - 8; y = tv.b - ch; }
         }
         card.style.transform = `translate(${x}px, ${y}px)`;
     }
 
-    // Голос и губы; без звука карточка остаётся столько, сколько нужно, чтобы прочитать
-    function tell(text) {
+    // Слова, губы и голос начинаются вместе. Пока голос загружается, видно, что всё работает
+    const say = text => card => { $('.gd-card').dataset.state = card; if (card === 'on') $('p').textContent = text; };
+    function tell(text, press) {
+        const mine = run, step = run.step, state = say(text);
+        const here = () => run === mine && run.step === step;
         return new Promise(done => {
-            const mine = run, end = () => { if (run === mine) man.hush(); done(); };
-            let timer = setTimeout(end, Math.max(2500, text.length * 75));
-            if (window.Device?.sound === false) return;
-            window.Learn.say(text, {
-                voice: 'r', onEnd: () => { clearTimeout(timer); end(); },
-                onStart: sound => { if (run !== mine) return; clearTimeout(timer); timer = setTimeout(end, 15000); man.speak(text, 0, sound); }
+            let timer = 0;
+            const end = () => { clearTimeout(timer); if (here()) man.hush(); done(); };
+            // Без звука карточка остаётся столько, сколько нужно, чтобы прочитать
+            const read = () => { clearTimeout(slow); if (!here()) return done(); state('on'); timer = setTimeout(end, Math.max(2500, text.length * 75)); };
+            state('off');
+            const slow = setTimeout(() => here() && state('wait'), 250);
+            if (window.Device?.sound === false) return read();
+            const voice = Promise.all([window.Learn.preload(text, 'r'), man.ready()]).then(([v]) => !!v, () => false);
+            press.then(() => { clearTimeout(slow); end(); });
+            Promise.race([voice, wait(6000).then(() => false)]).then(ok => {
+                if (!here()) return done();
+                if (!ok) return read();
+                window.Learn.say(text, {
+                    voice: 'r', onEnd: end, onFail: read,
+                    onStart: sound => { if (!here()) return; clearTimeout(slow); state('on'); timer = setTimeout(end, 15000); man.speak(text, 0, sound); }
+                }) || read();
             });
         });
     }
+    const fetchVoice = steps => { if (window.Device?.sound !== false) for (const s of steps) if (s) window.Learn.preload(s.text, 'r')?.catch(() => {}); };
     // Ждёт, пока на экране появится нужный элемент
     async function appear(at, mine) {
         for (let i = 0; i < 12 && run === mine; i++) {
@@ -106,43 +142,55 @@ else window.Guide = (() => {
         return false;
     }
     async function calm(mine) {
+        release();
         root.hidden = true;
         await wait(700);
-        while (run === mine && window.Scene.busy) await wait(200);
+        while (run === mine && (window.Scene.busy || document.querySelector('dialog[open]'))) await wait(200);
+    }
+    // Кто говорит: парень на телевизоре или его портрет в карточке
+    function release() {
+        if (run?.tv) window.Scene.host(false);
+        portrait?.live(false);
     }
     function show(step, last) {
         run.step = step;
-        $('p').textContent = step.text;
-        $('.gd-block').hidden = !!step.act;
-        $('[data-go]').hidden = !!step.act;
-        $('[data-go]').textContent = step.go || (last ? 'Понятно' : 'Дальше');
-        $('[data-skip]').hidden = last && !step.act;
+        const tv = run.tv = !!screen();
+        root.classList.toggle('hosted', tv);
         root.classList.toggle('act', !!step.act);
-        root.hidden = false;
+        if (tv) man = window.Scene.host(true);
+        else {
+            if (!portrait) { portrait = window.Talker.create('guy'); $('.gd-face').append(portrait.canvas); }
+            man = portrait;
+            man.load();
+            man.live(true);
+        }
+        $('[data-go]').hidden = !!step.act || tv && !step.go;
+        $('[data-go]').textContent = step.go || (last ? 'Понятно' : 'Дальше');
+        $('[data-skip]').hidden = last && !step.act && !tv;
         const el = step.at && found(step.at)[0], r = el?.getBoundingClientRect();
         if (r && (r.top < 50 || r.bottom > innerHeight - 70) && r.height < innerHeight * .6) el.scrollIntoView({ block: 'center' });
+        say(step.text)('on');
+        root.hidden = false;
     }
 
     async function start(name, ask) {
         stop();
         seen.add(name);
         localStorage.setItem('tn_guide', [...seen].join(' '));
-        const mine = run = { name };
-        if (!man) { man = window.Talker.create('guy'); $('.gd-face').append(man.canvas); }
-        man.load();
+        const mine = run = { name }, steps = GUIDES[name];
         window.Scene.stop();
         window.Learn.hush();
         cancelAnimationFrame(frame);
         place();
+        fetchVoice(steps.slice(0, 2));
         // Голос разрешён только после касания, поэтому знакомство начинается с кнопки
         if (ask) {
             show({ text: 'Здравствуйте! Показать, как здесь всё устроено?', go: 'Показать' });
             await new Promise(r => { mine.go = r; });
             if (run !== mine) return;
         }
-        man.live(true);
-        const steps = GUIDES[name];
         for (const [i, step] of steps.entries()) {
+            fetchVoice(steps.slice(i, i + 2));
             if (step.quiet) await calm(mine);
             if (run !== mine) return;
             // Новая страница появляется не сразу, а на этой всё уже видно
@@ -151,24 +199,24 @@ else window.Guide = (() => {
             const last = !steps.slice(i + 1).some(s => !s.at || found(s.at).length || step.act);
             const press = new Promise(r => { mine.go = r; });
             show(step, last);
-            const told = tell(step.text);
-            await (step.act ? press : Promise.race([press, last ? press : told.then(() => wait(900))]));
+            const told = tell(step.text, press);
+            await (step.act ? press : Promise.race([press, last && !run.tv ? press : told.then(() => wait(900))]));
             if (run !== mine) return;
             window.Learn.hush();
             man.hush();
-            if (step.act) { root.hidden = true; await wait(350); }
+            if (mine.hit) { mine.hit = false; release(); root.hidden = true; await wait(350); }
         }
-        if (run === mine) stop(true);
+        if (run === mine) { stop(true); visit(); }
     }
     function stop(done) {
         if (!run) return;
-        const { name } = run;
+        const { name, step } = run, own = done === true && step?.act;   // человек сам нажал кнопку урока: там уже своя фраза
+        if (!root.hidden) release();
         run = null;
         root.hidden = true;
         cancelAnimationFrame(frame);
-        man?.live(false);
-        if (done !== true || name === 'lesson') window.Learn.hush();
-        if (name === 'lesson') window.Learn.replay();   // показ прервал фразу урока, повторяем её
+        if (done !== true || name === 'lesson' && !own) window.Learn.hush();
+        if (name === 'lesson' && !own) window.Learn.replay();   // показ прервал фразу урока, повторяем её
     }
 
     // Какой показ подходит тому, что сейчас на экране
@@ -180,7 +228,7 @@ else window.Guide = (() => {
     function visit() {
         setTimeout(() => {
             const name = current();
-            if (!name || run || seen.has(name) || window.Device?.game || window.isConstructorMode || document.querySelector('dialog[open], .sidebar.open')) return;
+            if (!name || run || seen.has(name) || window.Device?.game && found('.calculator-device').length || window.isConstructorMode || document.querySelector('dialog[open], .sidebar.open')) return;
             const first = !seen.size;
             if (name === 'hello') seen.add('learn');
             start(name, first);
@@ -198,8 +246,10 @@ else window.Guide = (() => {
             if (e.target.closest('[data-skip]')) stop(); else if (e.target.closest('[data-go]')) run?.go?.();
         });
         // Нажатие на показанную кнопку срабатывает как обычно и ведёт показ дальше
-        document.addEventListener('click', e => { if (run?.step?.act && !root.hidden && e.target.closest?.(run.step.at)) run.go(); }, true);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
+        document.addEventListener('click', e => { if (run?.step?.at && !root.hidden && e.target.closest?.(run.step.at)) { if (run.step.end) return stop(true); run.hit = true; run.go(); } }, true);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) stop(); });
+        // Первые слова загружаются раньше, чем человек нажмёт «Показать»
+        if (!seen.size) fetchVoice(GUIDES.hello.slice(0, 2));
         visit();
     });
     return { visit, start, stop, get running() { return !!run; } };

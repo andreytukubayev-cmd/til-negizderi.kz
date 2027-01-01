@@ -294,8 +294,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 
 /* Живые подсказки: затемнение с окном, рамка, карточка с парнем и рука */
 #guide { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
-#guide > div, .gd-card { position: absolute; left: 0; top: 0; } .gd-block, .gd-dim { right: 0; bottom: 0; pointer-events: auto; } .gd-dim.dark { background: #0d1418c7; }
-.gd-ring { border: 4px solid #ffcf33; border-radius: 18px; box-shadow: 0 0 0 200vmax #0d1418c7; } #guide { overflow: hidden; }
+#guide > div, .gd-card { position: absolute; left: 0; top: 0; } .gd-dim { right: 0; bottom: 0; pointer-events: auto; background: #0d1418c7; } .gd-tv { pointer-events: auto; }
+.gd-ring { border: 4px solid #ffcf33; border-radius: 18px; } #guide { overflow: hidden; }
 .gd-card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 14px; align-items: center; width: min(400px, 100vw - 16px); padding: 12px 14px; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 12px 40px #0009; pointer-events: auto; }
 .gd-card p { font-size: 1.06rem; font-weight: 600; line-height: 1.32; text-wrap: pretty; }
 .gd-face { position: relative; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: #cfe3ea; } .gd-face canvas { position: absolute; left: 50%; top: -2px; width: 134px; height: 134px; transform: translateX(-50%); }
@@ -303,6 +303,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .gd-hand { width: 52px; z-index: 2; } .gd-hand svg { display: block; fill: #fff; stroke: #14202a; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 4px 6px #0009); transform-origin: 45% 0; } .act .gd-hand svg { animation: tap 1.1s ease-in-out infinite; }
 @keyframes tap { 0%, 55%, 100% { transform: none; } 30% { transform: translateY(5px) scale(.88); } }
 @media (max-height: 420px) { .gd-card { grid-template-columns: 60px minmax(0, 1fr); padding: 8px 12px; gap: 2px 12px; width: min(380px, 56vw); } .gd-face { width: 60px; height: 60px; } .gd-face canvas { width: 96px; height: 96px; } .gd-card p { font-size: .95rem; } }
+/* Слова под парнем на телевизоре, а не отдельная карточка */
+.hosted .gd-card { display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: min(440px, 100vw - 24px); gap: 4px 10px; padding: 10px 8px 6px 16px; border-radius: 16px; background: #10181df2; color: #fff; }
+.hosted .gd-face { display: none; } .hosted .gd-card p { flex: 1 1 200px; text-align: center; } .hosted .gd-keys { grid-column: auto; } .hosted .gd-keys [data-skip] { color: #c3d2d9; padding: 8px 12px; }
+.gd-wait { display: none; align-items: center; gap: 10px; font-weight: 600; } .gd-card[data-state=off] p, .gd-card[data-state=wait] p { display: none; } .gd-card[data-state=wait] .gd-wait { display: flex; } .hosted .gd-card[data-state=off] { visibility: hidden; }
+/* Ожидание голоса: три кольца крутятся, как колёса аппарата */
+.warmer { position: relative; display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(#ff6b5e 0 25%, #ffb52e 0 50%, #a678f5 0 75%, #4f8df7 0); animation: warmer 2.4s linear infinite; }
+.warmer::before, .warmer::after { content: ''; position: absolute; border-radius: 50%; inset: 15%; background: conic-gradient(#4fd1c5 0 33%, #ffcf33 0 66%, #8ce07f 0); animation: warmer 1.2s linear infinite reverse; } .warmer::after { inset: 34%; background: conic-gradient(#fff 0 50%, #c9d8ff 0); animation-duration: .7s; }
+@keyframes warmer { to { transform: rotate(1turn); } }
+#tvScreen.hosting > :not(.tv-split, .tv-glass) { visibility: hidden; }
+.tv-warm { display: none; position: absolute; inset: 0; place-items: center; background: repeating-linear-gradient(0deg, #ffffff12 0 2px, transparent 2px 6px); animation: warmth .5s steps(3) infinite; } .warm .tv-warm { display: grid; } .tv-warm .warmer { width: 84px; height: 84px; box-shadow: 0 0 0 6px #10181dcc; }
+@keyframes warmth { to { background-position: 0 6px; } }
 /* «?» на всех экранах на одном месте, справа вверху */
 #guideBtn { position: fixed; z-index: 60; top: 12px; left: calc(clamp(310px, 27vw, 450px) - 50px); width: 36px; height: 36px; border: 2px solid #9db2bb; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.05rem; font-weight: 800; line-height: 1; } #guideBtn::after { content: ''; position: absolute; inset: -6px; } #guideBtn:hover { border-color: var(--ink); }
 .constructing ~ #guideBtn { display: none; }
@@ -344,6 +355,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 [data-layout=B] .calc-display-line > span, [data-layout=C] .calc-display-line > span { flex: 0 0 82px; font-size: 13px; }
 [data-layout=B] .calc-display-line .lang-ru, [data-layout=C] .calc-display-line .lang-ru { font-size: 16px !important; }
 [data-layout=B] #deviceStatus, [data-layout=C] #deviceStatus { grid-area: tv; top: 30px; right: auto; left: 46px; background: #061018b3; padding: 5px 12px; border-radius: 14px; }
+.hosting:not([data-layout=A]) :is(.calc-screen-area, #deviceStatus) { visibility: hidden; }
 .playing:not([data-layout=A]) .calc-screen-area, .in-game:not([data-layout=A]) .calc-screen-area, .playing:not([data-layout=A]) #deviceStatus, .in-game:not([data-layout=A]) #deviceStatus { visibility: hidden; }
 
 [data-layout=C] .calc-screen-area { bottom: 116px; left: 22px; right: 22px; gap: 2px; } [data-layout=C] .calc-display-line .lang-kk { font-size: 20px !important; }
