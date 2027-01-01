@@ -154,6 +154,7 @@ function drawWheel(el, items, ring) {
 }
 
 function regenerateWheels() {
+    device.dragging = false;   // старые колёса исчезают вместе с незаконченным касанием
     const container = document.getElementById('wheelsContainer');
     if (!container || !window.dataset) return;
     const mode = window.isConstructorMode ? 'wheel' : device.mode;
@@ -232,7 +233,7 @@ function announce(ring) {
     setHot(null);
     setHot(ring, i);
     window.Scene.speak(currentTheme, { ...window.dataset[ring][i], circle: ring }, {
-        kkOnly: !!device.game && !device.game.help, onEnd: () => { device.speaking = false; setHot(null); if (device.game) { device.game.tried = true; askAnswer(); } }
+        kkOnly: !!device.game && !device.game.help && !device.game.solved, onEnd: () => { device.speaking = false; setHot(null); if (device.game) { device.game.tried = true; askAnswer(); } }
     });
 }
 
@@ -251,15 +252,23 @@ function sayPhrase(ring, i) {
     device.speaking = false;
     const item = window.dataset[ring][i];
     window.Scene.speak(currentTheme, { ...item, circle: ring }, {
-        kkOnly: !!device.game && !device.game.help, onEnd: () => { if (device.game) askAnswer(); }
+        kkOnly: !!device.game && !device.game.help && !device.game.solved, onEnd: () => { if (device.game) askAnswer(); }
     });
 }
 
 const followers = ring => device.linked || window.isConstructorMode ? RINGS : [ring];
-const ringLocked = ring => device.game && (ring !== 'middle' || device.game.solved);
+// В игре крутится одно колесо: сначала ответ, потом реакция
+const gameRing = g => g.react ? 'inner' : g.solved ? null : 'middle';
+const ringLocked = ring => !!device.game && ring !== gameRing(device.game);
+// Вместо молчания объясняем, какое колесо сейчас крутить
+function explainLock(ring) {
+    const g = device.game;
+    if (!g || !gameRing(g)) return;
+    drawTask(g.react ? 'Ответ уже есть. Крутите внутреннее колесо' : ring === 'inner' ? 'Сначала ответ на среднем колесе, потом реакция' : 'Вопрос задаёт парень. Крутите среднее колесо', 'note');
+}
 
 function turnTo(ring, target) {
-    if (ringLocked(ring)) return;
+    if (ringLocked(ring)) return explainLock(ring);
     const delta = target - device.target[ring];
     window.Scene.stop();
     window.Learn.hush();
@@ -289,6 +298,7 @@ function setupRing(el) {
 
     el.addEventListener('pointerdown', e => {
         if (e.button || window.isConstructorMode) return;
+        if (ringLocked(ring)) return explainLock(ring);   // чужое колесо не останавливает то, что ещё поворачивается
         cancelAnimationFrame(device.frame);
         for (const r of RINGS) device.target[r] = device.pos[r];
         drag = { last: place(e), x: e.clientX, y: e.clientY, moved: false, speed: 0, t: e.timeStamp };
@@ -333,7 +343,7 @@ function setupRing(el) {
             // Касание выделяет фразу и озвучивает её, крутят колёса кнопки под ними
             const i = sectorAt(e);
             // В игре нажатый ответ сам встаёт под вопрос
-            if (device.game && !ringLocked(ring) && i !== wrap6(device.target.middle)) {
+            if (device.game && !ringLocked(ring) && i !== wrap6(device.target[ring])) {
                 drag = null;
                 return turnTo(ring, device.target[ring] + wrap6(i - device.target[ring] + 3) - 3);
             }
@@ -348,6 +358,7 @@ function setupRing(el) {
     };
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);   // палец ушёл без отпускания: колесо всё равно встаёт точно
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag && !device.speaking) setHot(null); });
     el.addEventListener('keydown', e => {
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
@@ -421,7 +432,7 @@ function updateKeys() {
     const label = (id, text) => { key(id).querySelector('span').textContent = text; };
     label('keyMode', device.mode === 'ruler' ? 'Колёса' : 'Линейки');
     label('keyGame', g ? 'Выйти' : 'Играть');
-    label('keyCheck', g?.solved ? 'Дальше' : 'Да, подходит');
+    label('keyCheck', g?.react ? 'Так и скажет' : g?.solved ? 'Дальше' : 'Да, подходит');
     label('keyScene', g ? 'Вопрос ещё раз' : 'Смотреть');
     label('keyHelp', g ? 'Перевод' : 'Как играть');
     if (g) key('keyHelp').setAttribute('aria-pressed', g.help); else key('keyHelp').removeAttribute('aria-pressed');
@@ -432,16 +443,17 @@ function updateKeys() {
     key('keyCheck').hidden = !g;
     key('keySound').nextElementSibling.textContent = device.sound ? 'Звук' : 'Без звука';
     document.querySelector('[data-turn=middle]').firstChild.data = g ? 'Нет, другой' : 'Ответ';
-    for (const r of ['outer', 'inner']) document.querySelector(`[data-turn=${r}]`).hidden = !!g;
-    document.querySelector('[data-turn=middle]').hidden = !!g && g.solved;
+    document.querySelector('[data-turn=inner]').firstChild.data = g ? 'Другая' : 'Реакция';
+    for (const r of RINGS) document.querySelector(`[data-turn=${r}]`).hidden = !!g && r !== gameRing(g);
     for (const id of ['keyLink', 'keyMode', 'keyNext']) key(id).disabled = !!g;
-    for (const id of ['keyScene', 'keyHelp']) key(id).disabled = !!g?.solved;
+    for (const id of ['keyScene', 'keyHelp']) key(id).disabled = !!g?.solved && !(g.react && id === 'keyScene');
     drawTask();
     key('resetWheelsBtn').hidden = device.mode === 'ruler' || !!g || !!window.isConstructorMode;
     stage.classList.toggle('constructing', !!window.isConstructorMode);
     stage.classList.toggle('game', !!g && !g.solved && !g.help);
     stage.classList.toggle('in-game', !!g);
     stage.classList.toggle('solved', !!g?.solved);
+    stage.classList.toggle('react', !!g?.react);
     fitDevice();
 }
 
@@ -518,20 +530,22 @@ function drawTask(text, state) {
     const box = document.getElementById('gameTask'), g = device.game;
     box.hidden = !g;
     if (!g) return;
-    if (text) g.note = { text, state, at: wrap6(device.target.middle) };
+    const ring = gameRing(g) || 'inner';
+    if (text) g.note = { text, state, at: wrap6(Math.round(device.target[ring])) };
     // Замечание живёт, пока человек не повернул колесо
-    if (g.note && !g.solved && g.note.at !== wrap6(device.target.middle)) g.note = null;
-    const data = window.dataset, now = data.middle[wrap6(Math.round(device.target.middle))], pairs = themeKind(currentTheme) === 'pairs';
+    if (g.note && gameRing(g) && g.note.at !== wrap6(Math.round(device.target[ring]))) g.note = null;
+    const data = window.dataset, now = data[ring][wrap6(Math.round(device.target[ring]))], pairs = themeKind(currentTheme) === 'pairs';
     const tidy = s => s.replace(/[.\s]+$/, '');
     const small = box.querySelector('small'), line = box.querySelector('p');
     box.dataset.state = g.note?.state || '';
-    small.textContent = `${g.done + 1} из ${g.rounds}. ` + (g.note?.text || (pairs ? 'Подходит ли ответ девушки?' : `Нужно сказать: «${tidy(data.middle[g.q].ru)}». Это оно?`));
+    small.textContent = `${g.done + 1} из ${g.rounds}. ` + (g.note?.text || (g.react ? 'Что на это скажет парень? Выберите любую реакцию' : pairs ? 'Подходит ли ответ девушки?' : `Нужно сказать: «${tidy(data.middle[g.q].ru)}». Это оно?`));
     line.innerHTML = `<b lang="kk">${escapeMarkup(now.kk)}</b>${g.help || g.solved ? ` <span>${escapeMarkup(now.ru)}</span>` : ''}`;
 }
 
 // Вопрос парня: сам звучит в начале и по кнопке «Вопрос ещё раз»
 function askQuestion() {
     const g = device.game;
+    if (g?.react) return window.Scene.play(currentTheme, currentDialog().slice(0, 2), { onEnd: askAnswer });
     if (!g || g.solved) return;
     if (themeKind(currentTheme) === 'pairs') window.Scene.play(currentTheme, [window.dataset.outer[g.q]], { onEnd: askAnswer });
     else askAnswer();
@@ -540,7 +554,7 @@ function askQuestion() {
 function nextRound() {
     const g = device.game, free = [0, 1, 2, 3, 4, 5].filter(i => !g.used.includes(i));
     const q = free[Math.floor(Math.random() * free.length)];
-    Object.assign(g, { q, solved: false, misses: 0, help: g.done === 0, note: null });
+    Object.assign(g, { q, solved: false, misses: 0, help: g.done === 0, note: null, react: false });
     g.used.push(q);
     mixColors();
     regenerateWheels();
@@ -557,6 +571,7 @@ function nextRound() {
 // Вопрос остаётся на экране, пока человек ищет ответ
 function askAnswer() {
     const g = device.game;
+    if (g?.react) return window.Scene.prompt('', { line: currentDialog()[1], side: 'far' });
     if (!g || g.solved) return;
     const pairs = themeKind(currentTheme) === 'pairs';
     window.Scene.prompt('', { line: pairs ? window.dataset.outer[g.q] : null, side: pairs ? 'near' : '' });
@@ -565,6 +580,19 @@ function askAnswer() {
 function checkRound() {
     const g = device.game;
     if (!g) return;
+    if (g.react) {
+        // Любая реакция принимается: к ответу часто подходит несколько
+        g.react = false;
+        g.note = { text: 'Ваш разговор готов, слушайте', state: 'ok' };
+        device.announce = null;
+        device.speaking = false;
+        setHot(null);
+        window.Scene.stop();
+        window.Sfx.right();
+        updateKeys();
+        setTimeout(() => { if (device.game === g && g.solved && !g.react) window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound }); }, 500);
+        return;
+    }
     if (g.solved) return finishRound();
     device.announce = null;
     device.speaking = false;
@@ -578,11 +606,12 @@ function checkRound() {
         if (themeKind(currentTheme) === 'pairs') device.target.inner = Math.round(device.target.inner) + wrap6(g.q - Math.round(device.target.inner));
         setStatus(g.misses ? 'Верно!' : 'Верно! +2 очка', 'ok');
         setHot(null);
-        g.note = { text: 'Верно! Вот весь разговор', state: 'ok' };
+        g.react = true;
+        drawTask('Верно! Что на это скажет парень?', 'ok');
         updateKeys();
         animate();
-        const show = () => { if (device.game === g && g.solved) window.Scene.play(currentTheme, currentDialog(), { onEnd: finishRound }); };
-        setTimeout(show, 900);
+        // Девушка произносит найденный ответ, дальше очередь внутреннего колеса
+        setTimeout(() => { if (device.game === g && g.react && !window.Scene.busy) window.Scene.speak(currentTheme, { ...window.dataset.middle[g.q], circle: 'middle' }, { onEnd: askAnswer }); }, 700);
     } else {
         if (!g.misses) { window.Learn.credit(id, false); g.errors++; }
         g.misses++;

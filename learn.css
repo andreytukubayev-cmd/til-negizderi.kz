@@ -266,6 +266,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
 .in-game .middle-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; }
 .in-game .outer-wheel { box-shadow: none; }
+.react .inner-wheel .segment-cell, .react .strip-inner .strip-cell { opacity: 1; } .react .inner-wheel { box-shadow: 0 0 0 6px #ffcf33, 0 0 26px #ffcf3399; }
+.solved .middle-wheel { box-shadow: 0 0 0 3px #14202a; } .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .3; } .solved .middle-wheel [aria-current], .solved .strip-middle .current { opacity: 1; }
 
 /* Пока человек отвечает в уроке, колёса не подсказывают */
 .quiz .wheel text, .role .wheel text, .role .strip-cell > *, .quiz .strip-cell > *, .quiz #wheelsDisplay .txt-box { visibility: hidden; }
@@ -330,8 +332,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 #gameTask { padding: 10px 20px 8px; background: #14202a; border-top: 2px solid #0a0e11; text-align: center; display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.2; z-index: 46; }
 #gameTask[hidden] { display: none; }
 #gameTask small { font-size: 18px; font-weight: 600; color: #c5d2da; } #gameTask p { margin: 3px 0 0; font-size: 20px; color: #fff; text-wrap: balance; } #gameTask b { font-size: 25px; color: #ffd84d; margin-right: 6px; }
-#gameTask[data-state=warn] { background: #7a2a1f; } #gameTask[data-state=ok] { background: #1f6b34; } #gameTask[data-state] small { color: #fff; }
-.in-game .turn-keys #keyCheck { background: #5ccf72; } .in-game .turn-keys [data-turn=middle] { background: #e9e3d3; } .in-game .turn-keys button { font-size: 25px; }
+#gameTask[data-state=warn] { background: #7a2a1f; } #gameTask[data-state=ok] { background: #1f6b34; } #gameTask[data-state=note] { background: #6b5200; } #gameTask[data-state] small { color: #fff; }
+.in-game .turn-keys #keyCheck { background: #5ccf72; } .in-game .turn-keys [data-turn=middle], .in-game .turn-keys [data-turn=inner] { background: #e9e3d3; } .in-game .turn-keys button { font-size: 25px; }
 .in-game[data-layout=B] { grid-template: "tv" var(--tv) "deck" minmax(0, 1fr) "task" 84px "turn" 96px / 660px; }
 .in-game[data-layout=B]::before, .in-game[data-layout=B] .calc-search-row, .in-game[data-layout=C] .calc-search-row { display: none; }
 .in-game[data-layout=B] #gameTask { grid-area: task; }
@@ -340,6 +342,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .in-game[data-layout=A] #gameTask p { display: none; } .in-game[data-layout=A] #gameTask small { font-size: 23px; color: #fff; }
 .in-game[data-layout=B] .tv-sub b { font-size: 25px; } .in-game[data-layout=C] .tv-sub b { font-size: 24px; } .in-game[data-layout=C] .tv-foot { padding-bottom: 8px; } .in-game[data-layout=B] .tv-sub span { font-size: 19px; } .in-game[data-layout=B] .tv-foot { padding-bottom: 10px; }
 .in-game[data-layout=A] #wheelsDisplay .calc-display-line:nth-child(3) { visibility: hidden; }
+.solved[data-layout=A] #gameTask p { display: block; } .solved[data-layout=A] #gameTask small { font-size: 18px; }
 
 /* Линейки */
 .rulers { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 12px 0; }

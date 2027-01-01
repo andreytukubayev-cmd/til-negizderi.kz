@@ -611,7 +611,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             const panel = done => {
                 $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">${esc(titleOf(theme))}</p><h2>Игра на колёсах</h2>
                     <div class="ln-lamps" role="img" aria-label="Собрано диалогов: ${done} из 3">${[0, 1, 2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div>
-                    <ol><li>Парень на экране задаёт вопрос.</li><li>Девушка отвечает тем, что стоит на среднем колесе.</li><li>Ответ к месту? Нажмите «Да, подходит». Если нет, нажмите «Нет, другой».</li></ol>
+                    <ol><li>Парень на экране задаёт вопрос.</li><li>Девушка отвечает тем, что стоит на среднем колесе.</li><li>Ответ к месту? Нажмите «Да, подходит». Если нет, нажмите «Нет, другой».</li><li>Потом внутренним колесом выберите, что скажет парень, и послушайте весь разговор.</li></ol>
                     <p class="ln-note">Не поняли фразу? Нажмите «Перевод».</p>
                     <button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
             };
