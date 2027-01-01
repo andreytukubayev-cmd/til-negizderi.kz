@@ -7,7 +7,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY  — секретный ключ Supabase: общий кэш и точные лимиты
 //   AI_DAILY_LIMIT             — необязательно: запросов к ИИ в сутки на весь сайт (150)
 
-import { baseState, db, identify, sameSite, serviceKey, sha, take } from './_lib.mjs';
+import { GUEST_FREE, USER_LIMIT, baseState, db, identify, sameSite, serviceKey, sha, take, used } from './_lib.mjs';
 
 const MODEL = 'deepseek-flash';
 const MAX_MESSAGE = 300;
@@ -97,15 +97,19 @@ export default async function handler(req, res) {
   if (!process.env.DEEPSEEK_API_KEY) return fail(res, 500, 'config', 'ИИ не настроен');
 
   const who = await identify(req);
-  if (!await take(who.key, who.limit)) {
-    return fail(res, 429, 'limit', who.guest
-      ? 'На сегодня бесплатные запросы к ИИ закончились. Войдите через Google, чтобы получить ещё.'
-      : 'На сегодня ваши запросы к ИИ закончились. Завтра они появятся снова.');
+  // Вход был, но проверить его не вышло: не просим войти ещё раз
+  if (who.unsure) return fail(res, 503, 'auth', 'Не удалось проверить вход. Попробуйте ещё раз через минуту.');
+  const spent = who.guest ? Number(/(?:^|;\s*)tn_free=(\d+)/.exec(req.headers.cookie || '')?.[1]) || 0 : 0;
+  if (who.guest && (spent >= GUEST_FREE || !await take(who.key, who.limit))) {
+    return fail(res, 429, 'login', `Бесплатные фразы без входа закончились. Войдите через Google, и будет до ${USER_LIMIT} фраз в сутки.`);
+  }
+  if (!who.guest && !await take(who.key, who.limit)) {
+    return fail(res, 429, 'limit', `На сегодня ваши ${USER_LIMIT} фраз закончились. Завтра они появятся снова, а уроки, колёса и готовые фразы работают без ограничений.`);
   }
   // Гостям две трети общего запаса: незнакомцы не смогут оставить без ИИ тех, кто вошёл
   const total = Number(process.env.AI_DAILY_LIMIT) || 150;
   if (who.guest && !await take('guests', Math.ceil(total * 2 / 3))) {
-    return fail(res, 429, 'limit', 'Сегодня запросы для гостей закончились. Войдите через Google, чтобы продолжить.');
+    return fail(res, 429, 'login', 'Сегодня запросы для гостей закончились. Войдите через Google, чтобы продолжить.');
   }
   if (!await take('all', total)) {
     return fail(res, 429, 'limit', 'Сегодня ИИ уже ответил на максимум вопросов. Завтра он снова будет доступен.');
@@ -138,7 +142,11 @@ export default async function handler(req, res) {
       return fail(res, 502, 'ai', 'Диалоги не сложились. Попробуйте ещё раз');
     }
     if (choice.finish_reason === 'stop') await writeCache(hash, reply);
-    return res.status(200).json({ success: true, reply });
+    // Остаток показываем в чате. Гостю засчитываем только удачный ответ
+    if (who.guest) res.setHeader('Set-Cookie', `tn_free=${spent + 1}; Path=/api; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`);
+    const gone = who.guest ? spent + 1 : await used(who.key);
+    const limit = who.guest ? GUEST_FREE : USER_LIMIT;
+    return res.status(200).json({ success: true, reply, guest: who.guest, limit, left: gone === null ? null : Math.max(0, limit - gone) });
   } catch (e) {
     console.error('DeepSeek:', e.message);
     return fail(res, 502, 'ai', 'ИИ временно недоступен');
