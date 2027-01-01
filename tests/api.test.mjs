@@ -54,3 +54,13 @@ test('ответ из общего кэша не тратит запрос к И
     assert.equal(r.reply, 'из кэша'); assert.equal(urls.length, 1); assert.match(urls[0], /ai_cache/);
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
+test('набор диалогов проходит, если в нём все 18 реплик', async () => {
+    process.env.AI_DAILY_LIMIT = '200';
+    const h = await load(), say = { 'В': 'Дәрі бар ма', 'О': 'Иә, бар', 'Р': 'Рахмет сізге' };
+    const set = ['Тема: Аптека = Дәріхана', ...Array.from({ length: 18 }, (_, i) => { const k = 'ВОР'[i % 3]; return `${k}: ${say[k]} = Реплика по-русски`; })];
+    const reply = lines => { global.fetch = async () => new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: lines.join('\n') } }] })); };
+    reply(set);
+    assert.equal((await call(h, { message: 'аптека', mode: 'dialogs' }, { 'x-real-ip': '7.7.7.7' })).status, 200);
+    reply(set.slice(0, 10));
+    assert.equal((await call(h, { message: 'аптека два', mode: 'dialogs' }, { 'x-real-ip': '7.7.7.7' })).status, 502);
+});

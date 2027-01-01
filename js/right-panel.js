@@ -734,7 +734,7 @@ window.findAndRenderTheme = function(aiSuggestedWord) {
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof getAllThemes === 'function') {
         const allThemes = getAllThemes();
-        if (allThemes.length > 0 && !currentTheme) {
+        if (allThemes.length > 0 && !getThemeData(currentTheme)) {
             loadTheme(allThemes[0]);
         }
     }

@@ -131,7 +131,7 @@ export default async function handler(req, res) {
       return fail(res, 502, 'ai', 'ИИ временно недоступен');
     }
     // Набор не по форме не отдаём и не запоминаем
-    if (mode === 'dialogs' && !/^Отказ/i.test(reply) && (reply.match(/^\W*[ВОР]\s*\d*\s*:.+=.+$/gm) || []).length < 18) {
+    if (mode === 'dialogs' && !/^Отказ/i.test(reply) && (reply.match(/^[^\p{L}\n]*[ВОР]\s*\d*\s*:.+=.+$/gmu) || []).length < 18) {
       console.error('Диалоги не по форме:', choice.finish_reason);
       return fail(res, 502, 'ai', 'Диалоги не сложились. Попробуйте ещё раз');
     }
