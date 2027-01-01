@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import ESpeak from 'espeak-ng';
 import * as ort from 'onnxruntime-web/wasm';
-import { identify, sameSite, take } from './_lib.mjs';
+import { identify, sameSite, take, usedInMonth } from './_lib.mjs';
 
 // m и f говорят по-казахски, r и w по-русски. Женского русского голоса с подходящей лицензией и размером нет,
 // поэтому w это тот же диктор с поднятым тоном: говорит медленнее, а проигрывается быстрее
@@ -17,7 +17,10 @@ const VOICES = {
 };
 const MAX_TEXT = 160;
 const PERSON_LIMIT = 200;   // новых фраз в сутки на человека или адрес
-const SITE_LIMIT = 600;      // бесплатный тариф Vercel даёт ограниченное время процессора в месяц
+// Фраза занимает процессор примерно на 2,5 секунды, бесплатно даётся 4 часа за 30 дней, это около 5700 фраз.
+// Если их превысить, Vercel остановит весь сайт, поэтому держим запас. На платном тарифе границы можно поднять
+const SITE_LIMIT = Number(process.env.VOICE_DAILY_LIMIT) || 400;
+const MONTH_LIMIT = Number(process.env.VOICE_MONTH_LIMIT) || 3500;
 const file = name => join(process.cwd(), 'voices', name);
 
 ort.env.wasm.numThreads = 1;
@@ -81,6 +84,7 @@ export default async function handler(req, res) {
   if (!sameSite(req) || !(req.headers['sec-fetch-site'] || req.headers.referer)) return fail(403, 'Запрос с другого сайта');
   const text = String(req.query.t || '').replace(/\s+/g, ' ').trim(), voice = Object.hasOwn(VOICES, req.query.v) ? req.query.v : 'm';
   if (!text || text.length > MAX_TEXT || !/\p{Script=Cyrillic}/u.test(text)) return fail(400, 'Нужна фраза на казахском или русском');
+  if (await usedInMonth('voice:all') >= MONTH_LIMIT) return fail(429, 'В этом месяце озвучка новых фраз закончилась');
   const who = await identify(req);
   if (!await take(`voice:${who.key}`, PERSON_LIMIT) || !await take('voice:all', SITE_LIMIT)) return fail(429, 'На сегодня озвучка новых фраз закончилась');
   try {

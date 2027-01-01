@@ -99,3 +99,20 @@ test('набор диалогов проходит, если в нём все 18
     reply(set.slice(0, 10));
     assert.equal((await call(h, { message: 'аптека два', mode: 'dialogs' }, { 'x-real-ip': '7.7.7.7' })).status, 502);
 });
+test('пачки кадров целы: все кадры персонажа, кроме первого', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const name of ['guy', 'girl']) for (const folder of ['', 's/']) {
+        const { count } = JSON.parse(readFileSync(`scene/${name}/clip.json`)), seen = new Set([0]);
+        for (const part of ['a', 'b']) {
+            const d = readFileSync(`scene/${name}/${folder}${part}.bin`), n = d.readUInt16LE(0);
+            let at = 2 + n * 6;
+            for (let k = 0; k < n; k++) {
+                const i = d.readUInt16LE(2 + k * 6), size = d.readUInt32LE(4 + k * 6);
+                assert.ok(d.subarray(at, at + size).equals(readFileSync(`scene/${name}/${folder}${String(i).padStart(2, '0')}.webp`)));
+                seen.add(i); at += size;
+            }
+            assert.equal(at, d.length);
+        }
+        assert.equal(seen.size, count);
+    }
+});

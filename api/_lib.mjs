@@ -75,6 +75,17 @@ export async function used(key) {
   return memory.get(`${day}:${key}`) ?? null;
 }
 
+// Сколько потрачено за последние 30 дней: бесплатный тариф Vercel считает процессор за месяц
+export async function usedInMonth(key) {
+  if (!serviceKey()) return 0;
+  try {
+    return (await db(`/rest/v1/ai_usage?key=eq.${encodeURIComponent(key)}&select=used`) || []).reduce((n, row) => n + row.used, 0);
+  } catch (e) {
+    console.error('Расход за месяц неизвестен:', e.message);
+    return 0;
+  }
+}
+
 // Кто спрашивает: проверенный пользователь или гость по адресу
 export async function identify(req) {
   const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
