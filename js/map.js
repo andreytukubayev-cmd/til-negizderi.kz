@@ -79,9 +79,10 @@ else window.City = (() => {
     };
 
     // places: [{ id, name, stars, full }], here: выбранное место, next: куда ехать дальше
-    function draw(group, places, here, next) {
+    // evening: последний проход, весь город уже в огнях, won: финал пройден
+    function draw(group, places, here, next, { evening, won, open } = {}) {
         const day = DAYS[group], find = id => places.find(p => p.id === id), done = day.main.filter(([id]) => find(id)?.full).length;
-        const ready = day.main.findIndex(([id]) => !find(id)?.full), road = ready < 0 ? ROAD : ROAD.slice(0, ready + 1);
+        const ready = evening ? day.main.findIndex(([id]) => id === next) : day.main.findIndex(([id]) => !find(id)?.full), road = ready < 0 ? ROAD : ROAD.slice(0, ready + 1);
         const building = p => {
             const s = spot(group, p.id);
             if (!s) return '';
@@ -93,7 +94,7 @@ else window.City = (() => {
                 <g class="name">${label(p.name, 16)}</g></g>`;
         };
         const sides = places.filter(p => spot(group, p.id)?.side).map(p => spot(group, p.id));
-        return `<div class="city" data-time="${Math.min(3, Math.floor(done / 2.5))}"><svg viewBox="0 0 390 408" role="group" aria-label="Карта города: пройдено ${done} из 8 мест">
+        return `<div class="city" data-time="${evening ? 3 : Math.min(3, Math.floor(done / 2.5))}"><svg viewBox="0 0 390 408" role="group" aria-label="Карта города: пройдено ${done} из 8 мест">
             <rect class="ground" width="390" height="408"/>
             <path class="park" d="M288 96q52 10 102 0v62q-54 14 -100 -4zM0 196q48 8 96 2 14 26 -2 50 -48 8 -94 2zM168 292q34 -8 52 4v58q-26 10 -50 2z"/>
             <path class="river" d="M390 214C330 236 300 214 262 226S196 236 176 218 96 232 88 306 40 322 0 322"/>
@@ -102,7 +103,7 @@ else window.City = (() => {
             <path class="road-edge" d="M${points(ROAD)}"/><path class="road" d="M${points(ROAD)}"/><path class="road-mark" d="M${points(ROAD)}"/>
             ${road.length > 1 ? `<path class="passed" d="M${points(road)}"/>` : ''}
             ${places.map(building).join('')}
-            <g class="spot goal ${ready < 0 ? 'open' : ''}" transform="translate(${ROAD[8].join(' ')})" role="button" tabindex="0" data-goal aria-label="Финал дня"><rect class="touch" x="-47" y="-76" width="94" height="108"/><ellipse class="pad" cy="-2" rx="32" ry="9"/>${TOWER}<g class="name">${label('Финал', 16)}</g></g>
+            <g class="spot goal ${won || open ? 'open' : ''}" transform="translate(${ROAD[8].join(' ')})" role="button" tabindex="0" ${won || open ? 'data-final' : 'data-goal'} aria-label="Финал дня"><rect class="touch" x="-47" y="-76" width="94" height="108"/><ellipse class="pad" cy="-2" rx="32" ry="9"/>${TOWER}${won ? '<path class="won" transform="translate(-27 -50) scale(.72)" d="M12 2l3 6.6 7.1.8-5.3 4.8 1.5 7L12 17.6 5.7 21.2l1.5-7L1.9 9.4 9 8.6z"/>' : ''}<g class="name">${label('Финал', 16)}</g></g>
             <g class="man" aria-hidden="true"><path d="M0 0l-6 -9h12z" fill="#cb3b25"/><circle cy="-22" r="16" fill="#cb3b25"/><circle cy="-22" r="13.5" fill="#cfe3ea"/><clipPath id="manClip"><circle cy="-22" r="13.5"/></clipPath><image href="scene/guy/s/00.webp" x="-21" y="-37" width="42" height="42" clip-path="url(#manClip)"/></g>
         </svg><p class="city-note" role="status" hidden></p></div>`;
     }

@@ -26,3 +26,6 @@ test('полная лесенка в столовой, прежние звёзд
     assert.deepEqual(L.stagesOf(t), [0, 1, 2, 3, 5, 6, 4]);
     assert.deepEqual(L.stagesOf('stud_para'), [0, 1, 2, 3, 4]);
 });
+test('в финал ведут только места с разными ответами', () => {
+    for (const { main } of Object.values(City.DAYS)) for (const [id] of main) assert.equal(window.WHEELS_LIBRARY[id].middle.length, 6, id);
+});

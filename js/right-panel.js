@@ -635,8 +635,8 @@ function checkRound() {
         deck.classList.remove('shake');
         void deck.offsetWidth;
         deck.classList.add('shake');
-        if (g.misses > 1) setHot('middle', g.q);   // после второй ошибки показываем ответ
-        drawTask(g.misses > 1 ? 'Не подходит. Нажмите на белую фразу, это нужный ответ' : 'Не подходит, крутите дальше', 'warn');
+        if (g.misses > 1 && !g.exam) setHot('middle', g.q);   // после второй ошибки показываем ответ
+        drawTask(g.misses > 1 && !g.exam ? 'Не подходит. Нажмите на белую фразу, это нужный ответ' : 'Не подходит, крутите дальше', 'warn');
         askAnswer();
     }
 }

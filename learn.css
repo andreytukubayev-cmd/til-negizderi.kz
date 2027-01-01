@@ -568,3 +568,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 body:has(#guide:not([hidden])) .ln-tour { display: none; }
 .ln-welcome .ln-tour { margin-top: 16px; }
 .tv-stars .off { display: none; }
+
+/* ---------- Финал и грамота ---------- */
+.ln-final .ln-lamps i.off { background: #ff9d8f; }
+.ln-diploma { padding: 20px 16px; } .ln-diploma canvas { display: block; width: 100%; max-width: 640px; margin: 0 auto 14px; border-radius: 10px; box-shadow: 0 6px 22px #0003; } .ln-diploma .ln-search { margin-bottom: 10px; }
+#learnBadges u { text-decoration: none; } @media (max-width: 430px) { #learnBadges u { display: none; } }

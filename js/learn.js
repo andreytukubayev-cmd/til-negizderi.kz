@@ -446,8 +446,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     /* ---------- Шапка и разделы ---------- */
     function renderHeader() {
         const today = progress.days[C.dayKey()] || 0, days = C.streak(progress);
-        const stars = Object.values(progress.lessons).reduce((sum, n) => sum + n, 0), done = Math.min(1, today / progress.goal);
-        $('learnBadges').innerHTML = C.isEmpty(progress) ? '' : `<span aria-label="Очки за сегодня: ${today}, цель ${progress.goal}"><i class="ln-ring" style="--done:${done * 360}deg"></i><b>${today}</b>${done < 1 ? ` из ${progress.goal}` : ''}</span>
+        const stars = Object.entries(progress.lessons).reduce((sum, [k, n]) => k.includes('_final:') ? sum : sum + n, 0), done = Math.min(1, today / progress.goal);
+        $('learnBadges').innerHTML = C.isEmpty(progress) ? '' : `<span aria-label="Очки за сегодня: ${today}, цель ${progress.goal}"><i class="ln-ring" style="--done:${done * 360}deg"></i><b>${today}</b>${done < 1 ? `<u> из ${progress.goal}</u>` : ''}</span>
             ${stars ? `<span aria-label="Всего звёзд: ${stars}"><em>★</em><b>${stars}</b></span>` : ''}
             ${days > 1 ? `<span class="ln-days"><b>${days}</b> ${plural(days, 'день', 'дня', 'дней')} подряд</span>` : ''}`;
     }
@@ -562,6 +562,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     let routed = null;
     function renderRoute() {
         if (listening) return drawListen();
+        if (final?.n < 8) return drawFinal();
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
         if (!window.Learn) return;
         const extra = g => ['own', 'custom'].includes(g) && !themesOf(g).length;
@@ -582,9 +583,10 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if ((!narrow.matches || routed !== id) && window.currentTheme !== id && !window.Device?.game && !window.isConstructorMode) window.loadTheme(id);
         routed = id;
         const spot = window.City.spot(shown, id), most = t => C.stagesOf(t).length * 3;
-        const map = window.City.has(shown) ? window.City.draw(shown, themes.map(t => ({ id: t, name: titleOf(t), stars: C.themeStars(progress, t), full: C.nextStage(progress, t) < 0 })), id, current) : '';
+        const map = window.City.has(shown) ? window.City.draw(shown, themes.map(t => ({ id: t, name: titleOf(t), stars: C.themeStars(progress, t), full: C.nextStage(progress, t) < 0 })), id, current, { won: finalBest(shown) >= PASS, open: finalOpen(shown) }) : '';
         $('learnView').innerHTML = `
             <section class="ln-hero ${map ? 'with-map' : ''}">
+                ${map && finalOpen(shown) ? `<button type="button" class="ln-tour" data-final>${finalBest(shown) >= PASS ? 'Ваша грамота' : 'Финал: пройти вечер без подсказок'}</button>` : ''}
                 ${map && !localStorage.getItem('tn_tour') ? tourButton('Показать, как всё работает') : ''}
                 <div class="ln-now"><div><p class="ln-kicker">${!spot ? `Тема ${themes.indexOf(id) + 1} из ${themes.length}` : spot.side ? 'По пути' : `${spot.time}, место ${spot.main + 1} из 8`}</p><h2>${esc(titleOf(id))}</h2></div>
                     ${C.themeStars(progress, id) ? `<small aria-label="Звёзд за тему: ${C.themeStars(progress, id)} из ${most(id)}"><em>★</em> ${C.themeStars(progress, id)} из ${most(id)}</small>` : ''}</div>
@@ -641,6 +643,68 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             window.Guide?.start('finish');
         }, null, '', true);
         if (narrow.matches) show('wheel');
+    }
+    /* ---------- Финал: вечером человек проходит все восемь мест без перевода, по одному разговору ---------- */
+    const PASS = 6, preview = new URLSearchParams(location.search).has('final');   // ?final=1 показывает финал заранее, ничего не записывая
+    let final = null;
+    const mainPlaces = g => (window.City.days[g]?.main || []).map(m => m[0]);
+    const finalBest = g => progress.lessons[`${g}_final:0`] || 0;
+    const finalOpen = g => !!mainPlaces(g).length && (preview || finalBest(g) >= PASS || mainPlaces(g).every(t => C.nextStage(progress, t) < 0));
+    function openFinal() {
+        const g = window.City.has(group) ? group : 'stud';
+        if (finalBest(g) >= PASS) return drawDiploma(g, finalBest(g));
+        final = { g, n: 0, right: 0 };
+        drawFinal();
+        window.Guide?.start('final');
+    }
+    function drawFinal() {
+        const { g, n, right } = final, list = mainPlaces(g), id = list[n];
+        endListen();
+        session = null;
+        dock();
+        $('learnView').innerHTML = `<section class="ln-hero ln-final with-map"><div class="ln-now"><div><p class="ln-kicker">Вечер, место ${n + 1} из 8</p><h2>${esc(titleOf(id))}</h2></div></div>
+            <button type="button" class="ln-btn wide ln-start" data-final-go>${n ? 'Дальше' : 'Начать'}</button>
+            <div class="ln-lamps" role="img" aria-label="Верно с первого раза: ${right}">${list.map((_, i) => `<i class="${final.log?.[i] === true ? 'on' : final.log?.[i] === false ? 'off' : ''}"></i>`).join('')}</div>
+            ${window.City.draw(g, themesOf(g).map(t => ({ id: t, name: titleOf(t), stars: 0, full: list.indexOf(t) >= 0 && list.indexOf(t) < n })), id, id, { evening: true })}
+            <button type="button" class="ln-btn ghost wide" data-abort>Прервать</button></section>`;
+        $('learnView').scrollTop = 0;
+        window.City.go(g, id);
+    }
+    function playFinal() {
+        const run = final, theme = mainPlaces(run.g)[run.n];
+        if (window.Device?.game) window.stopMission();
+        window.loadTheme(theme);
+        $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">Вечер, место ${run.n + 1} из 8</p><h2>${esc(titleOf(theme))}</h2>
+            <p class="ln-note">На колёсах только казахский. Найдите подходящий ответ с первого раза.</p><button type="button" class="ln-btn ghost" data-abort>Прервать</button></section>`;
+        window.startMission(1, errors => {
+            if (final !== run) return;
+            (run.log ||= []).push(!errors);
+            if (!errors) run.right++;
+            run.n++;
+            if (view !== 'learn') show('learn');
+            if (run.n < 8) return drawFinal();
+            const { g, right } = run;
+            final = null;
+            if (!preview) { C.addXp(progress, 50); progress.lessons[`${g}_final:0`] = Math.max(finalBest(g), right); save(); }
+            if (right >= PASS) { drawDiploma(g, right); return window.Guide?.start('diploma'); }
+            $('learnView').innerHTML = `<section class="ln-result">${star(2)}<h2>${right} из 8 с первого раза</h2><p>Для грамоты нужно ${PASS}. Весь город без перевода вы уже прошли, попробуйте ещё раз.</p>
+                <button type="button" class="ln-btn wide" data-final>Пройти вечер ещё раз</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
+        }, null, 'kk', false);
+        window.Device.game.exam = true;
+        if (narrow.matches) show('wheel');
+    }
+    function drawDiploma(g, right) {
+        final = null;
+        $('learnView').innerHTML = `<section class="ln-result ln-diploma"><h2>День пройден!</h2><canvas role="img" aria-label="Грамота: пройдено восемь ситуаций на казахском"></canvas>
+            <input type="text" class="ln-search" maxlength="60" placeholder="Ваше имя и фамилия" aria-label="Имя для грамоты" autocomplete="name" value="${esc(localStorage.getItem('tn_name') || '')}">
+            <button type="button" class="ln-btn wide" data-diploma>Сохранить грамоту</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
+        const box = $('learnView').querySelector('.ln-diploma'), field = box.querySelector('input'), paint = () => window.Diploma.draw(box.querySelector('canvas'), {
+            name: field.value.trim(), places: mainPlaces(g).map(titleOf), right, sample: preview && finalBest(g) < PASS,
+            date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+        });
+        field.addEventListener('input', () => { localStorage.setItem('tn_name', field.value.trim()); paint(); });
+        paint();
+        $('learnView').scrollTop = 0;
     }
     function renderWelcome() {
         $('learnView').innerHTML = `<section class="ln-welcome">
@@ -1047,12 +1111,16 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if ('listenPause' in d) { if (listening.state === 'pause') return playListen(); return window.Scene.stop(); }
         if ('listenNext' in d) { const l = listening; l.state = 'skip'; window.Scene.stop(); l.n = (l.n + 1) % 6; return playListen(); }
         if ('listenEnd' in d) { endListen(); render(); $('learnView').scrollTop = 0; return; }
+        if ('final' in d) return openFinal();
+        if ('finalGo' in d) return final ? playFinal() : render();
+        if (final && d.open) return;
+        if ('diploma' in d) return window.Diploma.save($('learnView').querySelector('canvas'));
         if ('tour' in d) { $('learnView').scrollTop = 0; return window.Guide.start(document.querySelector('.ln-welcome') ? 'hello' : 'learn'); }
         if (d.stage && tour && b.classList.contains('ln-start')) return startTour(d.theme);
         if (d.stage) return startStage(d.theme, Number(d.stage));
         if (d.step) { openStep = openStep === d.step || openStep === null && e.target.closest('[aria-expanded=true]') ? '' : d.step; const top = $('learnView').scrollTop; render(); $('learnView').scrollTop = top; return; }
         if (d.open) { openTheme = d.open; openStep = null; render(); $('learnView').scrollTop = 0; return; }
-        if ('abort' in d) { if (window.Device?.game) window.stopMission(); window.Scene.stop(); return render(); }
+        if ('abort' in d) { final = null; if (window.Device?.game) window.stopMission(); window.Scene.stop(); return render(); }
         if ('review' in d) return start(C.reviewPlan(progress, C.due(progress, bank()).slice(0, 15)));
         if (d.goal) { progress.goal = Number(d.goal); save(); return render(); }
         if (d.talk) return playTalk(d.talk);
