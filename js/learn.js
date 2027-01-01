@@ -486,7 +486,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                     return `<li><button type="button" class="${i === next ? 'now' : ''} ${stars ? 'done' : ''}" data-stage="${i}" data-theme="${esc(id)}">
                         ${icon(s.kind)}<span><b>${s.name}</b><small>${s.about}</small></span>${stars ? star(stars) : ''}</button></li>`;
                 }).join('')}</ol>
-                <button type="button" class="ln-btn wide" data-stage="${Math.max(0, next)}" data-theme="${esc(id)}">${next < 0 ? 'Пройти ещё раз' : fresh ? 'Начать первый диалог' : 'Продолжить'}</button>
+                <button type="button" class="ln-btn wide" data-stage="${Math.max(0, next)}" data-theme="${esc(id)}">${next < 0 ? 'Пройти ещё раз' : fresh ? 'Начать первый диалог' : C.themeStars(progress, id) ? 'Продолжить' : 'Начать'}</button>
                 ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : ''}
                 ${waiting ? `<button type="button" class="ln-btn ghost wide" data-review>Вспомнить ${Math.min(waiting, 15)} ${plural(Math.min(waiting, 15), 'фразу', 'фразы', 'фраз')}</button>` : ''}
             </section>
@@ -578,12 +578,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
     function renderDictList() {
         const q = C.norm(query);
-        const found = bank().filter(b => q ? C.norm(b.ru).includes(q) || C.norm(b.kk).includes(q) || C.norm(b.title).includes(q)
-            : b.theme === 'my');
+        // Без поиска словарь не пустой: свои фразы, потом знакомые по урокам, а новичку фразы его темы
+        const all = bank(), known = all.filter(b => b.theme === 'my' || progress.items[b.id]);
+        const first = openTheme || window.currentTheme;
+        const found = !q ? (known.length ? known : all.filter(b => b.theme === first)) : all.filter(b => C.norm(b.ru).includes(q) || C.norm(b.kk).includes(q) || C.norm(b.title).includes(q));
         const shown = found.slice(0, 60);
         $('dictList').innerHTML = `
             <p class="ln-note">${q ? `Найдено: ${found.length}${found.length > 60 ? ', показаны первые 60' : ''}`
-                : shown.length ? 'Мои фразы' : `В словаре ${bank().length} фраз. Введите слово для поиска. Переводы из чата можно сохранить сюда кнопкой «В мои фразы».`}</p>
+                : `${known.length ? 'Фразы, которые вы уже встречали.' : `Фразы темы «${esc(titleOf(first))}».`} Нажмите на динамик, чтобы послушать. Всего в словаре ${all.length} ${plural(all.length, 'фраза', 'фразы', 'фраз')}, ищите по любому слову.`}</p>
             ${shown.map(b => `<div class="ln-row"><div><b lang="kk">${esc(b.kk)}</b><span>${esc(b.ru)}</span><small>${esc(b.title)}</small></div>
                 ${sayBtn(b.kk)}
                 ${b.theme === 'my' ? `<button type="button" class="ln-icon" data-del="${esc(b.id)}" aria-label="Удалить из моих фраз">✕</button>`
@@ -636,7 +638,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         s.picked = [];
         const ask = { kk2ru: 'Что это значит?', ru2kk: 'Как сказать по-казахски?', build: 'Соберите фразу', listen: 'Что вы услышали?', speak: 'Скажите это вслух по-казахски', intro: C.CIRCLE_RU[item.circle] || 'Фраза' }[type];
         const body = {
-            intro: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div><div class="ln-sub">${esc(item.ru)}</div>`,
+            intro: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div><div class="ln-sub">${esc(item.ru)}</div><p class="ln-note">Послушайте и повторите вслух.</p>`,
             kk2ru: () => `<div class="ln-phrase" lang="kk">${esc(item.kk)} ${sayBtn(item.kk)}</div>${opts('ru')}`,
             ru2kk: () => `<div class="ln-phrase">${esc(item.ru)}</div>${opts('kk')}`,
             build: () => { s.tiles = C.tiles(item, s.bank); return `<div class="ln-phrase">${esc(item.ru)}</div><div class="ln-slot" id="slot" aria-live="polite"></div><div class="ln-tiles" id="tiles"></div>`; },

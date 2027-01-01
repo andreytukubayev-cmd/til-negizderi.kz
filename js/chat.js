@@ -233,6 +233,16 @@ async function startChat() {
         addMessage(`👋 **Здравствуйте!** Перевожу фразы на казахский и подсказываю, что сказать в разных ситуациях.\n\n${HINT}`, 'bot');
     }
     updateStats();
+    // С чего начать, если в голову ничего не приходит: готовые ситуации сразу дают диалоги
+    const ideas = document.createElement('div');
+    ideas.className = 'msg-ideas';
+    ideas.innerHTML = '<span>Готовые ситуации для диалогов:</span>' + ['Покупаю лекарство в аптеке', 'Знакомлюсь с соседями', 'Еду в такси', 'Опаздываю на встречу']
+        .map(t => `<button type="button" class="ln-chip">${t}</button>`).join('');
+    ideas.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (b && !busy) { ideas.remove(); respond('dialogs', b.textContent); }
+    });
+    document.getElementById('messages').appendChild(ideas);
 }
 
 // Вызывается из right-panel.js
