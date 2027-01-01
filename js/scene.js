@@ -2,12 +2,7 @@
 // Экран разделён, как в новостях: у каждого своё окно, окно говорящего шире и ярче.
 
 window.Scene = (() => {
-    // Кадры лица: рот прикрыт, рот открыт. У парня их по три, они сняты с настоящей речи
-    const FACES = {
-        m: { file: 'guy', soft: ['half1', 'half2', 'half3', 'closed'], wide: ['open1', 'open2', 'open3'] },
-        f: { file: '', soft: ['half', 'closed'], wide: ['open'] },
-    };
-    const framesOf = sex => [...FACES[sex].soft, ...FACES[sex].wide, 'blink'];
+    const FRAMES = ['closed', 'half', 'open', 'blink'];
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     const $ = s => document.querySelector(`#tvScreen ${s}`);
 
@@ -24,40 +19,97 @@ window.Scene = (() => {
     let set = '', lines = [], at = -1, timer = 0, talker = '', options = {}, busy = false;
     let subtitles = localStorage.getItem('tn_scene_ru') !== '0';
 
+    // Парень из ролика: кусок с речью идёт по кругу, пока звучит голос, в паузах стоит кадр молчания.
+    // Кадры лежат в scene/guy, их собирает tools/scene-art/guy/loop.py
+    const clip = (() => {
+        const COUNT = 52, FPS = 24, FADE = 140;
+        const load = async name => {
+            const img = new Image();
+            img.src = `scene/guy/${name}.webp`;
+            await img.decode();
+            return window.createImageBitmap ? createImageBitmap(img) : img;
+        };
+        let rest = null, loop = null, began = 0, ended = 0, last = 0, raf = 0;
+        const canvas = Object.assign(document.createElement('canvas'), { className: 'face clip on', width: 640, height: 640 });
+        const g = canvas.getContext('2d');
+        function draw(frame, over, alpha) {
+            g.clearRect(0, 0, 640, 640);
+            g.drawImage(frame, 0, 0);
+            if (!over) return;
+            g.globalAlpha = alpha;
+            g.drawImage(over, 0, 0);
+            g.globalAlpha = 1;
+        }
+        function tick(now) {
+            raf = 0;
+            if (!rest) return;
+            if (began && loop) {
+                last = Math.max(0, Math.floor((now - began) / 1000 * FPS)) % COUNT;
+                canvas.dataset.frame = last;
+                draw(loop[last]);
+            } else {
+                // Речь кончилась: рот мягко закрывается
+                const part = loop && ended ? (now - ended) / FADE : 1;
+                canvas.dataset.frame = 'rest';
+                if (part >= 1) return draw(rest);
+                draw(loop[last], rest, Math.max(0, part));
+            }
+            raf = requestAnimationFrame(tick);
+        }
+        const wake = () => { raf = raf || requestAnimationFrame(tick); };
+        let loading = false;
+        return {
+            canvas,
+            load() {
+                if (loading) return;
+                loading = true;
+                load('rest').then(img => { rest = img; wake(); })
+                    .then(() => Promise.all(Array.from({ length: COUNT }, (_, i) => load(String(i).padStart(2, '0')))))
+                    .then(list => { loop = list; wake(); })
+                    .catch(() => { loading = false; });
+            },
+            talk(on) {
+                if (on === !!began || calm.matches) return;
+                began = on ? performance.now() : 0;
+                ended = on ? 0 : performance.now();
+                wake();
+            },
+        };
+    })();
+
     // Ставит место и персонажей, сам диалог не запускает
     function prepare(theme) {
         const next = `${placeOf(theme)}:${castOf(theme)}`;
         if (next === set) return;
         set = next;
         const [place, cast] = next.split(':');
-        for (const [side, sex] of [['near', 'm'], ['far', 'f']]) {
-            $(`.tv-${side}`).innerHTML = `<img class="place" src="scene/bg_${place}.webp" alt="">` + framesOf(sex).map(f => `<img class="face f-${f}" src="scene/${FACES[sex].file || `${cast}_${sex}`}_${f}.webp" alt="">`).join('');
-            frame(side, 'closed');
-        }
+        const back = `<img class="place" src="scene/bg_${place}.webp" alt="">`;
+        $('.tv-near').innerHTML = back;
+        $('.tv-near').append(clip.canvas);
+        clip.load();
+        $('.tv-far').innerHTML = back + FRAMES.map(f => `<img class="face f-${f}" src="scene/${cast}_f_${f}.webp" alt="">`).join('');
+        frame('closed');
     }
-    function frame(side, name) {
-        const pane = $(`.tv-${side}`);
-        pane.dataset.frame = name;
-        pane.querySelectorAll('.face').forEach(img => img.classList.toggle('on', img.classList.contains(`f-${name}`)));
+    function frame(name) {
+        $('.tv-far').dataset.frame = name;
+        $('.tv-far').querySelectorAll('.face').forEach(img => img.classList.toggle('on', img.classList.contains(`f-${name}`)));
     }
 
-    // Губы двигаются, пока звучит голос, в остальное время персонажи моргают
+    // Девушка пока из отдельных картинок: губы двигаются, пока звучит голос, в остальное время она моргает
     setInterval(() => {
         if (!set || document.hidden || calm.matches) return;
-        for (const side of ['near', 'far']) {
-            if (side === talker) {
-                // Слог: рот то открыт, то прикрыт, форма каждый раз другая
-                const { soft, wide } = FACES[side === 'near' ? 'm' : 'f'];
-                const next = wide.includes($(`.tv-${side}`).dataset.frame) ? soft : wide;
-                frame(side, next[Math.floor(Math.random() * next.length)]);
-            } else if ($(`.tv-${side}`).dataset.frame !== 'closed') frame(side, 'closed');
-            else if (Math.random() < 0.03) frame(side, 'blink');
-        }
+        const now = $('.tv-far').dataset.frame;
+        if (talker === 'far') {
+            const next = FRAMES.slice(0, 3).filter(f => f !== now);
+            frame(next[Math.floor(Math.random() * next.length)]);
+        } else if (now !== 'closed') frame('closed');
+        else if (Math.random() < 0.03) frame('blink');
     }, 125);
 
     function talk(side) {
         talker = side;
-        if (!side && set) { frame('near', 'closed'); frame('far', 'closed'); }
+        clip.talk(side === 'near');
+        if (!side && set) frame('closed');
     }
     function look(side) { document.getElementById('tvScreen').dataset.focus = side; }
     function caption(kk, ru) {
