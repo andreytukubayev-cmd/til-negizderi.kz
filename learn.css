@@ -643,5 +643,5 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 @media (max-height: 500px) { #supportBox { width: min(92vw, 620px); padding: 14px 18px; } #supportBox[open] { display: grid; grid-template-columns: 200px 1fr; column-gap: 18px; align-items: center; } #supportBox figure { grid-area: 1 / 1 / 5 / 2; margin: 0; } #supportBox .sup-empty { width: 190px; } #supportBox p { margin-bottom: 4px; } #supportBox > :not(figure) { grid-column: 2; } }
 .ln-btn:focus-visible, .sup-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-.chat-header:has(#headSupport) #learnBadges > :nth-child(n+2) { display: none; }
+.chat-header:has(#headSupport) #learnBadges > :nth-child(n+2), .chat-header:has(#headSupport) #learnBadges u { display: none; }
 #supportBox .sup-empty { display: grid; align-items: center; }
