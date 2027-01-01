@@ -60,6 +60,11 @@ function addLeft(answer) {
     note.className = 'msg-left';
     note.textContent = answer.guest ? `Осталось без входа: ${answer.left} из ${answer.limit}` : `Осталось на сегодня: ${answer.left} из ${answer.limit}`;
     document.getElementById('messages').appendChild(note);
+    if (answer.left === 0) offerSupport();
+}
+// Просим помочь там, где видно, за что платят
+function offerSupport() {
+    document.getElementById('messages').insertAdjacentHTML('beforeend', window.Support.card('ai'));
 }
 
 // Фразы без входа кончились: кнопка входа прямо здесь, а вопрос вернётся в поле после входа
@@ -170,7 +175,7 @@ async function askAI(mode, message) {
             writeAICache(key, result.reply);
             return { reply: result.reply, left: result.left, limit: result.limit, guest: result.guest };
         }
-        return { error: result.error, login: result.code === 'login' };
+        return { error: result.error, login: result.code === 'login', limit: result.code === 'limit' };
     } catch (e) {
         console.warn('ИИ недоступен:', e.message);
         return { error: 'Не удалось связаться с ИИ. Проверьте интернет и попробуйте ещё раз.' };
@@ -221,6 +226,7 @@ async function respond(mode, message) {
         }
         if (answer.error) {
             addMessage(`⚠️ ${answer.error}${similarText(message)}`, 'bot');
+            if (answer.limit) { offerSupport(); scrollToBottom(); }
             busy = false;
             return;
         }
