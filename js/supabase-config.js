@@ -159,23 +159,20 @@ async function updateAuthUI() {
     const loginBtn = document.getElementById('google-signin-btn');
     const logoutBtn = document.getElementById('logout-btn');
     const totalSpan = document.getElementById('totalTranslations');
-    // НАХОДИМ НАШУ КНОПКУ КОНСТРУКТОРА
-    const constructorBtn = document.getElementById('toggleConstructorBtn');
     
     const user = await checkUser();
     // Кнопку правки видит только автор темы
     window.currentUserId = user?.id || null;
+    window.Sets?.load();
     const editBtn = document.getElementById('editConstructorBtn');
     const owner = window.WHEELS_LIBRARY?.[window.currentTheme]?.owner;
-    if (editBtn && !window.isConstructorMode) editBtn.style.display = user && owner === user.id ? 'flex' : 'none';
+    if (editBtn && !window.isConstructorMode) editBtn.style.display = window.currentTheme?.startsWith('own_') || user && owner === user.id ? 'flex' : 'none';
     console.log('Проверка UI. Пользователь в системе:', user ? 'ДА' : 'НЕТ');
     console.log('Найдены элементы HTML:', { loginBtn: !!loginBtn, logoutBtn: !!logoutBtn, totalSpan: !!totalSpan });
     
     if (user) {
         if (loginBtn) loginBtn.style.display = 'none';
         if (logoutBtn) logoutBtn.style.display = 'block';
-        // ПОЛЬЗОВАТЕЛЬ АВТОРИЗОВАН -> ПОКАЗЫВАЕМ КНОПКУ
-        if (constructorBtn) constructorBtn.style.display = 'flex';
         
         let displayName = user.user_metadata?.full_name || 'Пользователь';
         
@@ -202,8 +199,6 @@ async function updateAuthUI() {
     } else {
         if (loginBtn) loginBtn.style.display = 'block';
         if (logoutBtn) logoutBtn.style.display = 'none';
-        // ПОЛЬЗОВАТЕЛЬ ВЫШЕЛ ИЛИ НЕ КЛИКНУЛ ВХОД -> СКРЫВАЕМ КНОПКУ
-        if (constructorBtn) constructorBtn.style.display = 'none';
     }
 
     isUpdatingAuth = false; 

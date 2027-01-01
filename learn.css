@@ -404,3 +404,13 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
     #lessonTv { grid-area: 1 / 2 / 3 / 3; height: 100%; margin: 0; }
     .chat-area:has(#lessonTv:not([hidden])) #learnView { grid-area: 2 / 1; }
 }
+
+/* ---------- Свои наборы и диалоги от ИИ ---------- */
+.ln-set { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .ln-set p { flex: 1 0 100%; margin: 0; font-size: .95rem; }
+.ln-set.check { display: block; padding: 16px 0; border-bottom: 1px solid var(--rule); } .ln-set.check ol { padding-left: 1.5em; } .ln-set.check li { margin: 0 0 12px; } .ln-set.check span { opacity: .75; }
+.msg-dialogs > button[data-play] { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: none; text-align: left; font: inherit; color: inherit; }
+.msg-dialogs > button[data-play]:hover { border-color: var(--ink); }
+.msg-dialogs svg { flex: 0 0 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--ok); fill: #fff; }
+.msg-dialogs b { display: block; } .msg-dialogs small { display: block; opacity: .75; margin-bottom: 5px; font-size: .88rem; }
+.msg-dialogs p { margin: 10px 0 0; font-size: .85rem; opacity: .75; }
+.msg-dialogs .msg-save { position: sticky; bottom: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }

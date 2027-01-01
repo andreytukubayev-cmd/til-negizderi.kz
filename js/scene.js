@@ -6,6 +6,12 @@ window.Scene = (() => {
 
     // Один фон на все диалоги темы
     function placeOf(theme) {
+        // У наборов пользователей место угадываем по названию
+        const title = /^(own|custom)_|\s|^[А-ЯЁ]/.test(theme) ? String(window.WHEELS_LIBRARY[theme]?.titleRu || theme).toLowerCase() : '';
+        if (/столов|кафе|ресторан|магазин|рынок|рынк|базар|еда|обед/.test(title)) return 'canteen';
+        if (/аэропорт|вокзал|автобус|такси|поезд|дорог|поездк/.test(title)) return 'station';
+        if (/урок|школ|универ|колледж|заняти|лекци|библиот|экзамен/.test(title)) return 'classroom';
+        if (/работ|офис|банк|аптек|больниц|врач|документ|собесед|совещ/.test(title)) return 'office';
         if (/stolovaya/.test(theme)) return 'canteen';
         if (/aeroport|transport|vyhodnye/.test(theme)) return 'station';
         if (/para|biblioteka|proekt|urok|metodobiedinenie|povishenie|konferenciya|plan_otchet/.test(theme)) return 'classroom';
@@ -70,11 +76,23 @@ window.Scene = (() => {
         clearTimeout(timer);
         const voice = ru ? (who === 'far' ? 'w' : 'r') : (who === 'far' ? 'f' : 'm');
         const voiced = window.Device?.sound !== false && window.Learn.say(text, {
-            voice, slow, onEnd: end, onStart: sound => { if (id === run) actors[who].speak(text, 0, sound); }
+            voice, slow, onEnd: end,
+            onStart: sound => {
+                if (id !== run) return;
+                actors[who].speak(text, 0, sound);
+                clearTimeout(timer);
+                timer = setTimeout(end, time * 4);
+            },
+            onFail: () => { if (id === run) mute(); }
         });
-        // Перевод без записи только читают, губы при этом не двигаются
-        if (!voiced && !ru) actors[who].speak(text, time / 1000);
-        timer = setTimeout(end, voiced ? time * 4 : ru ? 900 : time);   // если голос не сообщит об окончании
+        // Без записи казахскую фразу персонаж проговаривает беззвучно, перевод только читают
+        const mute = () => {
+            if (!ru) actors[who].speak(text, time / 1000);
+            clearTimeout(timer);
+            timer = setTimeout(end, ru ? 900 : time);
+        };
+        if (voiced) timer = setTimeout(end, 15000);   // если голос не сообщит об окончании
+        else mute();
     }
     // По-казахски и сразу по-русски тем же голосом: так фраза запоминается
     function utterBoth({ kk, ru }, who, done, { slow, kkOnly } = {}) {
@@ -125,6 +143,11 @@ window.Scene = (() => {
         prepare(theme);
         lines = dialog;
         options = opts;
+        // Новые фразы сервер озвучивает пару секунд, поэтому просим их заранее
+        if (window.Device?.sound !== false) dialog.forEach((l, i) => {
+            window.Learn.preload(l.kk, i === 1 ? 'f' : 'm')?.catch(() => {});
+            if (russian && l.ru) window.Learn.preload(l.ru, i === 1 ? 'w' : 'r')?.catch(() => {});
+        });
         playing(true);
         step(0);
     }

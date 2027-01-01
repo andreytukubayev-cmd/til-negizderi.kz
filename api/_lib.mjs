@@ -1,0 +1,70 @@
+// Общее для api/: доступ к базе, дневные лимиты и проверка, что запрос пришёл с нашего сайта
+import { createHash } from 'node:crypto';
+
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dozirkpilsfxthhzlfiv.supabase.co';
+const GUEST_LIMIT = 30;   // запросов к ИИ в сутки на один адрес: в аудитории он общий на всех
+const USER_LIMIT = 40;
+
+export const sha = text => createHash('sha256').update(text).digest('hex');
+export const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+export async function db(path, options = {}) {
+  const key = serviceKey();
+  const headers = { apikey: key, 'Content-Type': 'application/json', ...options.headers };
+  // Ключи старого формата (JWT) передаются ещё и в Authorization
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
+  const r = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers, signal: AbortSignal.timeout(4000) });
+  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// Запасной счётчик на случай, если база не настроена или недоступна
+const memory = new Map();
+function takeInMemory(key, limit) {
+  const day = new Date().toISOString().slice(0, 10);
+  const full = `${day}:${key}`;
+  if (memory.size > 5000) memory.clear();
+  const used = memory.get(full) || 0;
+  if (used >= limit) return false;
+  memory.set(full, used + 1);
+  return true;
+}
+
+export async function take(key, limit) {
+  if (serviceKey()) {
+    try {
+      return await db('/rest/v1/rpc/ai_take', { method: 'POST', body: JSON.stringify({ p_key: key, p_limit: limit }) }) === true;
+    } catch (e) {
+      console.error('Лимиты в базе недоступны:', e.message);
+    }
+  }
+  return takeInMemory(key, limit);
+}
+
+// Кто спрашивает: проверенный пользователь или гость по адресу
+export async function identify(req) {
+  const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
+  if (token && serviceKey()) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { apikey: serviceKey(), Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(4000)
+      });
+      const user = r.ok ? await r.json() : null;
+      if (user?.id) return { key: `user:${user.id}`, limit: USER_LIMIT, guest: false };
+    } catch (e) {
+      console.error('Пользователь не проверен:', e.message);
+    }
+  }
+  const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  return { key: `ip:${sha(ip).slice(0, 24)}`, limit: GUEST_LIMIT, guest: true };
+}
+
+export function sameSite(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin') return false;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}

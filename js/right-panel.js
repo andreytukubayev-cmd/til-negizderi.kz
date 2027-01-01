@@ -79,6 +79,7 @@ window.Sfx = {
 function themeKind(id) {
     const t = getThemeData(id);
     if (t?.isVariative) return 'full';
+    if (t?.pairs) return 'pairs';
     return String(id).startsWith('custom_') ? 'unknown' : 'pairs';
 }
 
@@ -100,7 +101,7 @@ function loadTheme(themeName) {
         search.value = search.dataset.oldValue = t.titleRu || '';
     }
     const editBtn = document.getElementById('editConstructorBtn');
-    if (editBtn) editBtn.style.display = t.owner && t.owner === window.currentUserId ? 'flex' : 'none';
+    if (editBtn) editBtn.style.display = themeName.startsWith('own_') || t.owner && t.owner === window.currentUserId ? 'flex' : 'none';
     if (typeof updateCurrentTheme === 'function') updateCurrentTheme(currentTheme);
     return true;
 }

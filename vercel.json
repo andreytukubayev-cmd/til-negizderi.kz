@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "api/chat.mjs": {
+      "maxDuration": 45
+    },
+    "api/voice.mjs": {
+      "maxDuration": 30,
+      "includeFiles": "{voices/*,node_modules/espeak-ng/dist/*,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm}"
+    }
+  }
+}

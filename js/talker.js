@@ -60,7 +60,18 @@ const TalkerCore = (() => {
         for (let t = want.length - 1, at = 0; t >= 0; t--) { path[t] = at; at = back[t][at]; }
         return path;
     }
-    return { FPS, mouth, guess, plan };
+    // Громкость записи так же, как её меряет tools/talker/levels.py
+    function measure(samples, rate) {
+        const step = Math.floor(rate / FPS), rms = [];
+        for (let i = 0; i < samples.length; i += step) {
+            let sum = 0;
+            for (let j = i; j < Math.min(i + step, samples.length); j++) sum += samples[j] ** 2;
+            rms.push(Math.sqrt(sum / step));
+        }
+        const top = [...rms].sort((a, b) => a - b)[Math.floor(rms.length * 0.92)] || 1e-5;
+        return rms.map(v => v / top < 0.05 ? 0 : Math.min(9, Math.max(1, Math.round(9 * (v / top) ** 0.7)))).join('');
+    }
+    return { FPS, mouth, guess, plan, measure };
 })();
 
 if (typeof module !== 'undefined') module.exports = TalkerCore;
@@ -185,7 +196,7 @@ else window.Talker = (() => {
                 if (!clip) return;
                 const began = performance.now();
                 let base = null;
-                path = plan((sound && levels[sound.name]) || guess(text, sound?.player.duration || seconds), clip);
+                path = plan((sound && (sound.levels || levels[sound.name])) || guess(text, sound?.player.duration || seconds), clip);
                 clock = !sound ? () => (performance.now() - began) / 1000 : () => {
                     // Проигрыватель сообщает время рывками, между ними считаем сами
                     const { currentTime: t, paused, playbackRate } = sound.player, here = performance.now() / 1000;
@@ -199,5 +210,11 @@ else window.Talker = (() => {
             hush() { path = clock = null; wake(); },
         };
     }
-    return { create };
+    async function measure(blob) {
+        try {
+            const sound = await new OfflineAudioContext(1, 1, 12000).decodeAudioData(await blob.arrayBuffer());
+            return TalkerCore.measure(sound.getChannelData(0), sound.sampleRate);
+        } catch (e) { return null; }
+    }
+    return { create, measure };
 })();

@@ -39,10 +39,11 @@ function toggleInlineConstructor(themeIdToEdit = null) {
         if (editBtn) editBtn.style.display = 'none'; // Скрываем шестерёнку во время редактирования
 
         // Проверяем, передан ли ID для редактирования
-        if (themeIdToEdit && themeIdToEdit.startsWith('custom_')) {
+        if (themeIdToEdit && /^(custom|own)_/.test(themeIdToEdit)) {
             // ИСПРАВЛЕНИЕ: Сохраняем UUID как чистую строку, БЕЗ parseInt
-            const rawId = themeIdToEdit.replace('custom_', '');
+            const rawId = themeIdToEdit.replace(/^(custom|own)_/, '');
             window.editingThemeId = rawId;
+            window.editingOwnSet = themeIdToEdit.startsWith('own_');
             console.log(`[Конструктор] Режим РЕДАКТИРОВАНИЯ темы ID (UUID): ${rawId}`);
 
             // Подтягиваем данные из GLOBAL библиотеки, которые уже скачаны из Supabase
@@ -61,6 +62,7 @@ function toggleInlineConstructor(themeIdToEdit = null) {
         } else {
             // Режим создания С НУЛЯ
             window.editingThemeId = null;
+            window.editingOwnSet = false;
             console.log("[Конструктор] Режим СОЗДАНИЯ НОВОЙ темы");
             
             if (titleRuEl) titleRuEl.value = '';
@@ -250,6 +252,17 @@ async function applyInlineTheme() {
 
     if (!titleRu || !titleKk) {
         alert('Пожалуйста, заполните название темы на обоих языках!');
+        return;
+    }
+
+    // Новая тема сохраняется в «Мои наборы»: её видит только автор, пока сам не поделится
+    if (!window.editingThemeId || window.editingOwnSet) {
+        const fill = ring => constructorData[ring].map((s, i) => ({ kk: s.kk.trim() || `Сектор ${i + 1}`, ru: s.ru.trim() || `Сектор ${i + 1}` }));
+        const id = window.Learn.saveSet(window.Sets.fromRings(titleRu.slice(0, 60), titleKk.slice(0, 60),
+            { outer: fill('outer'), middle: fill('middle'), inner: fill('inner') }), window.editingThemeId || undefined);
+        window.currentTheme = id;
+        toggleInlineConstructor();
+        window.Learn.openSet(id);
         return;
     }
 

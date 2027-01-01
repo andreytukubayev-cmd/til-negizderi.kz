@@ -77,6 +77,30 @@ function addMessage(text, sender, phrase = null) {
     scrollToBottom();
 }
 
+// Шесть диалогов от ИИ: посмотреть любой с персонажами или поставить весь набор на колёса
+function addDialogs(set) {
+    const message = document.createElement('div');
+    message.className = 'message bot';
+    message.innerHTML = `<div class="message-content msg-dialogs"><strong>${escapeHtml(set.ru)}</strong>${[0, 1, 2, 3, 4, 5].map(i =>
+        `<button type="button" data-play="${i}" aria-label="Посмотреть диалог ${i + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>${window.Sets.dialog(set, i).map(l =>
+            `<b lang="kk">${escapeHtml(l.kk)}</b><small>${escapeHtml(l.ru)}</small>`).join('')}</span></button>`).join('')}
+        <p>Диалоги составил ИИ, в них бывают ошибки.</p><button type="button" class="msg-save">＋ Добавить в мой набор</button></div>`;
+    message.addEventListener('click', e => {
+        const play = e.target.closest('[data-play]'), add = e.target.closest('.msg-save');
+        if (play) {
+            window.Learn.stageInChat();
+            window.Scene.play(set.ru, window.Sets.dialog(set, Number(play.dataset.play)));
+        } else if (add) {
+            if (!add.dataset.id || !window.Learn.sets[add.dataset.id.slice(4)]) {
+                add.dataset.id = window.Learn.saveSet(set);
+                add.textContent = '✓ В моих наборах. Открыть на колёсах';
+            } else window.Learn.openSet(add.dataset.id);
+        }
+    });
+    document.getElementById('messages').appendChild(message);
+    message.scrollIntoView({ block: 'start' });
+}
+
 function showTypingIndicator() {
     const el = document.createElement('div');
     el.className = 'message bot';
@@ -113,7 +137,7 @@ async function askAI(mode, message) {
         const response = await fetch('/api/chat', {
             method: 'POST', headers,
             body: JSON.stringify({ mode, message }),
-            signal: AbortSignal.timeout(25000)
+            signal: AbortSignal.timeout(mode === 'dialogs' ? 43000 : 25000)
         });
         const result = await response.json();
         if (result.success) {
@@ -169,6 +193,15 @@ async function respond(mode, message) {
             busy = false;
             return;
         }
+        if (mode === 'dialogs') {
+            const set = window.Sets.parse(answer.reply);
+            if (set) addDialogs(set);
+            else addMessage(/отказ/i.test(answer.reply) ? 'На эту тему диалоги не составляю. Опишите другую ситуацию.' : '⚠️ Не получилось собрать диалоги. Опишите ситуацию чуть подробнее.', 'bot');
+            busy = false;
+            await saveMessage('user', message);
+            if (set) await saveMessage('bot', `🎭 Диалоги: ${set.ru}\n${[0, 1, 2, 3, 4, 5].map(i => window.Sets.dialog(set, i).map(l => `— ${l.kk} (${l.ru})`).join('\n')).join('\n\n')}`);
+            return;
+        }
         reply = formatAIReply(answer.reply);
         const kk = mode === 'translate' ? translationOf(answer.reply) : '';
         if (kk) phrase = { ru: message, kk };
@@ -182,7 +215,7 @@ async function respond(mode, message) {
 }
 
 /* ---------- Имя и история ---------- */
-const HINT = '💡 Напишите фразу, нажмите «Спросить» и выберите: перевести её или обсудить ситуацию.';
+const HINT = '💡 Напишите фразу, нажмите «Спросить» и выберите: перевести её, составить диалоги или обсудить ситуацию.';
 
 async function startChat() {
     document.getElementById('messages').innerHTML = '';
@@ -231,6 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
         respond(mode, message);
     };
     document.getElementById('actionTranslate').addEventListener('click', choose('translate'));
+    document.getElementById('actionDialogs').addEventListener('click', choose('dialogs'));
     document.getElementById('actionDiscuss').addEventListener('click', choose('discuss'));
     document.getElementById('actionMenuOverlay').addEventListener('click', closeMenu);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });

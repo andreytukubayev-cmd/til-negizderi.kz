@@ -67,13 +67,13 @@ const LearnCore = (() => {
         return dayKey(new Date(y, m - 1, d + n));
     }
 
-    const empty = () => ({ v: 1, items: {}, lessons: {}, days: {}, saved: {}, goal: 30 });
-    const isEmpty = p => !Object.keys(p.items).length && !Object.keys(p.days).length && !Object.keys(p.saved).length;
+    const empty = () => ({ v: 1, items: {}, lessons: {}, days: {}, saved: {}, sets: {}, goal: 30 });
+    const isEmpty = p => !Object.keys(p.items).length && !Object.keys(p.days).length && !Object.keys(p.saved).length && !Object.keys(p.sets).length;
 
     function sanitize(raw) {
         const p = empty();
         if (raw && typeof raw === 'object') {
-            for (const k of ['items', 'lessons', 'days', 'saved']) {
+            for (const k of ['items', 'lessons', 'days', 'saved', 'sets']) {
                 if (raw[k] && typeof raw[k] === 'object') p[k] = raw[k];
             }
             if ([20, 30, 50, 100].includes(raw.goal)) p.goal = raw.goal;
@@ -92,10 +92,12 @@ const LearnCore = (() => {
         for (const [id, stars] of Object.entries(r.lessons)) out.lessons[id] = Math.max(out.lessons[id] || 0, stars);
         out.days = { ...out.days };
         for (const [d, xp] of Object.entries(r.days)) out.days[d] = Math.max(out.days[d] || 0, xp);
-        out.saved = { ...out.saved };
-        for (const [id, s] of Object.entries(r.saved)) {
-            const mine = out.saved[id];
-            if (!mine || (s.t || 0) > (mine.t || 0)) out.saved[id] = s;
+        for (const key of ['saved', 'sets']) {
+            out[key] = { ...out[key] };
+            for (const [id, s] of Object.entries(r[key])) {
+                const mine = out[key][id];
+                if (!mine || (s.t || 0) > (mine.t || 0)) out[key][id] = s;
+            }
         }
         return out;
     }
@@ -252,6 +254,28 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     };
     let progress = read(null);
 
+    // Свои наборы лежат в прогрессе и встают в библиотеку рядом с готовыми темами
+    const liveSets = () => Object.fromEntries(Object.entries(progress.sets).filter(([, s]) => !s.del && window.Sets.valid(s)));
+    function placeSets() {
+        const sets = liveSets();
+        for (const key of Object.keys(window.WHEELS_LIBRARY)) if (key.startsWith('own_') && !sets[key.slice(4)]) delete window.WHEELS_LIBRARY[key];
+        for (const [id, s] of Object.entries(sets)) window.WHEELS_LIBRARY[`own_${id}`] = window.Sets.theme(s);
+    }
+    function saveSet(set, id = Date.now().toString(36)) {
+        progress.sets[id] = { ru: set.ru, kk: set.kk, p: set.p, t: Date.now(), ...(set.pub && { pub: set.pub }) };
+        placeSets();
+        save();
+        return `own_${id}`;
+    }
+    function removeSet(id) {
+        progress.sets[id] = { del: 1, t: Date.now() };
+        for (const key of Object.keys(progress.items)) if (key.startsWith(`own_${id}:`)) delete progress.items[key];
+        openTheme = null;
+        placeSets();
+        save();
+        if (window.currentTheme === `own_${id}`) window.loadTheme(Object.keys(window.WHEELS_LIBRARY)[0]);
+    }
+
     function save() {
         try { localStorage.setItem(storageKey(uid), JSON.stringify(progress)); } catch (e) { console.warn('Прогресс не сохранён:', e); }
         renderHeader();
@@ -278,9 +302,16 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             if (!error && C.isEmpty(next) && !C.isEmpty(guest)) {
                 next = guest;
                 localStorage.removeItem(storageKey(null));
+            } else if (Object.keys(guest.sets).length) {
+                // Наборы, собранные до входа, переходят в аккаунт
+                next = C.merge(next, { sets: guest.sets });
+                guest.sets = {};
+                localStorage.setItem(storageKey(null), JSON.stringify(guest));
             }
         }
         progress = next;
+        placeSets();
+        window.Sets.load();
         save();
         if (!session) render();
     }
@@ -289,41 +320,65 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     const bank = () => C.buildBank(window.WHEELS_LIBRARY, progress.saved);
     const GROUPS = [
         ['stud', 'Учёба', 'Я учусь', 'столовая, пары, общежитие'], ['prof', 'Преподавание', 'Я преподаю', 'уроки, собрания, педсовет'],
-        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['custom', 'Темы пользователей']
+        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
     ];
     // Две темы называются одинаково, различаем их собеседником
     const TITLES = { spec_telefon_grazhdanin: 'Звонок гражданина', spec_telefon_kollegi: 'Звонок коллеге' };
     const titleOf = id => TITLES[id] || String(window.WHEELS_LIBRARY[id]?.titleRu || id).split(' / ')[0].trim();
     // На узком экране задания и колёса показываются по очереди, переключатель внизу всегда на виду
     const narrow = window.matchMedia('(max-width: 719px), (max-height: 500px) and (max-width: 1099px)');
-    let view = 'learn', group = localStorage.getItem('tn_group'), openTheme = null, query = '', session = null;
+    let view = 'learn', group = localStorage.getItem('tn_group'), openTheme = null, query = '', session = null, checking = false, chatStage = false;
 
     /* ---------- Озвучка: готовые файлы из папки audio, их делает tools/make-audio.py ---------- */
     let recorded = new Set(), player = null, playId = 0;
     fetch('audio/index.json').then(r => r.json()).then(list => { recorded = new Set(list); if (!session) render(); })
         .catch(e => console.warn('Озвучка не загружена:', e));
     const fileFor = (kk, voice) => (voice === 'r' ? ['r', 'w'] : voice === 'w' ? ['w', 'r'] : [voice, 'm', 'f']).filter(Boolean).map(v => C.audioName(kk, v)).find(n => recorded.has(n));
-    const canSay = kk => !!fileFor(kk);
+    // Для новых фраз голос делает наш сервер (api/voice.mjs). Если он недоступен, персонаж говорит без звука
+    let voiceDown = false;
+    const made = new Map();
+    const canSay = kk => !!fileFor(kk) || !voiceDown;
+    function preload(text, voice = 'm') {
+        const name = fileFor(text, voice), key = name ? `audio/${name}.mp3` : `/api/voice?v=${voice}&t=${encodeURIComponent(text)}`;
+        if (!name && (voiceDown || text.length > 160)) return null;
+        if (!made.has(key)) {
+            if (made.size > 80) made.delete(made.keys().next().value);
+            // Через fetch файл попадает в кэш и звучит без интернета
+            made.set(key, fetch(key).then(async r => {
+                if (!r.ok || !/^audio|octet/.test(r.headers.get('content-type') || 'audio')) throw new Error(r.status);
+                const blob = await r.blob();
+                return { name, blob, levels: name ? null : await window.Talker.measure(blob) };
+            }).catch(e => {
+                made.delete(key);
+                if (!name && !/^4/.test(e.message)) { voiceDown = true; setTimeout(() => { voiceDown = false; }, 60000); }
+                throw e;
+            }));
+        }
+        return made.get(key);
+    }
 
     function hush() {
         playId++;
         if (player) { player.pause(); player = null; }
     }
     // Возвращает false, если озвучить фразу нечем
-    function say(kk, { voice, slow, onStart, onEnd } = {}) {
+    function say(text, { voice, slow, onStart, onEnd, onFail } = {}) {
         hush();
-        const id = playId, name = fileFor(kk, voice), end = () => { if (id === playId) onEnd?.(); };
-        if (!name) return false;
-        // Через fetch файл попадает в кэш и звучит без интернета
-        fetch(`audio/${name}.mp3`).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status))).then(blob => {
+        const id = playId, sound = preload(text, voice), end = () => { if (id === playId) onEnd?.(); };
+        if (!sound) return false;
+        sound.then(({ name, blob, levels }) => {
             if (id !== playId) return;
             const url = URL.createObjectURL(blob);
             player = new Audio(url);
             player.playbackRate = slow ? 0.7 : 1;
             player.onended = () => { URL.revokeObjectURL(url); end(); };
-            onStart?.({ name, player });
+            onStart?.({ name, levels, player });
             return player.play();
-        }).catch(e => { console.warn('Не удалось озвучить:', e.message); setTimeout(end, 1500); });
+        }).catch(e => {
+            console.warn('Не удалось озвучить:', e.message);
+            if (id !== playId) return;
+            if (onFail) onFail(); else setTimeout(end, 1500);
+        });
         return true;
     }
     const sayBtn = kk => canSay(kk) ? `<button type="button" class="ln-say" data-say="${esc(kk)}" aria-label="Прослушать">🔊</button>` : '';
@@ -407,8 +462,13 @@ if (typeof document !== 'undefined') window.Learn = (() => {
 
     function renderRoute() {
         if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
-        const hasCustom = themesOf('custom').length > 0;
-        if (group === 'custom' && !hasCustom) group = 'stud';
+        if (!window.Learn) return;
+        const extra = g => ['own', 'custom'].includes(g) && !themesOf(g).length;
+        const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
+            .map(g => `<button type="button" class="ln-chip ${g[0] === group && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
+            ${window.Sets.waiting ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>На проверке: ${window.Sets.waiting}</button>` : ''}</div>`;
+        if (extra(group)) group = 'stud';
+        if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
         const themes = themesOf(group);
         const current = themes.find(id => C.nextStage(progress, id) >= 0) || themes[0];
         const id = themes.includes(openTheme) ? openTheme : current;
@@ -427,6 +487,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                         ${icon(s.kind)}<span><b>${s.name}</b><small>${s.about}</small></span>${stars ? star(stars) : ''}</button></li>`;
                 }).join('')}</ol>
                 <button type="button" class="ln-btn wide" data-stage="${Math.max(0, next)}" data-theme="${esc(id)}">${next < 0 ? 'Пройти ещё раз' : fresh ? 'Начать первый диалог' : 'Продолжить'}</button>
+                ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : ''}
                 ${waiting ? `<button type="button" class="ln-btn ghost wide" data-review>Вспомнить ${Math.min(waiting, 15)} ${plural(Math.min(waiting, 15), 'фразу', 'фразы', 'фраз')}</button>` : ''}
             </section>
             ${fresh ? '' : `<p class="ln-rank"><b>${rank.name}</b><span class="ln-meter"><i style="width:${rank.next ? (xp - rank.from) / (rank.next[0] - rank.from) * 100 : 100}%"></i></span>
@@ -437,8 +498,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 return `<li class="${full ? 'full' : stars ? 'part' : ''}"><button type="button" data-open="${esc(t)}" ${t === id ? 'aria-current="true"' : ''}>
                     <i>${i + 1}</i><b>${esc(titleOf(t))}</b>${stars ? `<small>★ ${stars} из 15</small>` : t === current ? '<small>вы здесь</small>' : ''}</button></li>`;
             }).join('')}</ol>
-            <div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => g[0] !== 'custom' || hasCustom)
-                .map(g => `<button type="button" class="ln-chip ${g[0] === group ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}</div>`;
+            ${chips()}`;
     }
     function renderWelcome() {
         $('learnView').innerHTML = `<section class="ln-welcome">
@@ -617,7 +677,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
     // На телефоне экран с персонажами переезжает к уроку и словарю
     function dock() {
-        const here = narrow.matches && (view === 'dict' || view === 'learn' && session), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
+        const here = narrow.matches && (view === 'dict' || view === 'learn' && session || view === 'chat' && chatStage), screen = $('tvScreen'), home = here ? $('lessonTv') : document.querySelector('.tv');
         $('lessonTv').hidden = !here;
         if (screen.parentElement !== home) home.prepend(screen);
         if (here) window.Scene.prepare(window.currentTheme);
@@ -716,7 +776,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const d = b.dataset;
         if ('say' in d) return voiceButton(d.say);
         if ('slow' in d) return voiceButton(d.slow, true);
-        if (d.group) { group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); window.startCoach(); $('learnView').scrollTop = 0; return; }
+        if ('checkSets' in d) { checking = true; return render(); }
+        if (d.group) { checking = false; group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); window.startCoach(); $('learnView').scrollTop = 0; return; }
         if (d.stage) return startStage(d.theme, Number(d.stage));
         if (d.open) { openTheme = d.open; render(); $('learnView').scrollTop = 0; return; }
         if ('abort' in d) { if (window.Device?.game) window.stopMission(); window.Scene.stop(); return render(); }
@@ -746,14 +807,19 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').addEventListener('click', onClick);
         document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => show(t.dataset.view)));
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
+        placeSets();
         show('learn');
+        window.Sets.load();
         narrow.addEventListener('change', () => { dock(); if (view === 'wheel' && !narrow.matches) show('learn'); });
         // Вызовы Supabase нельзя делать прямо внутри onAuthStateChange: клиент может зависнуть
         window.supabaseClient?.auth.onAuthStateChange((_event, s) => setTimeout(() => setUser(s?.user?.id || null), 0));
     });
 
     return {
-        show, savePhrase, push, openDevice, credit, hush, say, canSay, get inLesson() { return !!session; },
+        show, savePhrase, push, saveSet, removeSet, preload, get sets() { return liveSets(); },
+        openSet(id) { session = null; checking = false; group = 'own'; localStorage.setItem('tn_group', group); openTheme = id; window.loadTheme(id); show('learn'); },
+        // На телефоне экран с персонажами встаёт над перепиской
+        stageInChat() { chatStage = true; dock(); }, openDevice, credit, hush, say, canSay, get inLesson() { return !!session; },
         // Касание экрана во время урока повторяет фразу
         replay() {
             if (!session || $('learnView').hidden) return false;

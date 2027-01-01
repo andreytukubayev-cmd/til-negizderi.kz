@@ -1,0 +1,84 @@
+// api/voice.mjs — озвучивает фразу, для которой нет готовой записи в audio/.
+// Голос работает прямо здесь (Piper, модели в voices/), платных сервисов и ключей нет.
+// Ответ хранится в кэше Vercel, поэтому повторное прослушивание сервер не нагружает.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import ESpeak from 'espeak-ng';
+import * as ort from 'onnxruntime-web/wasm';
+import { identify, sameSite, take } from './_lib.mjs';
+
+// m и f говорят по-казахски, r и w по-русски. Женского русского голоса с подходящей лицензией и размером нет,
+// поэтому w это тот же диктор с поднятым тоном: говорит медленнее, а проигрывается быстрее
+const VOICES = {
+  m: { model: 'm', lang: 'kk', rate: 16000, pace: 1.1 },
+  f: { model: 'f', lang: 'kk', rate: 16000, pace: 1.1 },
+  r: { model: 'r', lang: 'ru', rate: 22050, pace: 1 },
+  w: { model: 'r', lang: 'ru', rate: 28665, pace: 1.3 }
+};
+const MAX_TEXT = 160;
+const PERSON_LIMIT = 400;   // новых фраз в сутки на человека или адрес
+const SITE_LIMIT = 3000;
+const file = name => join(process.cwd(), 'voices', name);
+
+ort.env.wasm.numThreads = 1;
+const models = {};
+const model = voice => models[voice] ||= readFile(file(`${voice}.onnx`)).then(b => ort.InferenceSession.create(b)).catch(e => { delete models[voice]; throw e; });
+let table;
+
+async function phonemes(text, lang) {
+  const espeak = await ESpeak({ arguments: ['--phonout', 'out', '-b', '1', '--ipa', '-q', '-v', lang, '--', text] });
+  return espeak.FS.readFile('out', { encoding: 'utf8' }).trim();
+}
+
+// Одно предложение или его часть до знака препинания
+async function speak(part, mark, session, { lang, pace }) {
+  const { ids } = table;
+  const line = [...ids['^'], ...ids._];
+  for (const c of ((await phonemes(part, lang)).replace(/\s+/g, ' ') + mark).normalize('NFD')) if (ids[c]) line.push(...ids[c], ...ids._);
+  line.push(...ids.$);
+  const long = list => BigInt64Array.from(list, BigInt);
+  const out = await session.run({
+    input: new ort.Tensor('int64', long(line), [1, line.length]),
+    input_lengths: new ort.Tensor('int64', long([line.length]), [1]),
+    scales: new ort.Tensor('float32', Float32Array.of(0.5, pace, 0.6), [3])
+  });
+  return Object.values(out)[0].data;
+}
+
+export async function synthesize(text, voice) {
+  table ||= JSON.parse(await readFile(file('phonemes.json'), 'utf8'));
+  const { rate, model: name } = VOICES[voice], session = await model(name), parts = [], pause = new Float32Array(Math.round(rate * 0.22));
+  for (const [, words, mark] of text.matchAll(/([^.,!?;:…]+)([.,!?;:…]*)/g)) {
+    if (/[\p{L}\d]/u.test(words)) parts.push(...(parts.length ? [pause] : []), await speak(words.trim(), /^[.!?,;:]/.test(mark) ? mark[0] : '.', session, VOICES[voice]));
+  }
+  const length = parts.reduce((n, p) => n + p.length, 0), edge = Math.round(rate * 0.08);
+  let peak = 0.01;
+  for (const p of parts) for (const v of p) peak = Math.max(peak, Math.abs(v));
+  const wav = Buffer.alloc(44 + (length + edge * 2) * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+  let at = 44 + edge * 2;
+  for (const p of parts) for (const v of p) at = wav.writeInt16LE(Math.round(v / peak * 27800), at);
+  return wav;
+}
+
+export default async function handler(req, res) {
+  const fail = (status, error) => { res.setHeader('Cache-Control', 'no-store'); return res.status(status).json({ error }); };
+  if (req.method !== 'GET') return fail(405, 'Method not allowed');
+  if (!sameSite(req)) return fail(403, 'Запрос с другого сайта');
+  const text = String(req.query.t || '').replace(/\s+/g, ' ').trim(), voice = Object.hasOwn(VOICES, req.query.v) ? req.query.v : 'm';
+  if (!text || text.length > MAX_TEXT || !/\p{Script=Cyrillic}/u.test(text)) return fail(400, 'Нужна фраза на казахском или русском');
+  const who = await identify(req);
+  if (!await take(`voice:${who.key}`, PERSON_LIMIT) || !await take('voice:all', SITE_LIMIT)) return fail(429, 'На сегодня озвучка новых фраз закончилась');
+  try {
+    const wav = await synthesize(text, voice);
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+    return res.status(200).send(wav);
+  } catch (e) {
+    console.error('Озвучка:', e.message);
+    return fail(500, 'Озвучка временно недоступна');
+  }
+}
