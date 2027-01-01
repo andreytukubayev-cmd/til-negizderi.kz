@@ -630,3 +630,4 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 .ln-find h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.2rem; line-height: 1.15; } .ln-find .ln-icon { display: grid; place-items: center; } .ln-find .ln-icon svg { width: 22px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
 #dictList > .ln-h:first-child { margin-top: 4px; }
 .ln-search::-webkit-search-cancel-button { display: none; }
+.msg-left { margin: -6px 4px 0; font-size: .8rem; color: var(--soft); } .msg-login { margin-top: 10px; min-height: 46px; padding: 10px 20px; border: 0; border-radius: 12px; background: #14232b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

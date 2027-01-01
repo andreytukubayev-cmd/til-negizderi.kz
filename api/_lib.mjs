@@ -2,8 +2,9 @@
 import { createHash } from 'node:crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dozirkpilsfxthhzlfiv.supabase.co';
-const GUEST_LIMIT = 30;   // запросов к ИИ в сутки на один адрес: в аудитории он общий на всех
-const USER_LIMIT = 40;
+export const GUEST_FREE = 5;   // запросов к ИИ без входа, всего на один браузер
+export const USER_LIMIT = 15;  // запросов к ИИ в сутки после входа
+const GUEST_LIMIT = 30;   // запасная граница на адрес в сутки, если счётчик в браузере стирают
 
 export const sha = text => createHash('sha256').update(text).digest('hex');
 const givenKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -60,6 +61,20 @@ export async function take(key, limit) {
   return takeInMemory(key, limit);
 }
 
+// Сколько уже потрачено сегодня. День считает база, по времени UTC
+export async function used(key) {
+  const day = new Date().toISOString().slice(0, 10);
+  if (serviceKey()) {
+    try {
+      return (await db(`/rest/v1/ai_usage?day=eq.${day}&key=eq.${encodeURIComponent(key)}&select=used`))?.[0]?.used ?? null;
+    } catch (e) {
+      console.error('Остаток неизвестен:', e.message);
+      return null;
+    }
+  }
+  return memory.get(`${day}:${key}`) ?? null;
+}
+
 // Кто спрашивает: проверенный пользователь или гость по адресу
 export async function identify(req) {
   const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
@@ -76,7 +91,7 @@ export async function identify(req) {
     }
   }
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-  return { key: `ip:${sha(ip).slice(0, 24)}`, limit: GUEST_LIMIT, guest: true };
+  return { key: `ip:${sha(ip).slice(0, 24)}`, limit: GUEST_LIMIT, guest: true, unsure: !!token };
 }
 
 export function sameSite(req) {

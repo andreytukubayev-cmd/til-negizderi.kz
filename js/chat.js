@@ -53,6 +53,32 @@ function scrollToBottom() {
     box.scrollTop = box.scrollHeight;
 }
 
+// Сколько фраз осталось: мелкой строкой под ответом ИИ. Ответы из памяти ничего не тратят
+function addLeft(answer) {
+    if (typeof answer.left !== 'number') return;
+    const note = document.createElement('p');
+    note.className = 'msg-left';
+    note.textContent = answer.guest ? `Осталось без входа: ${answer.left} из ${answer.limit}` : `Осталось на сегодня: ${answer.left} из ${answer.limit}`;
+    document.getElementById('messages').appendChild(note);
+}
+
+// Фразы без входа кончились: кнопка входа прямо здесь, а вопрос вернётся в поле после входа
+const PENDING = 'tn_ask_after_login';
+function addLogin(text, message) {
+    addMessage(text, 'bot');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'msg-login';
+    btn.textContent = 'Войти через Google';
+    btn.addEventListener('click', () => {
+        localStorage.setItem(PENDING, JSON.stringify({ message, at: Date.now() }));
+        window.signInWithGoogle();
+    });
+    document.querySelector('#messages .message:last-child .message-content').append(document.createElement('br'), btn);
+    document.getElementById('userInput').value = message;
+    scrollToBottom();
+}
+
 // phrase = { ru, kk }: под сообщением появится кнопка «В мои фразы»
 function addMessage(text, sender, phrase = null) {
     const message = document.createElement('div');
@@ -142,9 +168,9 @@ async function askAI(mode, message) {
         const result = await response.json();
         if (result.success) {
             writeAICache(key, result.reply);
-            return { reply: result.reply };
+            return { reply: result.reply, left: result.left, limit: result.limit, guest: result.guest };
         }
-        return { error: result.error };
+        return { error: result.error, login: result.code === 'login' };
     } catch (e) {
         console.warn('ИИ недоступен:', e.message);
         return { error: 'Не удалось связаться с ИИ. Проверьте интернет и попробуйте ещё раз.' };
@@ -178,7 +204,7 @@ async function respond(mode, message) {
     if (busy) return;
     busy = true;
     addMessage(message, 'user');
-    let reply, phrase = null;
+    let reply, phrase = null, left = null;
 
     const known = mode === 'translate' ? window.Learn.find(message) : null;
     if (known) {
@@ -188,6 +214,11 @@ async function respond(mode, message) {
         showTypingIndicator();
         const answer = await askAI(mode, message);
         hideTypingIndicator();
+        if (answer.login) {
+            addLogin(`${answer.error}${similarText(message)}`, message);
+            busy = false;
+            return;
+        }
         if (answer.error) {
             addMessage(`⚠️ ${answer.error}${similarText(message)}`, 'bot');
             busy = false;
@@ -195,7 +226,7 @@ async function respond(mode, message) {
         }
         if (mode === 'dialogs') {
             const set = window.Sets.parse(answer.reply);
-            if (set) addDialogs(set);
+            if (set) { addDialogs(set); addLeft(answer); }
             else addMessage(/отказ/i.test(answer.reply) ? 'На эту тему диалоги не составляю. Опишите другую ситуацию.' : '⚠️ Не получилось собрать диалоги. Опишите ситуацию чуть подробнее.', 'bot');
             busy = false;
             await saveMessage('user', message);
@@ -205,8 +236,10 @@ async function respond(mode, message) {
         reply = formatAIReply(answer.reply);
         const kk = mode === 'translate' ? translationOf(answer.reply) : '';
         if (kk) phrase = { ru: message, kk };
+        left = answer;
     }
     addMessage(reply, 'bot', phrase);
+    if (left) { addLeft(left); scrollToBottom(); }
     busy = false;
 
     await saveMessage('user', message);
@@ -216,6 +249,7 @@ async function respond(mode, message) {
 
 /* ---------- Имя и история ---------- */
 const HINT = 'Напишите, что хотите сказать, и нажмите «Спросить». Я переведу фразу, составлю диалоги или обсужу с вами ситуацию.';
+const FREE = 'Без входа можно спросить 5 раз, после входа до 15 раз в сутки.';
 
 async function startChat() {
     document.getElementById('messages').innerHTML = '';
@@ -228,11 +262,23 @@ async function startChat() {
         for (const m of await loadChatHistory()) addMessage(m.content, m.role === 'user' ? 'user' : 'bot');
         addMessage(`**С возвращением, ${userName}!** ${HINT}`, 'bot');
     } else if (userName) {
-        addMessage(`**Здравствуйте, ${userName}!** ${HINT}`, 'bot');
+        addMessage(`**Здравствуйте, ${userName}!** ${HINT} ${FREE}`, 'bot');
     } else {
-        addMessage(`**Здравствуйте!** ${HINT}`, 'bot');
+        addMessage(`**Здравствуйте!** ${HINT} ${FREE}`, 'bot');
     }
     updateStats();
+    // Вернулись после входа: вопрос ждёт в поле
+    if (user) {
+        try {
+            const kept = JSON.parse(localStorage.getItem(PENDING) || 'null');
+            localStorage.removeItem(PENDING);
+            if (kept?.message && Date.now() - kept.at < 600000) {
+                window.Learn.show('chat');
+                document.getElementById('userInput').value = kept.message;
+                addMessage('Вы вошли. Теперь у вас до 15 фраз в сутки. Ваш вопрос остался в поле, нажмите «Спросить».', 'bot');
+            }
+        } catch (e) { console.warn('Вопрос не восстановлен:', e); }
+    }
     // С чего начать, если в голову ничего не приходит: готовые ситуации сразу дают диалоги
     const ideas = document.createElement('div');
     ideas.className = 'msg-ideas';

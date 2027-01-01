@@ -42,6 +42,40 @@ test('лимиты: на адрес, на всех гостей и общий', 
     assert.equal((await ask('d', '2.2.2.2')).status, 429);
     assert.equal(sent.length, 39);
 });
+test('без входа пять фраз на браузер, неудачный ответ не считается', async () => {
+    process.env.AI_DAILY_LIMIT = '200';
+    global.fetch = async () => ai();
+    let cookie = '';
+    const ask = n => new Promise(resolve => {
+        const res = { setHeader(k, v) { if (k === 'Set-Cookie') cookie = v.split(';')[0]; }, status(c) { this.code = c; return this; }, json(d) { resolve({ ...d, status: this.code }); } };
+        handler({ method: 'POST', body: { message: n, mode: 'translate' }, headers: { host: 'site.kz', origin: 'https://site.kz', 'x-real-ip': '8.8.8.8', cookie: `a=1; ${cookie}` } }, res);
+    });
+    for (let i = 0; i < 5; i++) assert.equal((await ask('г' + i)).left, 4 - i);
+    const no = await ask('ещё');
+    assert.equal(no.status, 429); assert.equal(no.code, 'login');
+    cookie = 'tn_free=2';
+    global.fetch = async () => new Response('{}', { status: 500 });
+    assert.equal((await ask('сбой')).status, 502); assert.equal(cookie, 'tn_free=2');
+});
+test('после входа 15 фраз в сутки, сбой проверки входа не просит войти снова', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x';
+    let n = 0, known = true;
+    global.fetch = async (u, o) => {
+        u = String(u);
+        if (u.includes('/auth/v1/user')) return known ? Response.json({ id: 'u1' }) : new Response('{}', { status: 500 });
+        if (u.includes('ai_take')) { const b = JSON.parse(o.body); if (b.p_key !== 'user:u1') return Response.json(true); return Response.json(n < b.p_limit && !!++n); }
+        if (u.includes('ai_usage')) return Response.json([{ used: n }]);
+        if (u.includes('ai_cache')) return Response.json([]);
+        return ai();
+    };
+    const ask = m => call(handler, { message: m, mode: 'translate' }, { authorization: 'Bearer t', cookie: 'tn_free=5' });
+    for (let i = 0; i < 15; i++) assert.equal((await ask('п' + i)).left, 14 - i);
+    const no = await ask('ещё');
+    assert.equal(no.status, 429); assert.equal(no.errorCode, 'limit');
+    known = false;
+    assert.equal((await ask('сбой')).errorCode, 'auth');
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+});
 test('программа без подписи браузера получает отказ', async () => {
     const h = await load();
     assert.equal((await call(h, { message: 'a', mode: 'translate' }, { origin: undefined })).status, 403);
