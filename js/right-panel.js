@@ -137,9 +137,10 @@ const EAR_SHAPE = new Path2D('M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 
 
 // Строки сектора: кегль подбирается под длину дуги, чтобы текст не обрезался
 function sectorLines(item, ring) {
-    const g = WHEEL_GEOMETRY[ring], kk = splitLines(item.kk, g.limit), ru = splitLines(item.ru, g.limit + 4);
-    // В среднее кольцо четыре строки помещаются только мельче
-    const k = ring === 'middle' ? [1, 1, 1, 0.88, 0.74][kk.length + ru.length] : 1;
+    const g = WHEEL_GEOMETRY[ring], kk = splitLines(item.kk, g.limit);
+    // Среднее кольцо узкое: под двумя строками казахского перевод лучше одной строкой, а всё вместе мельче
+    const ru = splitLines(item.ru, ring === 'middle' && kk.length > 1 ? 42 : g.limit + 4);
+    const k = ring === 'middle' ? [1, 1, 1, 0.8, 0.62][kk.length + ru.length] : 1;
     let r = g.top;
     const line = (text, max, lang) => {
         const size = Math.max(8, Math.min(max, (r - max) * 0.94 / (Math.max(text.length, 1) * 0.57)));

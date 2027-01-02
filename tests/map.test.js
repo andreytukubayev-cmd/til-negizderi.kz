@@ -5,7 +5,7 @@ require('../js/wheels_library.js');
 const all = Object.keys(window.WHEELS_LIBRARY);
 
 test('у каждой темы карты есть своё место, и ни одна не потеряна', () => {
-    for (const g of ['stud', 'prof', 'spec', 'shk']) {
+    for (const g of ['easy', 'stud', 'prof', 'spec', 'shk', 'long']) {
         const ids = all.filter(id => id.startsWith(g + '_')), spots = ids.map(id => City.spot(g, id));
         assert.ok(spots.every(Boolean), g + ': ' + ids.filter(id => !City.spot(g, id)));
         assert.equal(new Set(spots.map(s => s.at.join())).size, ids.length);
@@ -24,7 +24,7 @@ test('четыре ступени на всей главной дороге, п�
     assert.equal(L.themeStars(p, t), 15);
     assert.equal(L.nextStage(p, t), 5);
     assert.deepEqual(L.stagesOf(t), [0, 1, 2, 3, 5, 6, 4]);
-    for (const g of ['stud', 'prof', 'spec', 'shk']) {
+    for (const g of ['easy', 'stud', 'prof', 'spec', 'shk', 'long']) {
         for (const [id] of City.DAYS[g].main) assert.equal(L.stepsOf(id).length, 4, id);
         for (const id of City.DAYS[g].side) assert.deepEqual(L.stagesOf(id), [0, 1, 2, 3, 4], id);
     }

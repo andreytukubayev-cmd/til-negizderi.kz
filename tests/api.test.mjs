@@ -199,3 +199,20 @@ test('автор: заявка, кнопка в боте работает тол
     assert.equal((await run(author, 'GET', undefined, as(BOSS))).bot, 'on');
     delete process.env.SUPABASE_SERVICE_ROLE_KEY; delete process.env.TELEGRAM_BOT_TOKEN;
 });
+
+test('общий запас ИИ: баланс переводится в сообщения, деньги и ключ наружу не уходят', async () => {
+  const { default: fuel, messagesLeft } = await import('../api/fuel.mjs');
+  assert.equal(messagesLeft({ balance_infos: [{ currency: 'USD', total_balance: '1.57' }] }), 1500);
+  assert.equal(messagesLeft({ balance_infos: [{ currency: 'USD', total_balance: '0.00' }] }), 0);
+  assert.equal(messagesLeft({ balance_infos: [{ currency: 'USD', total_balance: 'x' }] }), null);
+  assert.equal(messagesLeft({}), null);
+  const real = globalThis.fetch;
+  for (const [answer, want] of [[{ ok: true, json: async () => ({ balance_infos: [{ currency: 'USD', total_balance: '2.00' }] }) }, 2000], [{ ok: false, status: 401 }, null]]) {
+    globalThis.fetch = async () => answer;
+    let body; const headers = {};
+    await fuel({ method: 'GET' }, { setHeader: (k, v) => { headers[k] = v; }, status() { return this; }, json(b) { body = b; } });
+    assert.deepEqual(body, { left: want });
+    assert.match(headers['Cache-Control'], /s-maxage/);
+  }
+  globalThis.fetch = real;
+});

@@ -56,6 +56,7 @@ function scrollToBottom() {
 // Сколько фраз осталось: мелкой строкой под ответом ИИ. Ответы из памяти ничего не тратят
 function addLeft(answer) {
     if (typeof answer.left !== 'number') return;
+    window.Sets.spent(answer.left, answer.limit);
     const note = document.createElement('p');
     note.className = 'msg-left';
     note.textContent = `Осталось на сегодня: ${answer.left} из ${answer.limit}`;
