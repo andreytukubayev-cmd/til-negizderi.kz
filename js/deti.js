@@ -26,8 +26,8 @@
         return sounds.get(name);
     }
     const ahead = (...pairs) => pairs.flat().forEach(([kk, ru]) => { if (kk) load(kk, 'f').catch(() => {}); if (ru) load(ru, 'w').catch(() => {}); });
-    let run = 0, player = null, voice = 0;
-    function hush() { voice++; player?.stop(); player = null; girl.hush(); $('screen').classList.remove('repeat'); }
+    let run = 0, player = null, voice = 0, release = null;   // release: отпускает того, кто ждёт конца фразы
+    function hush() { voice++; player?.stop(); player = null; release?.(); girl.hush(); $('screen').classList.remove('repeat'); }
     // Договорила до конца: true. Прервали: false
     async function say(text, who = 'f') {
         if (!text) return true;
@@ -36,7 +36,7 @@
         try {
             const blob = await load(text, who);
             if (id !== voice) return false;
-            await new Promise((ok, no) => window.Sound.play(blob, { onEnd: ok, alive: () => id === voice }).then(p => {
+            await new Promise((ok, no) => (release = ok, window.Sound.play(blob, { onEnd: ok, alive: () => id === voice })).then(p => {
                 if (!p) return ok();
                 player = p;
                 girl.speak(text, 0, { name, player: p });
