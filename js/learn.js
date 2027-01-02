@@ -518,12 +518,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         localStorage.setItem('tn_group', group);
     }
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>';
+    // Нулевой уровень, «Весёлый казахский», живёт на своей странице veselo.html
+    const zeroDone = () => localStorage.getItem('tn_level0') === '1';
     function levelBar(shown) {
         const here = C.levelOf(shown);
         if (!here) return '';
-        return `<nav class="ln-levels" aria-label="Уровни">${[1, 2, 3].map(n => {
+        return `<nav class="ln-levels" aria-label="Уровни"><a href="/veselo" class="${zeroDone() ? 'won' : ''}" aria-label="Уровень 0: весёлый казахский${zeroDone() ? ', пройден' : ''}"><small><i>${zeroDone() ? '★' : 0}</i><em>Уровень 0</em></small><span>Весёлый</span></a>${[1, 2, 3].map(n => {
             const open = C.levelOpen(progress, n), won = C.levelPassed(progress, n);
-            return `<button type="button" data-level="${n}" class="${won ? 'won' : ''} ${open ? '' : 'locked'}" ${n === here ? 'aria-current="true"' : ''} aria-label="Уровень ${n}: ${levelName(n)}${won ? ', пройден' : open ? '' : ', закрыт'}"><small><i>${open ? won ? '★' : n : LOCK}</i>Уровень ${n}</small><span>${n === 3 ? 'Беседы' : levelName(n)}</span></button>`;
+            return `<button type="button" data-level="${n}" class="${won ? 'won' : ''} ${open ? '' : 'locked'}" ${n === here ? 'aria-current="true"' : ''} aria-label="Уровень ${n}: ${levelName(n)}${won ? ', пройден' : open ? '' : ', закрыт'}"><small><i>${open ? won ? '★' : n : LOCK}</i><em>Уровень ${n}</em></small><span>${n === 1 ? 'Короткие' : n === 3 ? 'Беседы' : levelName(n)}</span></button>`;
         }).join('')}</nav>
             ${lockedLevel ? `<p class="ln-lock" role="status">«${levelName(lockedLevel)}» откроется после проверки уровня ${here}. Если это уже легко, пройдите её сейчас: восемь коротких разговоров. <button type="button" class="ln-btn" data-final>Пройти проверку</button></p>` : ''}`;
     }
@@ -769,7 +771,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <section class="ln-welcome">
             <h2>Заговорите по‑казахски с первого диалога</h2>
             <p>Сначала вы слушаете и понимаете, потом отвечаете сами. Без правил и таблиц.</p>
-            <h3>Где вам нужен казахский?</h3>
+            <a class="ln-zero" href="/veselo"><b>${zeroDone() ? 'Весёлый казахский ★' : 'Начать с нуля'}</b><span>${zeroDone() ? 'нулевой уровень пройден, можно повторить' : 'из слов, которые вы уже знаете: <i lang="kk">кафе<u>демін</u></i>, <i lang="kk">такси<u>мен</u></i>'}</span></a>
+            <h3>${zeroDone() ? 'Где вам нужен казахский?' : 'Или сразу выберите занятие'}</h3>
             ${GROUPS.slice(0, 4).map(g => `<button type="button" class="ln-choice" data-group="${g[0]}"><b>${g[2]}</b><span>${g[3]}</span></button>`).join('')}
             ${tourButton('Показать, как всё работает')}
         </section>${author}`;

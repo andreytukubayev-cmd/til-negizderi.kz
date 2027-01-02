@@ -691,13 +691,19 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 @media (prefers-reduced-motion: reduce) { .kids-door *, .kids-mini * { animation: none !important; } }
 
 /* Уровни над маршрутом: пройденный со звездой, закрытый с замком */
-.ln-levels { container-type: inline-size; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
-.ln-levels button { display: grid; gap: 2px; align-content: center; min-width: 0; min-height: 46px; padding: 4px 7px; border: 2px solid transparent; border-radius: 14px; background: var(--paper); color: inherit; text-align: left; }
+.ln-levels { container-type: inline-size; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.ln-levels em { font-style: normal; white-space: nowrap; } .ln-levels a { text-decoration: none; }
+@container (max-width: 400px) { .ln-levels em { font-size: .6rem; letter-spacing: -.02em; } .ln-levels small { gap: 3px !important; } }
+.ln-levels :is(button, a) { display: grid; gap: 2px; align-content: center; min-width: 0; min-height: 46px; padding: 4px 7px; border: 2px solid transparent; border-radius: 14px; background: var(--paper); color: inherit; text-align: left; }
 .ln-levels small { display: flex; align-items: center; gap: 5px; font-size: .68rem; } .ln-levels span { font-size: min(.74rem, 3.1cqi); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ln-levels i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #dbe6ea; font-style: normal; font-weight: 800; } .ln-levels svg { width: 11px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
 .ln-levels [aria-current] { border-color: #ffb52e; } .ln-levels [aria-current] i { background: #ffb52e; color: #14202a; } .ln-levels .won i { background: #5ccf72; color: #14202a; } .ln-levels .locked { color: #5b6b73; background: none; }
-@media (max-height: 420px) { .ln-levels button { display: flex; align-items: center; min-height: 36px; } }
+@media (max-height: 420px) { .ln-levels :is(button, a) { display: flex; align-items: center; min-height: 36px; } }
 .ln-lock { margin: 0 0 8px; padding: 12px 14px; border-radius: 14px; background: #fff1cf; color: #14202a; font-size: .92rem; } .ln-lock .ln-btn { display: block; width: 100%; margin-top: 10px; }
 /* Общий запас ИИ: полоска с настоящим остатком */
 .fuel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .fuel i { flex: 0 0 64px; height: 8px; border-radius: 4px; background: #cfdce1; overflow: hidden; } .fuel u { display: block; height: 100%; background: #f0a020; }
 #supFuel { margin: 8px 0 0; font-size: .9rem; } #supFuel:empty { display: none; }
+
+/* Вход в нулевой уровень: главное действие для новичка */
+.ln-zero { display: block; margin-top: 14px; border-radius: 16px; padding: 15px 18px; background: var(--go); color: #fff; text-decoration: none; } .ln-zero:hover { background: #b2311d; }
+.ln-zero b { display: block; font-size: 1.25rem; } .ln-zero span { font-size: .95rem; } .ln-zero i { font-style: normal; font-weight: 700; } .ln-zero u { text-decoration: none; color: #ffdf7a; }
