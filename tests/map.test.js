@@ -18,13 +18,17 @@ test('едем по улицам через все перекрёстки', () =
     assert.equal(City.way('stud', 'stud_bolnica', 'stud_soveshanie').length, 4);
     assert.equal(City.way('stud', 'stud_para', 'stud_para').length, 1);
 });
-test('полная лесенка в столовой, прежние звёзды на месте', () => {
+test('четыре ступени на всей главной дороге, прежние звёзды на месте', () => {
     const p = { lessons: {} }, t = 'stud_stolovaya';
     for (let i = 0; i < 5; i++) p.lessons[`${t}:${i}`] = 3;
     assert.equal(L.themeStars(p, t), 15);
     assert.equal(L.nextStage(p, t), 5);
     assert.deepEqual(L.stagesOf(t), [0, 1, 2, 3, 5, 6, 4]);
-    assert.deepEqual(L.stagesOf('stud_para'), [0, 1, 2, 3, 4]);
+    for (const g of ['stud', 'prof', 'spec']) {
+        for (const [id] of City.DAYS[g].main) assert.equal(L.stepsOf(id).length, 4, id);
+        for (const id of City.DAYS[g].side) assert.deepEqual(L.stagesOf(id), [0, 1, 2, 3, 4], id);
+    }
+    assert.deepEqual(L.stagesOf('own_x1'), [0, 1, 2, 3, 4]);
 });
 test('в финал ведут только места с разными ответами', () => {
     for (const { main } of Object.values(City.DAYS)) for (const [id] of main) assert.equal(window.WHEELS_LIBRARY[id].middle.length, 6, id);
