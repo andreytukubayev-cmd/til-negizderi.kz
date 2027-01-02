@@ -24,15 +24,15 @@
 
         <!-- Карточки текущих значений -->
         <div class="grid grid-cols-3 gap-3 text-center">
-            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="bg-slate-900 px-1 py-4 rounded-2xl border border-slate-800 shadow-lg">
                 <div class="text-xs text-slate-400">Напряжение</div>
                 <div id="val-v" class="text-2xl font-bold text-green-400 mt-1">--</div>
             </div>
-            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="bg-slate-900 px-1 py-4 rounded-2xl border border-slate-800 shadow-lg">
                 <div class="text-xs text-slate-400">Ток</div>
                 <div id="val-c" class="text-2xl font-bold text-yellow-400 mt-1">--</div>
             </div>
-            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="bg-slate-900 px-1 py-4 rounded-2xl border border-slate-800 shadow-lg">
                 <div class="text-xs text-slate-400">Заряд</div>
                 <div id="val-s" class="text-2xl font-bold text-blue-400 mt-1">--</div>
             </div>
@@ -144,7 +144,7 @@
         }
 
         function drawCharts(data) {
-            const times = data.map(d => new Date(d.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+            const times = data.map(d => new Date(d.created_at).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'}));
             [[sChart, 'soc'], [vChart, 'voltage'], [cChart, 'current']].forEach(([chart, field]) => {
                 chart.data.labels = times;
                 chart.data.datasets[0].data = data.map(d => d[field]);
