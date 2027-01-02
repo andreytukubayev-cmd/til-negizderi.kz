@@ -102,12 +102,39 @@
         poll();
         if (game.phrases && !old) warm();
     }
+    // В чём суть игры: три шага с маленькими живыми картинками, класс видит их, пока входит
+    const EAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+    const steps = () => `<div class="how"><ol>${[
+        ['Поймите вопрос', `<i class="p-ear">${EAR}</i><i class="p-list"><u></u><u class="yes"></u><u></u></i>`],
+        ['Найдите ответ на колесе', '<i class="p-disc"></i>'],
+        ['Узнайте фразу на слух', `<i class="p-row"><u>${EAR}</u><u class="yes">${EAR}</u><u>${EAR}</u></i>`]
+    ].map(([name, art]) => `<li><span class="art" aria-hidden="true">${art}</span><b>${name}</b></li>`).join('')}</ol><button class="btn" data-do="rules">${EAR}Объяснить классу</button></div>`;
+    let telling = false;
+    async function rules(button) {
+        const stop = () => { telling = false; K.caption(); K.look(''); button.lastChild.textContent = 'Объяснить классу'; document.querySelectorAll('.how li').forEach(li => li.classList.remove('on')); update(); };
+        if (telling) { K.hush(); return stop(); }
+        if (showing) return;
+        telling = true;
+        button.lastChild.textContent = 'Остановить';
+        K.RULES.forEach(r => K.preload(r.text, 'r').catch(() => {}));
+        for (const [n, { text, part }] of K.RULES.entries()) {
+            const ok = await K.say(text, 'r', { onStart: () => {
+                K.caption('', text);
+                K.setNoise(.85 * (1 - Math.max(seen, n / 4)));   // на глазах класса картинка проясняется
+                document.querySelectorAll('.how li').forEach((li, i) => li.classList.toggle('on', i === part));
+            } });
+            if (!ok || !telling || !button.isConnected) return;
+            await wait(350);
+            if (!telling || !button.isConnected) return;
+        }
+        stop();
+    }
     const tabs = () => { nav.innerHTML = `<button data-do="board" aria-pressed="${view === 'board'}">Доска</button><button data-do="table" aria-pressed="${view === 'table'}">Баллы</button><a href="/uchitel">${demo ? 'Создать свою' : 'Все игры'}</a>`; };
     async function board() {
         view = 'board';
-        showing = false;
+        showing = telling = false;
         tabs();
-        main.innerHTML = `<section class="board"><div class="left"><div id="tv"></div><div class="meter"><p id="state" role="status"></p><button class="btn ghost" data-do="show">Посмотреть эфир вместе</button></div></div>
+        main.innerHTML = `<section class="board"><div class="left"><div id="tv"></div>${steps()}<div class="meter"><p id="state" role="status"></p><button class="btn ghost" data-do="show">Посмотреть эфир вместе</button></div></div>
             <div class="right"><h1>${esc(game.name)}${game.grp ? ` <small>${esc(game.grp)}</small>` : ''}</h1><div class="join"><div class="qr" role="img" aria-label="QR-код для входа в игру"></div><div><p>Наведите камеру или откройте</p><p class="link">${esc(linkOf(game.id).replace(/^https?:\/\//, ''))}</p><button class="btn ghost" data-do="share">${navigator.share ? 'Отправить ссылку' : 'Скопировать ссылку'}</button></div></div><p id="warm" role="status"></p><ul id="who"></ul></div></section>`;
         K.makeTv(document.getElementById('tv'), game.name, game.theme);
         update();
@@ -125,9 +152,10 @@
         if (view === 'table') return table();
         if (view !== 'board') return;
         seen = Math.max(seen, total ? got / total : 0);   // опоздавший не возвращает помехи
-        if (!showing) K.setNoise(.85 * (1 - seen));
+        if (!showing && !telling) K.setNoise(.85 * (1 - seen));
         const all = total && ready === pupils.length;
         document.getElementById('state').innerHTML = !total ? 'Ждём первых учеников' : all ? `<b>Эфир восстановлен!</b> Закончили все: ${ready}` : `<b>${Math.round(seen * 100)}%</b> эфира вернули. Закончили ${ready} из ${pupils.length}`;
+        main.querySelector('.how').hidden = showing || !!all;   // когда эфир восстановлен, телевизору нужно место
         if (!showing) main.querySelector('[data-do=show]').classList.toggle('ghost', !all);
         // На доске видно, кто сколько прошёл, но не баллы: их учитель открывает сам
         document.getElementById('who').innerHTML = pupils.map(x => `<li style="--p:${K.done(x.marks) / 18 * 100}%" class="${x.marks.includes('-') ? '' : 'done'}">${esc(x.name)}</li>`).join('');
@@ -161,7 +189,9 @@
     // Финал урока: класс вместе смотрит эфир и повторяет за героями
     async function show(button) {
         if (showing) { showing = false; K.hush(); K.caption(); button.textContent = 'Посмотреть эфир вместе'; update(); return; }
+        if (telling) { telling = false; K.hush(); }
         showing = true;
+        main.querySelector('.how').hidden = true;
         button.textContent = 'Остановить';
         K.setNoise(0);
         const box = document.getElementById('tv');
@@ -179,7 +209,7 @@
     const rows = () => [...pupils].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => ({ ...x, left: 18 - K.done(x.marks), points: K.points(x.marks), pct: K.percent(x.marks) }));
     const SCALES = [[5, 'из 5'], [10, 'из 10'], [100, 'в процентах']];
     function table() {
-        if (view === 'board') { K.hush(); showing = false; }
+        if (view === 'board') { K.hush(); showing = telling = false; }
         view = 'table';
         tabs();
         const list = rows(), hard = K.hardest(pupils.map(x => x.marks), game.p), done = list.filter(x => !x.left);
@@ -210,6 +240,7 @@
         else if (act === 'board') board();
         else if (act === 'table') table();
         else if (act === 'show') show(b);
+        else if (act === 'rules') rules(b);
         else if (act === 'copy') copy(b);
         else if (act === 'share') {
             if (navigator.share) return navigator.share({ title: game.name, text: `Игра на казахском: ${game.name}`, url: linkOf(game.id) }).catch(() => {});

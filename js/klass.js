@@ -7,6 +7,14 @@ const KlassCore = (() => {
         { ring: 'middle', name: 'Соберите разговор', about: 'Вас спрашивают. Крутите колесо и найдите подходящий ответ.' },
         { ring: 'inner', name: 'Прямой эфир', about: 'Прочитайте, что нужно сказать, и найдите это на слух.' }
     ];
+    // Что парень говорит классу с доски; part: какой шаг при этом подсвечен
+    const RULES = [
+        { text: 'В телевизоре пропали звук и картинка. Вернуть их можно только всем вместе.', part: -1 },
+        { text: 'Сначала послушайте вопрос и выберите, что он значит.', part: 0 },
+        { text: 'Потом вас спрошу я. Крутите колесо и найдите подходящий ответ.', part: 1 },
+        { text: 'В конце найдите нужную фразу на слух.', part: 2 },
+        { text: 'Каждый верный ответ убирает помехи. Начинайте!', part: -1 }
+    ];
     const done = m => [...m].filter(c => c !== '-').length;
     const right = m => [...m].filter(c => c === '2').length;
     // Вторая попытка даёт половину: ошибиться не страшно, но слушать с первого раза выгоднее
@@ -58,7 +66,7 @@ const KlassCore = (() => {
         for (const c of norm(text)) h = Math.imul(h ^ c.codePointAt(0), 0x01000193) >>> 0;
         return voice + h.toString(16).padStart(8, '0');
     }
-    return { EMPTY, MAX, ROUNDS, done, right, points, percent, grade, mark, plan, hardest, audioName };
+    return { EMPTY, MAX, ROUNDS, RULES, done, right, points, percent, grade, mark, plan, hardest, audioName };
 })();
 
 if (typeof module !== 'undefined') module.exports = KlassCore;
