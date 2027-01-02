@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мониторинг BMS</title>
-    <!-- Подключаем Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Подключаем Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Подключаем клиент Supabase -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Всё лежит рядом со страницей, чтобы она не зависела от чужих серверов.
+         После новых классов Tailwind пересоберите стили: npx tailwindcss@3 -o bms/lib/style.css --minify (content: bms/index.html) -->
+    <link rel="stylesheet" href="/bms/lib/style.css">
+    <script src="/bms/lib/chart.js"></script>
+    <script src="/bms/lib/supabase.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 p-4 font-sans antialiased">
     <div class="max-w-md mx-auto space-y-4">
@@ -39,13 +38,24 @@
             </div>
         </div>
 
+        <!-- Когда пришла последняя запись или почему данных нет -->
+        <div id="note" class="text-center text-xs text-slate-400">Загружаю данные…</div>
+
         <!-- Графики с увеличенной высотой -->
         <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="text-xs text-slate-400 mb-2">Заряд, %</div>
+            <div class="relative" style="min-height: 280px;">
+                <canvas id="socChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="text-xs text-slate-400 mb-2">Напряжение, В</div>
             <div class="relative" style="min-height: 280px;"> <!-- Увеличена минимальная высота -->
                 <canvas id="voltageChart"></canvas>
             </div>
         </div>
         <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="text-xs text-slate-400 mb-2">Ток, А</div>
             <div class="relative" style="min-height: 280px;"> <!-- Увеличена минимальная высота -->
                 <canvas id="currentChart"></canvas>
             </div>
@@ -99,23 +109,47 @@
                 query = query.gte('created_at', startYesterday.toISOString()).lte('created_at', endYesterday.toISOString());
             }
 
+            const period = currentPeriod;
             const { data, error } = await query.order('created_at', { ascending: true });
-            if (error || !data || data.length === 0) return;
+            if (period !== currentPeriod) return;   // пока грузилось, выбрали другой период
+            if (error) return note('Не удалось получить данные: ' + error.message, true);
 
-            const latest = data[data.length - 1];
-            document.getElementById('val-v').innerText = latest.voltage.toFixed(2) + ' В';
-            document.getElementById('val-c').innerText = latest.current.toFixed(1) + ' А';
-            document.getElementById('val-s').innerText = latest.soc + ' %';
+            drawCharts(data);
+            // За выбранный период может не быть записей: самую последнюю спрашиваем отдельно
+            const last = await client.from('bms_logs').select('*').order('created_at', { ascending: false }).limit(1);
+            if (period !== currentPeriod) return;
+            if (last.error) return note('Не удалось получить данные: ' + last.error.message, true);
+            const latest = last.data[0];
+            if (!latest) return note('В базе нет записей', true);
 
+            show('val-v', latest.voltage, v => v.toFixed(2) + ' В');
+            show('val-c', latest.current, v => v.toFixed(1) + ' А');
+            show('val-s', latest.soc, v => v + ' %');
+
+            const at = new Date(latest.created_at);
+            const when = at.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            // Запись идёт раз в 5 минут, поэтому четверть часа тишины уже повод проверить устройство
+            const silent = Date.now() - at > 15 * 60 * 1000;
+            note((silent ? 'Новых записей нет. Последняя: ' : 'Последняя запись: ') + when + (data.length ? '' : '. За выбранный период записей нет'), silent);
+        }
+
+        function note(text, warn) {
+            const el = document.getElementById('note');
+            el.innerText = text;
+            el.className = 'text-center text-xs ' + (warn ? 'text-amber-400' : 'text-slate-400');
+        }
+
+        function show(id, value, format) {
+            document.getElementById(id).innerText = value === null || value === undefined ? '--' : format(Number(value));
+        }
+
+        function drawCharts(data) {
             const times = data.map(d => new Date(d.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
-            
-            vChart.data.labels = times;
-            vChart.data.datasets[0].data = data.map(d => d.voltage);
-            vChart.update();
-
-            cChart.data.labels = times;
-            cChart.data.datasets[0].data = data.map(d => d.current);
-            cChart.update();
+            [[sChart, 'soc'], [vChart, 'voltage'], [cChart, 'current']].forEach(([chart, field]) => {
+                chart.data.labels = times;
+                chart.data.datasets[0].data = data.map(d => d[field]);
+                chart.update();
+            });
         }
 
         const chartOptions = { 
@@ -129,6 +163,13 @@
                 y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', font: { size: 10 } } }
             }
         };
+
+        const sCtx = document.getElementById('socChart').getContext('2d');
+        const sChart = new Chart(sCtx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ label: 'Заряд', data: [], borderColor: '#60a5fa', backgroundColor: 'rgba(96, 165, 250, 0.12)', fill: true, borderWidth: 2, pointRadius: 2, tension: 0.2 }] },
+            options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 0, max: 100 } } }
+        });
 
         const vCtx = document.getElementById('voltageChart').getContext('2d');
         const vChart = new Chart(vCtx, {

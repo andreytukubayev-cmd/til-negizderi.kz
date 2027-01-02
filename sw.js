@@ -1,5 +1,5 @@
 // Уроки работают без интернета: сначала сеть, при её отсутствии сохранённая копия
-const CACHE = 'til-v44';
+const CACHE = 'til-v45';
 // Голос и картинки почти не меняются: берём сохранённые сразу. Если запись переделана под тем же именем, поднимите номер
 const FILES = 'til-files-1', heavy = path => /^\/(audio\/.+\.mp3|scene\/)/.test(path);
 
@@ -9,6 +9,8 @@ self.addEventListener('activate', e => e.waitUntil(
 ));
 self.addEventListener('fetch', e => {
     const url = new URL(e.request.url);
+    // Монитор батареи живёт отдельно от уроков: его страницу и данные кэш не трогает
+    if (/^\/bms(\/|$)/.test(url.pathname) && url.origin === location.origin) return;
     const library = url.href.startsWith('https://cdn.jsdelivr.net/npm/@supabase/');
     // Вход через Google возвращает параметры в адресе, такие страницы не сохраняем
     if (e.request.method !== 'GET' || (url.search && !heavy(url.pathname)) || e.request.headers.has('range')) return;
