@@ -13,7 +13,7 @@ const Answers = (() => {
         spec_policia: ',0,0,,,0', spec_tender: '1,,1,0,,3', spec_sluzhebnaya: '4,35,,1,0,13', spec_tson: ',,0,,2,', spec_atestacia: ',,,,,',
         spec_konflikt_nachalnik: '12,02,01,5,,3', spec_telefon_grazhdanin: '1,0,,5,235,', spec_telefon_kollegi: '1,0,,4,3,',
         shk_utro: ',,,,3,', shk_doroga: ',,,5,,', shk_urok: '3,3,35,,3,3', shk_peremena: ',3,,,,', shk_stolovaya: ',,,,,4', shk_kontrolnaya: ',,4,,,',
-        shk_kruzhok: '1,03,,,,', shk_druzya: '2,,0,,,', shk_domashka: ',3,5,,2,', shk_prazdnik: ',,,,,0', shk_telefon: ',,5,2,,', shk_magazin: ',,,,,'
+        shk_kruzhok: '1,03,,,,', shk_druzya: '2,,0,,,', shk_domashka: ',3,5,,2,', shk_prazdnik: ',,,,,0', shk_telefon: ',,5,2,,', shk_magazin: ',,,,,', shk_video: ',,,,,', shk_chat: ',,,,,', shk_dostavka: ',0,,,,'
     };
 
     // Для наборов, которые собрали люди или ИИ, смотрим только на вид вопроса и ответа

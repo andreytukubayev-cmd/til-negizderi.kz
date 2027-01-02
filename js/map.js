@@ -16,7 +16,7 @@ const CityCore = (() => {
         },
         shk: {
             main: [['shk_utro', '7:00'], ['shk_doroga', '7:30'], ['shk_urok', '8:00'], ['shk_peremena', '9:40'], ['shk_stolovaya', '11:00'], ['shk_kontrolnaya', '12:00'], ['shk_kruzhok', '15:00'], ['shk_druzya', '18:00']],
-            side: ['shk_domashka', 'shk_prazdnik', 'shk_telefon', 'shk_magazin']
+            side: ['shk_domashka', 'shk_prazdnik', 'shk_telefon', 'shk_magazin', 'shk_video', 'shk_chat', 'shk_dostavka']
         }
     };
     // Точки на дорогах. Переулок всегда выходит к своему месту на главной дороге
@@ -72,7 +72,7 @@ else window.City = (() => {
         archive: [0, 1, 2].map(i => box(-20, -14 - i * 14, 40, 13, ['#ffb52e', '#ffcd6e', '#ffe2a6'][i]) + box(-6, -10 - i * 14, 12, 4, '#8a5a00', 2)).join('') + box(-12, -48, 18, 8, '#fff', 1),
         bank: box(-24, -6, 48, 6, '#d6a21a') + [-19, -7, 5, 14].map(x => box(x, -24, 5, 18, '#ffe9a8', 1)).join('') + path('M-26 -24L0 -42L26 -24Z', '#ffcf33') + dot(0, -30, 5, '#a86f00') + line('M-2.5 -32.500h5M-2.5 -30.500h5M0 -30.500v4', '#fff', 1.2)
     };
-    const SPECIAL = { stud_stipendiya: 'bank', spec_tender: 'bank', spec_telefon_grazhdanin: 'booth', spec_telefon_kollegi: 'booth', spec_dokumentooborot: 'archive', spec_sluzhebnaya: 'archive', prof_zhurnal: 'archive', prof_urok: 'campus', prof_konflikt_stud: 'classroom', prof_plan_otchet: 'cabinet', prof_povishenie_kvalif: 'library', stud_proekt: 'campus', prof_konferenciya: 'station', spec_atestacia: 'campus', shk_urok: 'campus', shk_peremena: 'classroom', shk_kontrolnaya: 'archive', shk_prazdnik: 'meeting', shk_telefon: 'booth', shk_magazin: 'bank' };
+    const SPECIAL = { stud_stipendiya: 'bank', spec_tender: 'bank', spec_telefon_grazhdanin: 'booth', spec_telefon_kollegi: 'booth', spec_dokumentooborot: 'archive', spec_sluzhebnaya: 'archive', prof_zhurnal: 'archive', prof_urok: 'campus', prof_konflikt_stud: 'classroom', prof_plan_otchet: 'cabinet', prof_povishenie_kvalif: 'library', stud_proekt: 'campus', prof_konferenciya: 'station', spec_atestacia: 'campus', shk_urok: 'campus', shk_peremena: 'classroom', shk_kontrolnaya: 'archive', shk_prazdnik: 'meeting', shk_telefon: 'booth', shk_magazin: 'bank', shk_video: 'cabinet', shk_chat: 'office', shk_dostavka: 'canteen' };
     // Башня с золотым шаром стоит в конце дня
     const TOWER = path('M-9 0L-4 -40H4L9 0Z', '#eef6f8') + line('M-7 -2L3 -38M7 -2L-3 -38M-5 -20h10', '#9db6c3', 1.5) + path('M-13 -48Q-4 -38 -4 -34H4Q4 -38 13 -48Z', '#dbe8ed') + `<circle class="sun" cx="0" cy="-55" r="12" fill="#ffcf33"/>` + path('M-7 -60a9 9 0 0 1 8 -4', 'none', 'stroke="#fff3c4" stroke-width="2.5" stroke-linecap="round"');
     const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);

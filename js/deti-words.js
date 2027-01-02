@@ -39,7 +39,7 @@ const KidsCore = (() => {
     const WORLDS = [
         {
             id: 'colors', kk: 'Түстер', ru: 'Цвета', rings: [
-                { kind: 'thing', words: THINGS, ask: where }, { kind: 'color', words: COLORS, ask: w => `${big(w.kk)} түс қайда?`, ru: w => w.ru[0] }],
+                { kind: 'thing', words: THINGS, ask: where }, { kind: 'color', words: COLORS, ask: w => `${big(w.kk)} түс қайда?` }],
             say: ([t, c]) => [big(`${COLORS[c].kk} ${THINGS[t].kk}`), big(`${COLORS[c].ru[THINGS[t].g]} ${THINGS[t].ru}`)]
         },
         {
@@ -69,7 +69,7 @@ const KidsCore = (() => {
         turn: ['', 'Крути колёса! Сложи картинку, которую я назову.'], free: ['', 'А теперь крути сам, как хочешь!'],
         good: ['Жарайсың!', 'Молодец!'], great: ['Өте жақсы!', 'Отлично!'], yes: ['Дұрыс!', 'Правильно!'], again: ['Тағы да!', 'Ещё раз!']
     };
-    const wordRu = (ring, w) => big(ring.ru ? ring.ru(w) : w.ru);
+    const wordRu = (ring, w) => big([].concat(w.ru)[0]);
     // Сколько шагов в мире: слова каждого кольца, потом колёса
     const stepsOf = w => w.id === 'big' ? ['wheel'] : [0, 1, 'wheel'];
 

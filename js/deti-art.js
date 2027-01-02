@@ -76,11 +76,24 @@ window.KidsArt = (() => {
     };
     const acting = (id, act) => (act === 'sleep' ? '' : act === 'eat' || act === 'sing' || act === 'dance' ? '' : PROPS[act]) + g(g(animal(id), `class="body"`), `class="do do-${act} ${act === 'sleep' ? 'sleeping' : ''}"`) + (['sleep', 'eat', 'sing', 'dance'].includes(act) ? PROPS[act] : '');
 
+    // Действие на кольце показывает ребёнок, чтобы его не путали со зверями внешнего кольца. Руки и ноги это ломаные
+    const SKIN = '#f2c49b', TOP = '#3f86f2', DOWN = '#2359b8';
+    const head = (x, y, mouth, shut) => dot(x, y, 17, SKIN) + p(`M${x - 18} ${y - 1}q-1-19 18-19t18 19q-6-9-13-9-12 4-23 9z`, '#2b2320') + g(eye(x - 6, y + 3, 2.6) + eye(x + 7, y + 3, 2.6), shut ? 'class="sleeping"' : '') + mouth(x, y + 9);
+    const smile = (x, y) => line(`M${x - 4} ${y}q4 4 8 0`, '#b5482f', 2.2), open = (x, y) => oval(x, y + 1, 4, 4.5, '#b5482f');
+    const body = (arms, legs, x = 50) => legs.map(l => line(l, DOWN, 8)).join('') + arms.map(a => line(a, SKIN, 6.5)).join('') + `<rect x="${x - 11}" y="42" width="22" height="27" rx="8" fill="${TOP}"/>`;
+    const KID = {
+        sleep: () => `<rect x="4" y="40" width="7" height="46" rx="3" fill="#8a5a3b"/><rect x="6" y="66" width="88" height="14" rx="4" fill="#b07a4f"/>` + p('M12 52h26v15H12z', '#fff', 'stroke="#c3cfd6" stroke-width="2"') + head(30, 46, smile, true) + p('M40 52q30-10 54 6v14H40z', '#a24fd0') + g(line('M62 26h11l-11 13h11', '#4f6bd6', 4) + line('M80 8h8l-8 9h8', '#4f6bd6', 3)),
+        run: () => g(body(['M48 48L66 56 74 46', 'M52 48L34 56 28 66'], ['M52 66L68 74 64 90', 'M48 66L36 78 20 76']) + head(56, 24, smile), 'transform="rotate(8 50 60)"') + line('M2 40h14M0 54h12', '#8fa9b5', 3.5),
+        jump: () => g(body(['M46 48L28 32 22 18', 'M54 48L72 32 78 18'], ['M46 66L32 72 38 84', 'M54 66L68 72 62 84']) + head(50, 24, open), 'transform="translate(0 -5)"') + line('M34 96h32', '#8fa9b5', 4),
+        eat: () => body(['M46 50L32 62 40 72', 'M54 50L74 58 64 40'], []) + head(50, 24, open) + line('M64 40l-6-5', '#8f9ba3', 4) + p('M8 72h84v8H8z', '#b07a4f') + p('M28 58h32l-5 14H33z', '#e5483b') + p('M30 58q14-12 28 0z', '#ffcb2e') + line('M16 80v14M84 80v14', '#8a5a3b', 6),
+        sing: () => body(['M46 50L36 60 48 54', 'M54 50L72 52 80 40'], ['M46 66V92', 'M54 66V92']) + head(50, 24, open) + line('M46 54l3-10', '#22313a', 5) + dot(50, 41, 5, '#5b6b75') + p('M84 8v17a5 5 0 1 1-3-4V5l14-4v17a5 5 0 1 1-3-4V4z', '#a24fd0') + p('M12 20v15a5 5 0 1 1-3-4V19z', '#2c8ad6'),
+        dance: () => g(body(['M46 48L26 46 20 28', 'M54 48L72 58 84 48'], ['M46 66L42 92', 'M54 66L74 70 72 86']) + head(48, 24, smile), 'transform="rotate(-7 50 60)"') + line('M6 14l5 5M14 6l2 7M92 20l-6 4M86 8l-3 7', '#ff9f1c', 4)
+    };
     const svg = (inner, box = '0 0 100 100', more = '') => `<svg viewBox="${box}" aria-hidden="true" ${more}>${inner}</svg>`;
     // Рисунок одного слова: для кольца, карточки и экрана
     function word(kind, i) {
         const K = window.Kids, id = { animal: K.ANIMALS, thing: K.THINGS, color: K.COLORS, number: K.NUMBERS, action: K.ACTIONS, food: K.FOODS }[kind][i].id;
-        return { animal: () => animal(id), thing: () => THINGS[id](({ apple: HUES.red, ball: HUES.blue, car: HUES.green, flower: HUES.yellow, balloon: HUES.red, house: HUES.yellow })[id]), color: () => color(id), number: () => number(i), action: () => acting(['cat', 'horse', 'sheep', 'dog', 'bird', 'camel'][i], id), food: () => FOODS[id]() }[kind]();
+        return { animal: () => animal(id), thing: () => THINGS[id](({ apple: HUES.red, ball: HUES.blue, car: HUES.green, flower: HUES.yellow, balloon: HUES.red, house: HUES.yellow })[id]), color: () => color(id), number: () => number(i), action: () => KID[id](), food: () => FOODS[id]() }[kind]();
     }
     // Ряды зверей: от одного до шести
     const ROWS = [[1], [2], [3], [2, 2], [3, 2], [3, 3]];
@@ -98,5 +111,6 @@ window.KidsArt = (() => {
         if (world === 'feed') return svg(g(animal(K.ANIMALS[a].id), 'class="do do-chew"') + g(g(FOODS[K.FOODS[b].id](), 'transform="translate(108 38) scale(.56)"'), 'class="bring"') + g(p('M0 6q-9-7-5-12 4-3 5 2 1-5 5-2 4 5-5 12z', '#f0473a', 'transform="translate(104 20) scale(1.4)"'), 'class="love"'), '-4 -4 174 104');
         return herd(c, () => animal(K.ANIMALS[a].id, K.COLORS[b].id));
     }
-    return { word, picture, svg, HUES };
+    const trio = () => svg(['red', 'yellow', 'green'].map((c, i) => g(THINGS.balloon(HUES[c]), `transform="translate(${i * 56} ${i % 2 * -14}) rotate(${i * 8 - 8} 50 90)"`)).join(''), '8 -14 196 116');
+    return { word, picture, trio, svg };
 })();

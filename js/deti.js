@@ -73,12 +73,13 @@
     }
 
     /* ---------- Рука показывает, куда нажать или что крутить ---------- */
-    function hand(el, way = 'tap') {
+    function hand(el, way = 'tap', radius = 0) {
         const h = $('hand');
         h.hidden = !el;
         if (!el) return;
         const r = el.getBoundingClientRect();
         h.className = way;
+        h.style.setProperty('--r', `${radius * r.width / 206}px`);   // на каком кольце стоит палец
         h.style.left = `${r.left + r.width / 2}px`;
         h.style.top = `${r.top + r.height / 2}px`;
     }
@@ -91,7 +92,7 @@
     /* ---------- Начало и выбор мира ---------- */
     let world = null, step = null, screenLock = 0;
     const COVER = {
-        colors: () => Art.picture('colors', [0, 0]), numbers: () => Art.picture('numbers', [0, 2]), actions: () => Art.picture('actions', [1, 5]), feed: () => Art.picture('feed', [2, 5]),
+        colors: () => Art.trio(), numbers: () => Art.picture('numbers', [0, 2]), actions: () => Art.picture('actions', [1, 5]), feed: () => Art.picture('feed', [2, 5]),
         big: () => `<svg viewBox="-50 -50 100 100" aria-hidden="true">${[48, 33, 18].map((r, k) => [0, 1, 2, 3, 4, 5].map(i => { const a = (i * 60 + k * 30) * Math.PI / 180, b = a + Math.PI / 3; return `<path d="M0 0L${r * Math.cos(a)} ${r * Math.sin(a)}A${r} ${r} 0 0 1 ${r * Math.cos(b)} ${r * Math.sin(b)}Z" fill="${['#f0473a', '#ffcb2e', '#4cbf63', '#3f86f2', '#a24fd0', '#ff8a2b'][(i + k * 2) % 6]}" stroke="#22313a" stroke-width="1.500"/>`; }).join('')).join('')}<circle r="6" fill="#22313a"/></svg>`
     };
     function start() {
@@ -124,16 +125,19 @@
         world = K.WORLDS.find(w => w.id === id);
         hand(null);
         deck.querySelector(`[data-world=${id}]`)?.classList.add('chosen');
-        if (!await both([world.kk, world.ru]) || mine !== run) return;
+        await both([world.kk, world.ru]);
+        if (mine !== run) return;
         go(K.stepsOf(world).find(s => !isDone(world, s)) ?? 'wheel');
     }
     function go(next) {
+        $('home').classList.remove('call');
         hush();
         run++;
         step = next;
         steps();
         if (next === 'wheel') wheels(); else words(next);
     }
+    // Фразу внутри шага могут прервать (ребёнок нажал динамик), занятие при этом идёт дальше. Обрывает его только смена run
     // Шаг пройден: звезда, похвала и сразу следующий
     async function finish(id) {
         const fresh = !isDone(world, step);
@@ -142,7 +146,8 @@
         steps();
         win();
         party();
-        if (!await both(pick([K.TALK.good, K.TALK.great])) || id !== run) return false;
+        await both(pick([K.TALK.good, K.TALK.great]));
+        if (id !== run) return false;
         await wait(fresh ? 400 : 200);
         return id === run;
     }
@@ -151,7 +156,7 @@
     let answer = null;
     async function words(n) {
         const id = run, ring = world.rings[n], name = i => [K.big(ring.words[i].kk), K.wordRu(ring, ring.words[i])];
-        const draw = i => Art.svg(Art.word(ring.kind, i), ring.kind === 'action' ? '-10 -12 120 114' : undefined);
+        const draw = i => Art.svg(Art.word(ring.kind, i));
         mode('words');
         ahead(ring.words.map((_, i) => name(i)), [K.TALK.repeat, K.TALK.find]);
         const cards = (list, hot) => {
@@ -164,9 +169,10 @@
             for (const i of part) {
                 cards(part, i);
                 show(draw(i));
-                if (i === 0) { if (!await say(K.TALK.repeat[1], 'w') || !alive()) return; }
+                if (i === 0) { await say(K.TALK.repeat[1], 'w'); if (!alive()) return; }
                 last = name(i);
-                if (!await both(name(i)) || !alive()) return;
+                await both(name(i));
+                if (!alive()) return;
                 $('screen').classList.add('repeat');
                 await wait(1700);
                 if (!alive()) return;
@@ -174,7 +180,7 @@
             }
             // Поиск на слух. Ошибка ничего не отнимает
             const pool = part[0] ? [0, 1, 2, 3, 4, 5] : part;
-            if (!part[0]) { show(''); cards(pool); if (!await say(K.TALK.find[1], 'w') || !alive()) return; }
+            if (!part[0]) { show(''); cards(pool); await say(K.TALK.find[1], 'w'); if (!alive()) return; }
             for (const i of mix(part)) {
                 show('<b class="ask">?</b>');
                 cards(mix(pool));
@@ -203,7 +209,8 @@
                 show(draw(i));
                 right();
                 await wait(350);
-                if (!alive() || !await both(name(i)) || !alive()) return;
+                if (!alive()) return;
+                await both(name(i));
                 await wait(300);
                 if (!alive()) return;
             }
@@ -220,13 +227,23 @@
         const id = run, w = world, sizes = SIZES[w.rings.length], pos = w.rings.map(() => 0), alive = () => id === run;
         const at = () => pos.map(p => ((Math.round(-p) % 6) + 6) % 6);
         mode('wheel');
-        const xy = (r, deg) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
-        deck.innerHTML = `<div class="wheel"><svg viewBox="-103 -103 206 206" role="group" aria-label="Колёса с картинками"><circle r="102" fill="#22313a"/>${w.rings.map((r, k) => {
+        const xy = (r, deg) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(2)).join(' '), core = sizes.at(-1)[0];
+        // Каждое кольцо рисуется на холст один раз и дальше только поворачивается: SVG-секторы на слабых телефонах давали цветной шум
+        const box = 'viewBox="-103 -103 206 206"', disc = k => w.rings[k].words.map((_, i) => {
             const [from, to, size] = sizes[k], mid = (from + to) / 2;
-            return `<g class="ring" data-ring="${k}" role="slider" tabindex="0" aria-label="Кольцо ${k + 1}" aria-valuemin="1" aria-valuemax="6">${r.words.map((_, i) => `<path d="M${xy(from, i * 60 - 30)}L${xy(to, i * 60 - 30)}A${to} ${to} 0 0 1 ${xy(to, i * 60 + 30)}L${xy(from, i * 60 + 30)}A${from} ${from} 0 0 0 ${xy(from, i * 60 - 30)}Z" fill="${TINTS[k][i]}" stroke="#22313a" stroke-width="1.600"/>
-                <g transform="rotate(${i * 60}) translate(${-size / 2} ${-mid - size / 2}) scale(${size / 100})">${Art.word(r.kind, i)}</g>`).join('')}</g>`;
-        }).join('')}<circle r="${sizes.at(-1)[0] - 1}" fill="#ffcb2e" stroke="#22313a" stroke-width="2"/><path class="frame" d="M${xy(sizes.at(-1)[0], -30)}L${xy(99, -30)}A99 99 0 0 1 ${xy(99, 30)}L${xy(sizes.at(-1)[0], 30)}"/><path d="M-8 -103h16l-8 13z" class="arrow"/></svg></div>`;
-        const svg = deck.querySelector('svg'), rings = [...svg.querySelectorAll('.ring')];
+            return `<path d="M${xy(from, i * 60 - 30)}L${xy(to, i * 60 - 30)}A${to} ${to} 0 0 1 ${xy(to, i * 60 + 30)}L${xy(from, i * 60 + 30)}A${from} ${from} 0 0 0 ${xy(from, i * 60 - 30)}Z" fill="${TINTS[k][i]}" stroke="#22313a" stroke-width="1.6"/>
+                <g transform="rotate(${i * 60}) translate(${-size / 2} ${-mid - size / 2}) scale(${size / 100})">${Art.word(w.rings[k].kind, i)}</g>`;
+        }).join('');
+        deck.innerHTML = `<div class="wheel" role="group" aria-label="Колёса с картинками"><i class="rim"></i>${w.rings.map((_, k) => `<canvas class="ring" data-ring="${k}" role="slider" tabindex="0" aria-label="Кольцо ${k + 1}" aria-valuemin="1" aria-valuemax="6"></canvas>`).join('')}
+            <svg ${box} aria-hidden="true"><circle r="${core - 1}" fill="#ffcb2e" stroke="#22313a" stroke-width="2"/><path class="frame" d="M${xy(core, -30)}L${xy(99, -30)}A99 99 0 0 1 ${xy(99, 30)}L${xy(core, 30)}"/><path d="M-8 -103h16l-8 13z" class="arrow"/></svg></div>`;
+        const svg = deck.querySelector('.wheel'), rings = [...svg.querySelectorAll('.ring')];
+        const side = Math.round(svg.clientWidth * Math.min(2, window.devicePixelRatio || 1));
+        rings.forEach((c, k) => {
+            c.width = c.height = side;
+            const img = new Image();
+            img.onload = () => c.getContext('2d').drawImage(img, 0, 0, side, side);
+            img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" ${box}><style>.eye-shut,.sleeping .eye-open{display:none}.sleeping .eye-shut{display:inline}</style>${disc(k)}</svg>`)}`;
+        });
         const paint = k => {
             rings[k].style.transform = `rotate(${pos[k] * 60}deg)`;
             rings[k].setAttribute('aria-valuenow', at()[k] + 1);
@@ -249,7 +266,7 @@
             call();
         };
         // Кольцо, которое ещё не на месте
-        const hint = () => { const now = at(), k = target ? target.findIndex((t, n) => t !== now[n]) : -1; if (k >= 0) hand(deck.querySelector('.wheel'), `turn ring${k}of${rings.length}`); };
+        const hint = () => { const now = at(), k = target ? target.findIndex((t, n) => t !== now[n]) : -1; if (k >= 0) hand(deck.querySelector('.wheel'), 'turn', (sizes[k][0] + sizes[k][1]) / 2); };
         const call = async () => {
             clearTimeout(nudge);
             const goal = target, ok = await tell(w.say(goal));
@@ -309,10 +326,10 @@
             picture();
             ahead([K.TALK.turn, K.TALK.yes, K.TALK.good, K.TALK.great, K.TALK.free]);
             showing = true;
-            hand(deck.querySelector('.wheel'), `turn ring0of${rings.length}`);
-            const heard = await say(K.TALK.turn[1], 'w');
+            hand(deck.querySelector('.wheel'), 'turn', 77);
+            await say(K.TALK.turn[1], 'w');
             showing = false;
-            if (!heard || !alive()) return;
+            if (!alive()) return;
             hand(null);
             const all = rings.map((_, k) => k), plan = [[all.at(-1)], [0], all, all];
             for (const change of plan) {
@@ -331,18 +348,18 @@
                 $('picture').classList.add('happy');
                 showing = true;
                 await wait(450);
-                const ok = alive() && await both(w.say(goal)) && alive();
+                if (alive()) await both(w.say(goal));
                 showing = false;
+                if (!alive()) return;
                 deck.querySelector('.wheel')?.classList.remove('won');
                 $('picture').classList.remove('happy');
-                if (!ok) return;
                 await wait(250);
                 if (!alive()) return;
             }
             if (!await finish(id)) return;
             last = w.say(at());
-            if (!await say(K.TALK.free[1], 'w') || !alive()) return;
             $('home').classList.add('call');
+            await say(K.TALK.free[1], 'w');
         })();
     }
 
@@ -370,7 +387,12 @@
             if (document.body.dataset.mode === 'home') home();
         }
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); girl.live(false); } else if (document.body.dataset.mode !== 'start') girl.live(true); });
+    // Телефон убрали: занятие замирает, а когда вернулись, шаг начинается заново
+    document.addEventListener('visibilitychange', () => {
+        if (document.body.dataset.mode === 'start') return;
+        girl.live(!document.hidden);
+        if (document.hidden) { hush(); run++; } else if (step === null) home(); else go(step);
+    });
     document.addEventListener('contextmenu', e => { if (!e.target.closest('dialog')) e.preventDefault(); });   // долгое нажатие ребёнка не открывает меню
     start();
 })();
