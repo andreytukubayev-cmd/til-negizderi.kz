@@ -49,7 +49,12 @@ export default async function handler(req, res) {
     }
     if (action === 'bot') {
       if (!hasBot()) return fail(400, 'Сначала добавьте в Vercel ключ TELEGRAM_BOT_TOKEN');
-      const code = randomBytes(12).toString('hex'), { username } = await bot('getMe');
+      const code = randomBytes(12).toString('hex');
+      let username;
+      try { ({ username } = await bot('getMe')); } catch (e) {
+        console.error('Бот:', e.message);
+        return fail(400, /Unauthorized|Not Found/.test(e.message) ? 'Telegram не принял токен. Проверьте его в Vercel' : 'Telegram не ответил. Попробуйте ещё раз');
+      }
       await bot('setWebhook', { url: `https://${req.headers.host}/api/bot`, secret_token: botSecret(), allowed_updates: ['message', 'callback_query'] });
       await keep('bot_code', code);
       return res.status(200).json({ link: `https://t.me/${username}?start=${code}` });
