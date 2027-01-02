@@ -654,3 +654,4 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 #authorBox h2:focus { outline: 0; }
 .ln-set.check p { margin: 2px 0 10px; }
 @media (max-width: 719px) and (max-height: 640px) { #supportBox .sup-empty, #supportBox img { width: 165px; } #authorBox .sup-empty, #authorBox img { width: 145px; } }
+.ln-check { margin: 0 0 12px; }

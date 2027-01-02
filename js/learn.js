@@ -567,15 +567,19 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                 <button type="button" class="ln-btn ghost" data-listen-end>Закончить</button></div></section>`;
     }
 
+    // Хозяин сайта находит проверку и на первом экране, и в «Итогах»; на маршруте она вверху, когда что-то ждёт
+    const checkButton = always => window.Sets?.admin && (always || window.Sets.waiting) ? `<button type="button" class="ln-btn ghost wide ln-check" data-check-sets>Проверка заявок${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : '';
+
     let routed = null;
     function renderRoute() {
         if (listening) return drawListen();
         if (final?.n < 8) return drawFinal();
-        if (!group || !GROUPS.some(g => g[0] === group)) return renderWelcome();
+        const chosen = GROUPS.some(g => g[0] === group);
+        if (!chosen && !checking) return renderWelcome();
         if (!window.Learn) return;
         const extra = g => ['class', 'own', 'custom'].includes(g) && !themesOf(g).length;
         // Общие темы приходят из базы позже, поэтому сам выбор не сбрасываем
-        const shown = extra(group) ? 'stud' : group;
+        const shown = !chosen ? '' : extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
             .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
             ${window.Sets.admin ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>Проверка${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : ''}</div>`;
@@ -592,7 +596,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         routed = id;
         const spot = window.City.spot(shown, id), most = t => C.stagesOf(t).length * 3;
         const map = window.City.has(shown) ? window.City.draw(shown, themes.map(t => ({ id: t, name: titleOf(t), stars: C.themeStars(progress, t), full: C.nextStage(progress, t) < 0 })), id, current, { won: finalBest(shown) >= PASS, open: finalOpen(shown) }) : '';
-        $('learnView').innerHTML = `
+        $('learnView').innerHTML = `${checkButton()}
             <section class="ln-hero ${map ? 'with-map' : ''}">
                 ${map && finalOpen(shown) ? `<button type="button" class="ln-tour" data-final>${finalBest(shown) >= PASS ? 'Ваша грамота' : 'Финал: пройти вечер без подсказок'}</button>` : ''}
                 ${map && !localStorage.getItem('tn_tour') ? tourButton('Показать, как всё работает') : ''}
@@ -712,7 +716,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').scrollTop = 0;
     }
     function renderWelcome() {
-        $('learnView').innerHTML = `<section class="ln-welcome">
+        $('learnView').innerHTML = `${checkButton(true)}<section class="ln-welcome">
             <h2>Заговорите по‑казахски с первого диалога</h2>
             <p>Сначала вы слушаете и понимаете, потом отвечаете сами. Без правил и таблиц.</p>
             <h3>Где вам нужен казахский?</h3>
@@ -936,7 +940,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <section class="ln-panel"><h3>Цель на день, очков</h3>
             <div class="ln-chips">${[20, 30, 50, 100].map(g => `<button type="button" class="ln-chip ${g === progress.goal ? 'active' : ''}" data-goal="${g}">${g}</button>`).join('')}</div></section>
             <p class="ln-note">${!uid ? 'Прогресс хранится только в этом браузере. Войдите, и он будет на всех ваших устройствах. <button type="button" class="ln-login">Войти через Google</button>'
-                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>${window.Sets.authorCard()}${window.Support.card('route')}`;
+                : syncFailed ? 'Прогресс сохранён на этом устройстве, но пока не в аккаунте: нет связи с базой.' : 'Прогресс сохраняется в вашем аккаунте.'}</p>${checkButton(true)}${window.Sets.authorCard()}${window.Support.card('route')}`;
     }
 
     /* ---------- Прохождение урока и повторения ---------- */
@@ -1149,7 +1153,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const d = b.dataset;
         if ('say' in d) return voiceButton(d.say);
         if ('slow' in d) return voiceButton(d.slow, true);
-        if ('checkSets' in d) { checking = true; return render(); }
+        if ('checkSets' in d) { checking = true; show('learn'); $('learnView').scrollTop = 0; return; }
         if (d.group) { checking = false; group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); $('learnView').scrollTop = 0; return; }
         if (d.listen) { endListen(); startListen(d.listen); $('learnView').scrollTop = 0; return; }
         if ('listenPause' in d) { if (listening.state === 'pause') return playListen(); return window.Scene.stop(); }
