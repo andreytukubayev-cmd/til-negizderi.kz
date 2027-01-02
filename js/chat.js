@@ -58,7 +58,7 @@ function addLeft(answer) {
     if (typeof answer.left !== 'number') return;
     const note = document.createElement('p');
     note.className = 'msg-left';
-    note.textContent = answer.guest ? `Осталось без входа: ${answer.left} из ${answer.limit}` : `Осталось на сегодня: ${answer.left} из ${answer.limit}`;
+    note.textContent = `Осталось на сегодня: ${answer.left} из ${answer.limit}`;
     document.getElementById('messages').appendChild(note);
     if (answer.left === 0) offerSupport();
 }
@@ -257,7 +257,6 @@ async function respond(mode, message) {
 
 /* ---------- Имя и история ---------- */
 const HINT = 'Напишите, что хотите сказать, и нажмите «Спросить». Я переведу фразу, составлю диалоги или обсужу с вами ситуацию.';
-const FREE = 'Без входа можно спросить 5 раз, после входа до 15 раз в сутки.';
 
 async function startChat() {
     document.getElementById('messages').innerHTML = '';
@@ -270,9 +269,9 @@ async function startChat() {
         for (const m of await loadChatHistory()) addMessage(m.content, m.role === 'user' ? 'user' : 'bot');
         addMessage(`**С возвращением, ${userName}!** ${HINT}`, 'bot');
     } else if (userName) {
-        addMessage(`**Здравствуйте, ${userName}!** ${HINT} ${FREE}`, 'bot');
+        addMessage(`**Здравствуйте, ${userName}!** ${HINT}`, 'bot');
     } else {
-        addMessage(`**Здравствуйте!** ${HINT} ${FREE}`, 'bot');
+        addMessage(`**Здравствуйте!** ${HINT}`, 'bot');
     }
     updateStats();
     // Вернулись после входа: вопрос ждёт в поле
@@ -283,7 +282,7 @@ async function startChat() {
             if (kept?.message && Date.now() - kept.at < 600000) {
                 window.Learn.show('chat');
                 document.getElementById('userInput').value = kept.message;
-                addMessage('Вы вошли. Теперь у вас до 15 фраз в сутки. Ваш вопрос остался в поле, нажмите «Спросить».', 'bot');
+                addMessage('Вы вошли. Ваш вопрос остался в поле, нажмите «Спросить».', 'bot');
             }
         } catch (e) { console.warn('Вопрос не восстановлен:', e); }
     }

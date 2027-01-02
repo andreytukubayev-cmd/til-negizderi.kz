@@ -43,7 +43,7 @@ test('лимиты: на адрес, на всех гостей и общий', 
     assert.equal((await ask('d', '2.2.2.2')).status, 429);
     assert.equal(sent.length, 109);
 });
-test('без входа пять фраз на браузер, неудачный ответ не считается', async () => {
+test('без входа пять сообщений в день на браузер, неудачный ответ не считается', async () => {
     process.env.AI_DAILY_LIMIT = '200';
     global.fetch = async () => ai();
     let cookie = '';
@@ -53,26 +53,32 @@ test('без входа пять фраз на браузер, неудачны�
     });
     for (let i = 0; i < 5; i++) assert.equal((await ask('г' + i)).left, 4 - i);
     const no = await ask('ещё');
-    assert.equal(no.status, 429); assert.equal(no.code, 'login');
-    cookie = 'tn_free=2';
+    assert.equal(no.status, 429); assert.equal(no.code, 'limit');
+    cookie = 'tn_free=2020-01-01.5';   // вчерашние не считаются
+    assert.equal((await ask('завтра')).left, 4);
+    const kept = cookie;
     global.fetch = async () => new Response('{}', { status: 500 });
-    assert.equal((await ask('сбой')).status, 502); assert.equal(cookie, 'tn_free=2');
+    assert.equal((await ask('сбой')).status, 502); assert.equal(cookie, kept);
 });
-test('после входа 15 фраз в сутки, сбой проверки входа не просит войти снова', async () => {
+test('после входа 5 в сутки, поддержавшим 20, сбой проверки входа не просит войти снова', async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_x';
-    let n = 0, known = true;
+    let n = 0, known = true, gave = false;
     global.fetch = async (u, o) => {
         u = String(u);
         if (u.includes('/auth/v1/user')) return known ? Response.json({ id: 'u1' }) : new Response('{}', { status: 500 });
         if (u.includes('ai_take')) { const b = JSON.parse(o.body); if (b.p_key !== 'user:u1') return Response.json(true); return Response.json(n < b.p_limit && !!++n); }
         if (u.includes('ai_usage')) return Response.json([{ used: n }]);
-        if (u.includes('ai_cache')) return Response.json([]);
+        if (u.includes('/authors')) return Response.json([{ status: 'approved', gave }]);
+        if (u.includes('ai_cache') || u.includes('site_admins')) return Response.json([]);
         return ai();
     };
-    const ask = m => call(handler, { message: m, mode: 'translate' }, { authorization: 'Bearer t', cookie: 'tn_free=5' });
-    for (let i = 0; i < 15; i++) assert.equal((await ask('п' + i)).left, 14 - i);
+    // два сообщения этот же браузер уже потратил до входа
+    const ask = m => call(handler, { message: m, mode: 'translate' }, { authorization: 'Bearer t', cookie: `tn_free=${new Date().toISOString().slice(0, 10)}.2` });
+    for (let i = 0; i < 3; i++) assert.equal((await ask('п' + i)).left, 2 - i);
     const no = await ask('ещё');
     assert.equal(no.status, 429); assert.equal(no.errorCode, 'limit');
+    gave = true;
+    assert.equal((await ask('ещё раз')).left, 14);
     known = false;
     assert.equal((await ask('сбой')).errorCode, 'auth');
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -184,6 +190,12 @@ test('автор: заявка, кнопка в боте работает тол
     assert.equal((await run(author, 'POST', { action: 'decide', user: U, ok: true }, as(U))).code, 403);
     await tap(5, 0); assert.equal(rows[U].status, 'approved');
     await tap(5, 1); assert.equal(rows[U].status, 'approved');
+    // Автор без взноса поддержал позже: пока ждёт и при отказе уроки остаются за ним
+    Object.assign(rows[U], { gave: false });
+    assert.equal((await run(author, 'POST', { action: 'request', payer: 'Айгүл С.', gave: true }, as(U))).status, 'approved');
+    const mid = await run(author, 'GET', undefined, as(U));
+    assert.deepEqual([mid.status, mid.gave, mid.waits], ['approved', false, true]);
+    await run(author, 'POST', { action: 'decide', user: U, ok: false }, as(BOSS)); assert.deepEqual([rows[U].status, rows[U].gave], ['approved', false]);
     assert.equal((await run(author, 'GET', undefined, as(BOSS))).bot, 'on');
     delete process.env.SUPABASE_SERVICE_ROLE_KEY; delete process.env.TELEGRAM_BOT_TOKEN;
 });

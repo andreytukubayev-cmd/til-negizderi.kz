@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       // Кнопки работают только в чате хозяина
       if (id && String(tap.message?.chat?.id) === await setting('bot_chat')) {
         const row = await decide(id, ok === '1');
-        const text = !row ? 'Эта заявка уже решена.' : ok === '1' ? `Подтверждено: ${row.payer} теперь автор.` : `Отклонено: ${row.payer}.`;
+        const text = !row ? 'Эта заявка уже решена.' : ok === '1' ? `Подтверждено: ${row.payer}. Функции открыты.` : `Отклонено: ${row.payer}.`;
         await bot('answerCallbackQuery', { callback_query_id: tap.id, text });
         await bot('editMessageText', { chat_id: tap.message.chat.id, message_id: tap.message.message_id, text }).catch(() => {});
       }

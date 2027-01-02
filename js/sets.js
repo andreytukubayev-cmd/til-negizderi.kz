@@ -93,38 +93,54 @@ else window.Sets = (() => {
         return answer;
     }
     async function loadAuthor() {
-        author = { status: 'none' };
-        if (!window.currentUserId) return;
+        if (!window.currentUserId) { author = { status: 'none' }; return chatNote(); }
         try { author = await askAuthor(); } catch (e) { console.warn('Статус автора не загружен:', e.message); }
+        chatNote();
+        // Вход мог завершиться, когда окно уже открыто. Набранное имя не стираем
+        const box = document.getElementById('authorBox');
+        if (box?.open && !box.querySelector('input')?.value) drawAuthor();
     }
-    async function showAuthor() {
+    // Над полем чата: сколько сообщений в день и почему
+    function chatNote() {
+        const line = document.getElementById('chatNote');
+        if (line) line.innerHTML = author.gave ? 'До 20 сообщений в день. Спасибо, что поддерживаете сайт!'
+            : `5 сообщений в день: сайт живёт на поддержке спонсоров и донатах.${window.Support.on ? ' <button type="button" data-support>Увеличить лимит</button>' : ''}`;
+    }
+    let drawAuthor = null;
+    // sent: человек уже перевёл и нажал «Поддержка отправлена»
+    async function showAuthor(sent = false) {
         let box = document.getElementById('authorBox');
         if (!box) {
             document.body.append(box = Object.assign(document.createElement('dialog'), { id: 'authorBox' }));
-            box.setAttribute('aria-label', 'Стать автором');
-            box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-do=close]')) box.close(); });
+            box.addEventListener('click', e => {
+                if (e.target.closest('.ln-login')) localStorage.setItem('tn_back', JSON.stringify([Date.now(), `/?author=${box.dataset.sent ? 'sent' : '1'}`]));
+                if (e.target === box || e.target.closest('[data-do=close]')) box.close();
+            });
             box.addEventListener('submit', async e => {
                 e.preventDefault();
                 const buttons = box.querySelectorAll('[type=submit]'), error = box.querySelector('[role=alert]');
                 buttons.forEach(b => { b.disabled = true; });
                 error.textContent = '';
-                try { author = { ...author, ...await askAuthor({ action: 'request', payer: box.querySelector('input').value, gave: e.submitter?.value !== 'free' }) }; draw(); window.Learn.refresh(); }
+                try { author = { ...author, ...await askAuthor({ action: 'request', payer: box.querySelector('input').value, gave: e.submitter?.value !== 'free' }) }; drawAuthor(); window.Learn.refresh(); }
                 catch (x) { error.textContent = x.message; buttons.forEach(b => { b.disabled = false; }); }
             });
         }
-        const close = '<button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button>';
-        const draw = () => {
-            box.innerHTML = !window.currentUserId ? `<h2>Стать автором</h2><p>Сначала войдите, чтобы ваши уроки сохранились за вами.</p><button type="button" class="ln-btn wide ln-login">Войти через Google</button>${close}`
-                : author.status === 'approved' ? `<h2>Вы автор</h2><p>Создайте набор диалогов и нажмите «Дать классу ссылку».</p>${close}`
-                : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только её подтвердят, откроются функции автора. Загляните сюда позже.</p>${close}`
-                : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Заявку не подтвердили. Проверьте имя и отправьте ещё раз.</p>' : ''}
-                <p>${window.Support.on ? 'Поддержите проект любой суммой, и вы сможете давать классу игру по своим урокам.' : 'Автор даёт классу игру по своим урокам. Отправьте заявку, и мы откроем доступ.'} По готовым темам она бесплатна для всех.</p>${window.Support.on ? window.Support.pay() : ''}
-                <form><label>${window.Support.on ? 'Ваше имя, как в Kaspi' : 'Ваше имя'}<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
-                ${window.Support.on ? '<button type="submit" class="ln-btn wide" value="gave">Поддержка отправлена</button>' : ''}<button type="submit" class="ln-btn ${window.Support.on ? 'ghost ' : ''}wide" value="free">Попросить доступ${window.Support.on ? ' без взноса' : ''}</button></form>${close}`;
+        if (sent) box.dataset.sent = 1; else delete box.dataset.sent;
+        const close = '<button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button>', pay = window.Support.on, title = sent ? 'Спасибо за поддержку!' : 'Стать автором';
+        const gifts = 'до 20 сообщений ИИ в день и игры для класса по своим урокам';
+        box.setAttribute('aria-label', title);
+        drawAuthor = () => {
+            box.innerHTML = !window.currentUserId ? `<h2>${title}</h2><p>${sent ? `Войдите, чтобы мы открыли вам ${gifts}.` : 'Сначала войдите, чтобы ваши уроки сохранились за вами.'}</p><button type="button" class="ln-btn wide ln-login">Войти через Google</button>${close}`
+                : author.waits ? `<h2>Заявка отправлена</h2><p>Как только её подтвердят, вам откроются функции. Загляните сюда позже.</p>${close}`
+                : author.status === 'approved' && (author.gave || !sent) ? `<h2>${author.gave ? 'Функции открыты' : 'Вы автор'}</h2><p>${author.gave ? `У вас есть ${gifts}.` : 'Создайте набор диалогов и нажмите «Дать классу игру».'}</p>${close}`
+                : `<h2 tabindex="-1" autofocus>${title}</h2>${author.status === 'rejected' ? '<p class="aut-no">Заявку не подтвердили. Проверьте имя и отправьте ещё раз.</p>' : ''}
+                <p>${sent ? `Напишите имя, чтобы мы нашли ваш перевод. После проверки откроются ${gifts}.` : `${pay ? 'Поддержите проект любой суммой, и вы сможете давать классу игру по своим урокам.' : 'Автор даёт классу игру по своим урокам. Отправьте заявку, и мы откроем доступ.'} По готовым темам она бесплатна для всех.`}</p>${pay && !sent ? window.Support.pay() : ''}
+                <form><label>${pay ? 'Ваше имя, как в Kaspi' : 'Ваше имя'}<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
+                ${pay ? `<button type="submit" class="ln-btn wide" value="gave">${sent ? 'Отправить' : 'Поддержка отправлена'}</button>` : ''}${sent ? '' : `<button type="submit" class="ln-btn ${pay ? 'ghost ' : ''}wide" value="free">Попросить доступ${pay ? ' без взноса' : ''}</button>`}</form>${close}`;
         };
-        draw();
-        box.showModal();
-        if (window.currentUserId && author.status !== 'approved') { const was = author.status; await loadAuthor(); if (author.status !== was) { draw(); window.Learn.refresh(); } }
+        drawAuthor();
+        if (!box.open) box.showModal();
+        if (window.currentUserId && !author.gave) await loadAuthor();
     }
     // Заявки видит только хозяин сайта
     const people = () => admin ? `<h2>Новые авторы</h2>${(author.waiting || []).map(a => `<section class="ln-set check" data-id="${esc(a.user_id)}"><h3>${esc(a.payer)}</h3><p>${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. ${a.gave ? 'Проверьте перевод в Kaspi.' : 'Просит доступ без взноса.'}</p>
@@ -133,7 +149,8 @@ else window.Sets = (() => {
     // Игра по готовой теме бесплатна, поэтому учителя сразу ведём к ней
     const authorCard = () => '<a class="sup-card aut-card" href="/uchitel"><span><b>Вы учитель?</b><small>Дайте классу игру на 7 минут. Баллы соберутся в таблицу.</small></span><em>Открыть</em></a>';
     document.addEventListener('click', e => { if (e.target.closest('[data-author]')) showAuthor(); });
-    if (new URLSearchParams(location.search).has('author')) document.addEventListener('DOMContentLoaded', () => { history.replaceState(null, '', '/'); showAuthor(); });
+    if (new URLSearchParams(location.search).has('author')) document.addEventListener('DOMContentLoaded', () => { const sent = /author=sent/.test(location.search); history.replaceState(null, '', '/'); showAuthor(sent); });
+    document.addEventListener('DOMContentLoaded', chatNote);
 
     // Игра для класса по своему набору; если чего-то не хватает, возвращает текст с причиной
     function toClass(id) {
@@ -193,5 +210,5 @@ else window.Sets = (() => {
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, placeClass, openClass, tools, toClass, authorCard, adminTools, review, get author() { return author.status === 'approved'; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
+    return { ...SetsCore, load, placeClass, openClass, tools, toClass, showAuthor, authorCard, adminTools, review, get supporter() { return !!author.gave; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
 })();

@@ -175,7 +175,7 @@ async function updateAuthUI() {
     const back = JSON.parse(localStorage.getItem('tn_back') || 'null');
     if (user && back) {
         localStorage.removeItem('tn_back');
-        if (Date.now() - back[0] < 6e5 && /^\/uchitel(\?|$)/.test(back[1]) && !location.pathname.startsWith('/uchitel')) { location.replace(back[1]); return; }
+        if (Date.now() - back[0] < 6e5 && /^\/(uchitel(\?|$)|\?author=)/.test(back[1]) && !location.pathname.startsWith('/uchitel')) { location.replace(back[1]); return; }
     }
     if (user) {
         if (loginBtn) loginBtn.style.display = 'none';

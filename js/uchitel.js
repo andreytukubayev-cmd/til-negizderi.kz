@@ -3,7 +3,7 @@
     const K = window.Klass, { esc, wait } = K, main = document.getElementById('main'), nav = document.getElementById('nav');
     const params = new URLSearchParams(location.search), auth = window.supabaseClient.auth;
     const GROUPS = [['stud', 'Учёба'], ['prof', 'Преподавание'], ['spec', 'Госслужба']];
-    let user = null, game = null, pupils = [], view = '', timer = 0, seen = 0, showing = false, scale = Number(localStorage.getItem('tn_scale')) || 5;
+    let user = null, game = null, pupils = [], view = '', timer = 0, seen = 0, showing = false, opens = false, scale = Number(localStorage.getItem('tn_scale')) || 5;
 
     const token = async () => (await auth.getSession()).data.session?.access_token || '';
     const call = async (path, body) => K.api(path, body, await token());
@@ -96,6 +96,7 @@
         game.name = game.theme ? K.titleOf(game.theme) : game.title_ru;
         game.p = game.phrases || K.phrasesOf(game.theme);
         seen = 0;
+        opens = false;
         opened = Date.now();
         const old = Date.now() - new Date(game.created_at) > 20 * 36e5;
         if (pupils.length && old) table(); else board();
@@ -135,7 +136,7 @@
         showing = telling = false;
         tabs();
         main.innerHTML = `<section class="board"><div class="left"><div id="tv"></div>${steps()}<div class="meter"><p id="state" role="status"></p><button class="btn ghost" data-do="show">Посмотреть эфир вместе</button></div></div>
-            <div class="right"><h1>${esc(game.name)}${game.grp ? ` <small>${esc(game.grp)}</small>` : ''}</h1><div class="join"><div class="qr" role="img" aria-label="QR-код для входа в игру"></div><div><p>Наведите камеру или откройте</p><p class="link">${esc(linkOf(game.id).replace(/^https?:\/\//, ''))}</p><button class="btn ghost" data-do="share">${navigator.share ? 'Отправить ссылку' : 'Скопировать ссылку'}</button></div></div><p id="warm" role="status"></p><ul id="who"></ul></div></section>`;
+            <div class="right"><h1>${esc(game.name)}${game.grp ? ` <small>${esc(game.grp)}</small>` : ''}</h1><div class="join"><div class="qr" role="img" aria-label="QR-код для входа в игру"></div><div><p>Наведите камеру или откройте</p><p class="link">${esc(linkOf(game.id).replace(/^https?:\/\//, ''))}</p><button class="btn ghost" data-do="share">${navigator.share ? 'Отправить ссылку' : 'Скопировать ссылку'}</button></div></div><p id="warm" role="status"></p><button class="btn ghost" data-do="points" hidden>Показать баллы</button><ul id="who"></ul></div></section>`;
         K.makeTv(document.getElementById('tv'), game.name, game.theme);
         update();
         try {
@@ -157,8 +158,13 @@
         document.getElementById('state').innerHTML = !total ? 'Ждём первых учеников' : all ? `<b>Эфир восстановлен!</b> Закончили все: ${ready}` : `<b>${Math.round(seen * 100)}%</b> эфира вернули. Закончили ${ready} из ${pupils.length}`;
         main.querySelector('.how').hidden = showing || !!all;   // когда эфир восстановлен, телевизору нужно место
         if (!showing) main.querySelector('[data-do=show]').classList.toggle('ghost', !all);
-        // На доске видно, кто сколько прошёл, но не баллы: их учитель открывает сам
-        document.getElementById('who').innerHTML = pupils.map(x => `<li style="--p:${K.done(x.marks) / 18 * 100}%" class="${x.marks.includes('-') ? '' : 'done'}">${esc(x.name)}</li>`).join('');
+        // Во время игры видно, кто сколько прошёл. Баллы появляются, когда закончили все или когда их открыл учитель
+        const who = document.getElementById('who'), final = all || opens && ready;
+        main.querySelector('[data-do=points]').hidden = !ready || !!final;
+        main.querySelector('.join').hidden = !!all;
+        who.classList.toggle('scores', !!final);
+        who.innerHTML = final ? [...pupils].sort((a, b) => a.marks.includes('-') - b.marks.includes('-') || K.points(b.marks) - K.points(a.marks) || a.name.localeCompare(b.name, 'ru')).map(x => x.marks.includes('-')
+            ? `<li><b>${esc(x.name)}</b><span>ещё играет</span></li>` : `<li><b>${esc(x.name)}</b><span><i>верно </i>${18 - [...x.marks].filter(c => c === '0').length} из 18</span><strong>${K.points(x.marks)}</strong></li>`).join('') : pupils.map(x => `<li style="--p:${K.done(x.marks) / 18 * 100}%" class="${x.marks.includes('-') ? '' : 'done'}">${esc(x.name)}</li>`).join('');
     }
     let opened = Date.now();
     function poll() {
@@ -241,6 +247,7 @@
         else if (act === 'table') table();
         else if (act === 'show') show(b);
         else if (act === 'rules') rules(b);
+        else if (act === 'points') { opens = true; update(); }
         else if (act === 'copy') copy(b);
         else if (act === 'share') {
             if (navigator.share) return navigator.share({ title: game.name, text: `Игра на казахском: ${game.name}`, url: linkOf(game.id) }).catch(() => {});

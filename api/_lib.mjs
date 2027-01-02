@@ -2,8 +2,8 @@
 import { createHash } from 'node:crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://dozirkpilsfxthhzlfiv.supabase.co';
-export const GUEST_FREE = 5;   // запросов к ИИ без входа, всего на один браузер
-export const USER_LIMIT = 15;  // запросов к ИИ в сутки после входа
+export const DAY_LIMIT = 5;       // запросов к ИИ в сутки на человека: сайт живёт на поддержке
+export const SUPPORT_LIMIT = 20;  // столько у тех, кто поддержал проект
 const GUEST_LIMIT = 100;  // запасная граница на адрес в сутки: на работе и в школе он общий на всех
 
 export const sha = text => createHash('sha256').update(text).digest('hex');
@@ -96,7 +96,7 @@ export async function identify(req) {
         signal: AbortSignal.timeout(4000)
       });
       const user = r.ok ? await r.json() : null;
-      if (user?.id) return { key: `user:${user.id}`, limit: USER_LIMIT, guest: false };
+      if (user?.id) return { key: `user:${user.id}`, limit: DAY_LIMIT, guest: false };
     } catch (e) {
       console.error('Пользователь не проверен:', e.message);
     }

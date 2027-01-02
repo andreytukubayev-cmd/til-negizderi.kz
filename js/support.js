@@ -14,10 +14,10 @@ window.Support = (() => {
         place: ['Ещё одно место пройдено!', 'Помогите сайту любой суммой.'],
         final: ['Вы прошли весь день!', 'Помогите пройти его и другим: поддержите сайт любой суммой.'],
         route: ['Поддержать проект', 'Сайт бесплатный и без рекламы, он держится на вашей помощи.'],
-        ai: ['ИИ на сайте платный', 'Каждый ответ оплачивает автор. Помогите, если чат вам полезен.']
+        ai: ['Нужно больше сообщений?', 'Поддержите сайт любой суммой, и ИИ будет отвечать до 20 раз в день.']
     };
     // После «Поддержка отправлена» месяц не просим
-    const card = where => !on || thanked() || window.Sets?.author && !window.Sets.admin ? '' : `<button type="button" class="sup-card" data-support>${heart}<span><b>${WORDS[where][0]}</b><small>${WORDS[where][1]}</small></span><em>Поддержать</em></button>`;
+    const card = where => !on || thanked() || window.Sets?.supporter && !window.Sets.admin ? '' : `<button type="button" class="sup-card" data-support>${heart}<span><b>${WORDS[where][0]}</b><small>${WORDS[where][1]}</small></span><em>Поддержать</em></button>`;
 
     function open() {
         let box = document.getElementById('supportBox');
@@ -26,7 +26,7 @@ window.Support = (() => {
             box.id = 'supportBox';
             box.setAttribute('aria-labelledby', 'supportTitle');
             box.innerHTML = `<div class="sup-say">${heart}<h2 id="supportTitle">Поддержать проект</h2>
-                <p>Уроки бесплатные и такими останутся. Деньги идут на ИИ, хостинг и новые темы.</p></div>
+                <p>Уроки бесплатные и такими останутся. Деньги идут на ИИ и новые темы. Тем, кто поддержал, ИИ отвечает до 20 раз в день вместо 5.</p></div>
                 ${PAY.link ? `<a class="ln-btn wide" href="${PAY.link}" target="_blank" rel="noopener">Перевести через Kaspi</a>` : ''}
                 ${PAY.qr ? `<figure><img src="${PAY.qr}" alt="QR-код для перевода через Kaspi"><figcaption>Отсканируйте код в приложении Kaspi.</figcaption></figure>` : ''}
                 ${!PAY.qr && !PAY.link ? '<figure class="sup-empty">Здесь будет QR Kaspi</figure>' : ''}
@@ -36,6 +36,7 @@ window.Support = (() => {
                     if (!preview) localStorage.setItem('tn_thanks', Date.now());
                     document.querySelectorAll('.sup-card').forEach(c => { c.outerHTML = '<p class="sup-thanks">Спасибо за поддержку!</p>'; });
                     box.close();
+                    window.Sets.showAuthor(true);   // имя нужно, чтобы сверить перевод и открыть функции
                 } else if (e.target === box || e.target.closest('[data-close]')) box.close();
             });
             document.body.append(box);
