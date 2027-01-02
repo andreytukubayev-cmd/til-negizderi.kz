@@ -74,3 +74,16 @@ test('уровни: звёзды, следующий этап и звание с
     const merged = C.merge({ ...C.empty(), lessons: { a: 1, b: 3 } }, { ...C.empty(), lessons: { a: 3, b: 1, c: 2 } });
     assert.deepEqual(merged.lessons, { a: 3, b: 3, c: 2 });
 });
+
+test('уровни открываются по порядку, а занимавшимся раньше остаются открытыми', () => {
+    const p = C.empty(), open = () => [1, 2, 3].map(n => C.levelOpen(p, n));
+    assert.deepEqual(open(), [true, false, false]);
+    p.lessons['easy_salem:0'] = 3; p.lessons['easy_final:0'] = C.PASS - 1;
+    assert.deepEqual(open(), [true, false, false]);
+    p.lessons['easy_final:0'] = C.PASS;
+    assert.deepEqual(open(), [true, true, false]);
+    p.lessons['prof_final:0'] = 8;
+    assert.deepEqual(open(), [true, true, true]);
+    const old = { ...C.empty(), lessons: { 'stud_stolovaya:0': 2 } };
+    assert.deepEqual([1, 2, 3].map(n => C.levelOpen(old, n)), [true, true, false]);
+});

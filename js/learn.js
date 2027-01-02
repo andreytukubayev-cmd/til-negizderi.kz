@@ -27,6 +27,12 @@ const LearnCore = (() => {
     const onMainRoad = theme => { const at = City.spot(theme.split('_')[0], theme); return !!at && !at.side; };
     const stepsOf = theme => (onMainRoad(theme) ? LADDER : SHORT).map(s => ({ ...STAGES[s.stages[0]], ...s }));
     const stagesOf = theme => stepsOf(theme).flatMap(s => s.stages);
+    // Уровни идут по порядку: короткие фразы, город по занятию, длинные разговоры. PASS верных из восьми открывают следующий
+    const PASS = 6, CITIES = ['stud', 'prof', 'spec', 'shk'];
+    const levelOf = g => g === 'easy' ? 1 : CITIES.includes(g) ? 2 : g === 'long' ? 3 : 0;
+    const levelPassed = (p, n) => (n === 1 ? ['easy'] : n === 2 ? CITIES : ['long']).some(g => (p.lessons[`${g}_final:0`] || 0) >= PASS);
+    // Кто занимался на уровне раньше, для того он остаётся открытым
+    const levelOpen = (p, n) => n < 2 || levelPassed(p, n - 1) || Object.keys(p.lessons).some(k => levelOf(k.split('_')[0]) >= n);
     const RANKS = [[0, 'Новичок'], [100, 'Слушатель'], [300, 'Собеседник'], [700, 'Рассказчик'], [1500, 'Знаток'], [3000, 'Мастер']];
     function rank(xp) {
         const i = RANKS.findLastIndex(([need]) => xp >= need);
@@ -253,7 +259,7 @@ const LearnCore = (() => {
             .slice(0, limit).map(x => x.b);
     }
 
-    return { INTERVALS, LEARNED_BOX, CIRCLES, CIRCLE_RU, STAGES, onMainRoad, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
+    return { PASS, CITIES, levelOf, levelPassed, levelOpen, INTERVALS, LEARNED_BOX, CIRCLES, CIRCLE_RU, STAGES, onMainRoad, stepsOf, stagesOf, rank, starsFor, nextStage, themeStars, norm, similarity, audioName, BASICS, GAME_DEMO, dayKey, addDays, empty, isEmpty,
         sanitize, merge, grade, addXp, totalXp, streak, buildBank, due, lessonItems, options, tiles, words,
         lessonPlan, reviewPlan, findExact, findSimilar, shuffle };
 })();
@@ -355,6 +361,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     const GROUPS = [
         ['stud', 'Учёба', 'Я учусь', 'столовая, пары, общежитие'], ['prof', 'Преподавание', 'Я преподаю', 'уроки, собрания, педсовет'],
         ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['shk', 'Школа', 'Я учусь в школе', 'уроки, перемена, друзья'],
+        ['easy', 'Короткие фразы'], ['long', 'Длинные разговоры'],
         ['class', 'Уроки учителя'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
     ];
     // Две темы называются одинаково, различаем их собеседником
@@ -473,6 +480,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         stopTalk();
         if (name !== 'dict') phraseStage = false;
         $('chatView').hidden = name !== 'chat';
+        if (name === 'chat') window.Sets.loadFuel();
         $('learnView').hidden = name === 'chat' || name === 'wheel';
         // К незаконченному занятию можно вернуться с колёс и из словаря
         if (name === 'learn' && session) {
@@ -489,13 +497,36 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     }
     function render() {
         // Школьникам чат с ИИ не показываем: условия DeepSeek не рассчитаны на детей младше 14 лет
-        document.body.dataset.group = group || '';
+        document.body.dataset.group = ['easy', 'long'].includes(group) ? pathOf() : group || '';
         renderHeader();
         if (view === 'chat' || view === 'wheel') return;
         ({ learn: renderRoute, dict: renderDict, stats: renderStats })[view]();
     }
 
     /* ---------- Маршрут: уровни и этапы ---------- */
+    // Занятие человека: им определяется город второго уровня
+    if (C.CITIES.includes(group)) localStorage.setItem('tn_path', group);
+    const pathOf = () => localStorage.getItem('tn_path') || (C.CITIES.includes(group) ? group : 'stud');
+    const levelName = n => n === 1 ? 'Короткие фразы' : n === 2 ? GROUPS.find(g => g[0] === pathOf())[1] : 'Длинные разговоры';
+    const levelGroup = n => n === 1 ? 'easy' : n === 2 ? pathOf() : 'long';
+    let lockedLevel = 0;   // на какой закрытый уровень человек нажал
+    function chooseGroup(g, first) {
+        if (C.CITIES.includes(g)) localStorage.setItem('tn_path', g);
+        const n = C.levelOf(g), open = C.levelOpen(progress, n);
+        lockedLevel = open || first ? 0 : n;
+        group = open ? g : levelGroup([2, 1].find(k => k < n && C.levelOpen(progress, k)));
+        localStorage.setItem('tn_group', group);
+    }
+    const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg>';
+    function levelBar(shown) {
+        const here = C.levelOf(shown);
+        if (!here) return '';
+        return `<nav class="ln-levels" aria-label="Уровни">${[1, 2, 3].map(n => {
+            const open = C.levelOpen(progress, n), won = C.levelPassed(progress, n);
+            return `<button type="button" data-level="${n}" class="${won ? 'won' : ''} ${open ? '' : 'locked'}" ${n === here ? 'aria-current="true"' : ''} aria-label="Уровень ${n}: ${levelName(n)}${won ? ', пройден' : open ? '' : ', закрыт'}"><small><i>${open ? won ? '★' : n : LOCK}</i>Уровень ${n}</small><span>${n === 3 ? 'Беседы' : levelName(n)}</span></button>`;
+        }).join('')}</nav>
+            ${lockedLevel ? `<p class="ln-lock" role="status">«${levelName(lockedLevel)}» откроется после проверки уровня ${here}. Если это уже легко, пройдите её сейчас: восемь коротких разговоров. <button type="button" class="ln-btn" data-final>Пройти проверку</button></p>` : ''}`;
+    }
     const themesOf = g => window.City.order(g, Object.keys(window.WHEELS_LIBRARY || {}).filter(id => id.startsWith(g + '_')));
     let openStep = null;
     const star = (n, label = '') => `<span class="ln-stars" role="img" aria-label="${label || 'Звёзд: ' + n + ' из 3'}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
@@ -584,7 +615,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         // Общие темы приходят из базы позже, поэтому сам выбор не сбрасываем
         const shown = !chosen ? '' : extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
-            .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
+            .filter(g => !['easy', 'long'].includes(g[0])).map(g => `<button type="button" class="ln-chip ${(g[0] === shown || C.levelOf(shown) && g[0] === pathOf()) && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
             <a class="ln-chip" href="/deti?go">Малышам</a>
             ${window.Sets.admin ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>Проверка${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : ''}</div>`;
         if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
@@ -600,9 +631,11 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         routed = id;
         const spot = window.City.spot(shown, id), most = t => C.stagesOf(t).length * 3;
         const map = window.City.has(shown) ? window.City.draw(shown, themes.map(t => ({ id: t, name: titleOf(t), stars: C.themeStars(progress, t), full: C.nextStage(progress, t) < 0 })), id, current, { won: finalBest(shown) >= PASS, open: finalOpen(shown) }) : '';
-        $('learnView').innerHTML = `${checkButton()}
+        const best = finalBest(shown), level = C.levelOf(shown), up = level && level < 3 && best >= PASS ? level + 1 : 0;
+        $('learnView').innerHTML = `${checkButton()}${levelBar(shown)}
             <section class="ln-hero ${map ? 'with-map' : ''}">
-                ${map && finalOpen(shown) ? `<button type="button" class="ln-tour" data-final>${finalBest(shown) >= PASS ? 'Ваша грамота' : 'Финал: пройти вечер без подсказок'}</button>` : ''}
+                ${up && !Object.keys(progress.lessons).some(k => C.levelOf(k.split('_')[0]) >= up) ? `<button type="button" class="ln-tour" data-level="${up}">Открыт уровень ${up}: ${levelName(up)}</button>`
+                    : map && finalOpen(shown) && !(level === 1 && best >= PASS) ? `<button type="button" class="ln-tour" data-final>${best >= PASS ? 'Ваша грамота' : level === 2 ? 'Финал: пройти вечер без подсказок' : 'Проверка уровня: без подсказок'}</button>` : ''}
                 ${map && !localStorage.getItem('tn_tour') ? tourButton('Показать, как всё работает') : ''}
                 <div class="ln-now"><div><p class="ln-kicker">${!spot ? `Тема ${themes.indexOf(id) + 1} из ${themes.length}` : spot.side ? 'По пути' : `${spot.time}, место ${spot.main + 1} из 8`}</p><h2>${esc(titleOf(id))}</h2></div>
                     ${C.themeStars(progress, id) ? `<small aria-label="Звёзд за тему: ${C.themeStars(progress, id)} из ${most(id)}"><em>★</em> ${C.themeStars(progress, id)} из ${most(id)}</small>` : ''}</div>
@@ -616,6 +649,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
                         ${open ? `<ol>${s.stages.map((i, k) => `<li><button type="button" class="${i === next ? 'now' : ''} ${got[k] ? 'done' : ''}" data-stage="${i}" data-theme="${esc(id)}">${icon(C.STAGES[i].kind)}<span><b>${C.STAGES[i].name}</b><small>${C.STAGES[i].about}</small></span>${got[k] ? star(got[k]) : ''}</button></li>`).join('')}</ol>` : ''}</li>`;
                 }).join('')}</ol>
                 <button type="button" class="ln-btn ghost wide" data-listen="${esc(id)}">Просто слушать тему</button>
+                ${map && best < PASS && !finalOpen(shown) ? `<button type="button" class="ln-btn ghost wide" data-final>Уже умеете? Пройти проверку уровня</button>` : ''}
                 ${map && localStorage.getItem('tn_tour') ? '<button type="button" class="ln-btn ghost wide" data-tour>Показать обучение ещё раз</button>' : ''}
                 ${id.startsWith('own_') ? window.Sets.tools(id.slice(4)) : window.Sets.adminTools(id)}
                 ${waiting ? `<button type="button" class="ln-btn ghost wide" data-review>Вспомнить ${Math.min(waiting, 15)} ${plural(Math.min(waiting, 15), 'фразу', 'фразы', 'фраз')}</button>` : ''}
@@ -658,7 +692,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (narrow.matches) show('wheel');
     }
     /* ---------- Финал: вечером человек проходит все восемь мест без перевода, по одному разговору ---------- */
-    const PASS = 6, preview = new URLSearchParams(location.search).has('final');   // ?final=1 показывает финал заранее, ничего не записывая
+    const PASS = C.PASS, preview = new URLSearchParams(location.search).has('final');   // ?final=1 показывает финал заранее, ничего не записывая
     let final = null;
     const mainPlaces = g => (window.City.days[g]?.main || []).map(m => m[0]);
     const finalBest = g => progress.lessons[`${g}_final:0`] || 0;
@@ -668,14 +702,14 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if (finalBest(g) >= PASS) return drawDiploma(g, finalBest(g));
         final = { g, n: 0, right: 0 };
         drawFinal();
-        window.Guide?.start('final');
+        window.Guide?.start(g === 'easy' || g === 'long' || !finalOpen(g) ? 'check' : 'final');
     }
     function drawFinal() {
         const { g, n, right } = final, list = mainPlaces(g), id = list[n];
         endListen();
         session = null;
         dock();
-        $('learnView').innerHTML = `<section class="ln-hero ln-final with-map"><div class="ln-now"><div><p class="ln-kicker">Вечер, место ${n + 1} из 8</p><h2>${esc(titleOf(id))}</h2></div></div>
+        $('learnView').innerHTML = `<section class="ln-hero ln-final with-map"><div class="ln-now"><div><p class="ln-kicker">Проверка, место ${n + 1} из 8</p><h2>${esc(titleOf(id))}</h2></div></div>
             <button type="button" class="ln-btn wide ln-start" data-final-go>${n ? 'Дальше' : 'Начать'}</button>
             <div class="ln-lamps" role="img" aria-label="Верно с первого раза: ${right}">${list.map((_, i) => `<i class="${final.log?.[i] === true ? 'on' : final.log?.[i] === false ? 'off' : ''}"></i>`).join('')}</div>
             ${window.City.draw(g, themesOf(g).map(t => ({ id: t, name: titleOf(t), stars: 0, full: list.indexOf(t) >= 0 && list.indexOf(t) < n })), id, id, { evening: true })}
@@ -687,7 +721,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const run = final, theme = mainPlaces(run.g)[run.n];
         if (window.Device?.game) window.stopMission();
         window.loadTheme(theme);
-        $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">Вечер, место ${run.n + 1} из 8</p><h2>${esc(titleOf(theme))}</h2>
+        $('learnView').innerHTML = `<section class="ln-task"><p class="ln-kicker">Проверка, место ${run.n + 1} из 8</p><h2>${esc(titleOf(theme))}</h2>
             <p class="ln-note">На колёсах только казахский. Найдите подходящий ответ с первого раза.</p><button type="button" class="ln-btn ghost" data-abort>На главную</button></section>`;
         window.startMission(1, errors => {
             if (final !== run) return;
@@ -699,9 +733,16 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             const { g, right } = run;
             final = null;
             if (!preview) { C.addXp(progress, 50); progress.lessons[`${g}_final:0`] = Math.max(finalBest(g), right); save(); }
+            lockedLevel = 0;
+            if (right >= PASS && g === 'easy') {
+                window.Sfx.win();
+                $('learnView').innerHTML = `<section class="ln-result">${star(3)}<h2>Уровень 1 пройден!</h2><p>Верных ответов с первого раза: ${right} из 8. Открыт уровень 2, там разговоры подлиннее.</p>
+                    <button type="button" class="ln-btn wide" data-level="2">Дальше: ${levelName(2)}</button><button type="button" class="ln-btn ghost wide" data-home>Остаться на коротких фразах</button></section>`;
+                return;
+            }
             if (right >= PASS) { drawDiploma(g, right); return window.Guide?.start('diploma'); }
-            $('learnView').innerHTML = `<section class="ln-result">${star(2)}<h2>${right} из 8 с первого раза</h2><p>Для грамоты нужно ${PASS}. Весь город без перевода вы уже прошли, попробуйте ещё раз.</p>
-                <button type="button" class="ln-btn wide" data-final>Пройти вечер ещё раз</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
+            $('learnView').innerHTML = `<section class="ln-result">${star(2)}<h2>${right} из 8 с первого раза</h2><p>Нужно ${PASS}. Пройдите ещё несколько мест на карте и попробуйте снова.</p>
+                <button type="button" class="ln-btn wide" data-final>Попробовать ещё раз</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button></section>`;
         }, null, 'kk', false);
         window.Device.game.exam = true;
         if (narrow.matches) show('wheel');
@@ -710,7 +751,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         final = null;
         $('learnView').innerHTML = `<section class="ln-result ln-diploma"><h2>День пройден!</h2><canvas role="img" aria-label="Грамота: пройдено восемь ситуаций на казахском"></canvas>
             <input type="text" class="ln-search" maxlength="60" placeholder="Ваше имя и фамилия" aria-label="Имя для грамоты" autocomplete="name" value="${esc(localStorage.getItem('tn_name') || '')}">
-            <button type="button" class="ln-btn wide" data-diploma>Сохранить грамоту</button><button type="button" class="ln-btn ghost wide" data-home>К карте города</button>${window.Support.card('final')}</section>`;
+            <button type="button" class="ln-btn wide" data-diploma>Сохранить грамоту</button>${C.levelOf(g) === 2 ? '<button type="button" class="ln-btn wide" data-level="3">Открыт уровень 3: длинные разговоры</button>' : ''}<button type="button" class="ln-btn ghost wide" data-home>К карте города</button>${window.Support.card('final')}</section>`;
         const box = $('learnView').querySelector('.ln-diploma'), field = box.querySelector('input'), paint = () => window.Diploma.draw(box.querySelector('canvas'), {
             name: field.value.trim(), places: mainPlaces(g).map(titleOf), right, sample: preview && finalBest(g) < PASS,
             date: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -791,11 +832,12 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         openStep = null;
         // Место пройдено: карта сама поедет к следующему
         if (next < 0) openTheme = after || null;
+        const exam = finalOpen(theme.split('_')[0]) && finalBest(theme.split('_')[0]) < PASS;
         const go = next >= 0 ? [theme, next, `Дальше: ${C.STAGES[next].name.toLowerCase()}`] : after ? [after, Math.max(0, C.nextStage(progress, after)), `Дальше по городу: ${titleOf(after)}`] : null;
         $('learnView').innerHTML = `<section class="ln-result">${star(stars)}
             <h2>${next < 0 ? 'Место пройдено!' : stars === 3 ? 'Отлично, без ошибок!' : 'Этап пройден'}</h2>
             <p>${stars < 3 ? 'Пройдите этап без ошибок, чтобы получить три звезды.' : ''} Сегодня набрано очков: ${progress.days[C.dayKey()] || 0}.</p>
-            ${go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
+            ${next < 0 && exam ? '<button type="button" class="ln-btn wide" data-final>Все места пройдены! К проверке уровня</button>' : go ? `<button type="button" class="ln-btn wide" data-stage="${go[1]}" data-theme="${esc(go[0])}">${esc(go[2])}</button>` : ''}
             <button type="button" class="ln-btn ghost wide" data-home>На главную</button>
             ${window.Support.card(next < 0 ? 'place' : 'stage')}
             ${uid ? '' : '<p class="ln-keep">Звёзды хранятся только в этом браузере. <button type="button" class="ln-login">Войдите, чтобы не потерять</button></p>'}</section>`;
@@ -841,7 +883,10 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     function openThemeOnRoute(id) {
         openTheme = id;
         routed = id;
-        group = id.split('_')[0];
+        const g = id.split('_')[0];
+        if (!C.levelOpen(progress, C.levelOf(g))) { openTheme = null; return; }   // на колёсах тему слушать можно, маршрут остаётся на своём уровне
+        if (C.CITIES.includes(g)) localStorage.setItem('tn_path', g);
+        group = g;
         localStorage.setItem('tn_group', group);
         checking = false;
         if (view === 'learn' && !session) { endListen(); render(); }
@@ -1163,7 +1208,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         if ('say' in d) return voiceButton(d.say);
         if ('slow' in d) return voiceButton(d.slow, true);
         if ('checkSets' in d) { checking = true; show('learn'); $('learnView').scrollTop = 0; return; }
-        if (d.group) { checking = false; group = d.group; openTheme = null; localStorage.setItem('tn_group', group); render(); $('learnView').scrollTop = 0; return; }
+        if (d.group || d.level) { checking = false; final = null; openTheme = null; chooseGroup(d.group || levelGroup(Number(d.level)), b.classList.contains('ln-choice')); render(); $('learnView').scrollTop = 0; return; }
         if (d.listen) { endListen(); startListen(d.listen); $('learnView').scrollTop = 0; return; }
         if ('listenPause' in d) { if (listening.state === 'pause') return playListen(); return window.Scene.stop(); }
         if ('listenNext' in d) { const l = listening; l.state = 'skip'; window.Scene.stop(); l.n = (l.n + 1) % 6; return playListen(); }

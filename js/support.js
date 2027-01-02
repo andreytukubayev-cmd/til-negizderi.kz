@@ -26,7 +26,7 @@ window.Support = (() => {
             box.id = 'supportBox';
             box.setAttribute('aria-labelledby', 'supportTitle');
             box.innerHTML = `<div class="sup-say">${heart}<h2 id="supportTitle">Поддержать проект</h2>
-                <p>Уроки бесплатные и такими останутся. Деньги идут на ИИ и новые темы. Тем, кто поддержал, ИИ отвечает до 20 раз в день вместо 5.</p></div>
+                <p>Уроки бесплатные и такими останутся. Деньги идут на ИИ и новые темы. Тем, кто поддержал, ИИ отвечает до 20 раз в день вместо 5.</p><p id="supFuel"></p></div>
                 ${PAY.link ? `<a class="ln-btn wide" href="${PAY.link}" target="_blank" rel="noopener">Перевести через Kaspi</a>` : ''}
                 ${PAY.qr ? `<figure><img src="${PAY.qr}" alt="QR-код для перевода через Kaspi"><figcaption>Отсканируйте код в приложении Kaspi.</figcaption></figure>` : ''}
                 ${!PAY.qr && !PAY.link ? '<figure class="sup-empty">Здесь будет QR Kaspi</figure>' : ''}
@@ -42,6 +42,8 @@ window.Support = (() => {
             document.body.append(box);
         }
         window.Scene?.stop();
+        document.getElementById('supFuel').innerHTML = window.Sets.fuelBar();
+        window.Sets.loadFuel();
         box.showModal();
     }
     document.addEventListener('click', e => { if (e.target.closest('[data-support]')) open(); });

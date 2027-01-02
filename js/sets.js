@@ -100,11 +100,26 @@ else window.Sets = (() => {
         const box = document.getElementById('authorBox');
         if (box?.open && !box.querySelector('input')?.value) drawAuthor();
     }
+    // Общий запас ИИ на всех: настоящий остаток (api/fuel.mjs). Нет ответа, нет и шкалы
+    const FULL = 5000;
+    let fuel = null, asked = 0, today = null;
+    const fuelBar = () => fuel === null ? '' : `<span class="fuel"><i role="img" aria-label="Общий запас ИИ"><u style="width:${Math.max(2, Math.min(100, fuel / FULL * 100))}%"></u></i>Общий запас на всех: примерно ${fuel.toLocaleString('ru-RU')} сообщений</span>`;
+    async function loadFuel() {
+        if (Date.now() - asked < 600000) return;
+        asked = Date.now();
+        try { const { left } = await (await fetch('/api/fuel')).json(); fuel = typeof left === 'number' ? left : null; } catch (e) { fuel = null; }
+        chatNote();
+        const box = document.getElementById('supFuel');
+        if (box) box.innerHTML = fuelBar();
+    }
+    // Ответ ИИ сообщает, сколько осталось лично у человека
+    const spent = (left, limit) => { today = [left, limit]; chatNote(); };
     // Над полем чата: сколько сообщений в день и почему
     function chatNote() {
         const line = document.getElementById('chatNote');
-        if (line) line.innerHTML = author.gave ? 'До 20 сообщений в день. Спасибо, что поддерживаете сайт!'
-            : `5 сообщений в день: сайт живёт на поддержке спонсоров и донатах.${window.Support.on ? ' <button type="button" data-support>Увеличить лимит</button>' : ''}`;
+        const mine = today ? `Вам сегодня осталось ${today[0]} из ${today[1]}` : author.gave ? 'Вам до 20 сообщений в день' : 'Вам 5 сообщений в день';
+        if (line) line.innerHTML = fuelBar() + (author.gave ? `${mine}. Спасибо, что поддерживаете сайт!`
+            : `${mine}: сайт живёт на поддержке спонсоров и донатах.${window.Support.on ? ' <button type="button" data-support>Увеличить лимит</button>' : ''}`);
     }
     let drawAuthor = null;
     // sent: человек уже перевёл и нажал «Поддержка отправлена»
@@ -210,5 +225,5 @@ else window.Sets = (() => {
         else if (act === 'approve' || act === 'reject') { b.disabled = true; await decide(id, act === 'approve' ? 'approved' : 'rejected'); }
         window.Learn.refresh();
     });
-    return { ...SetsCore, load, placeClass, openClass, tools, toClass, showAuthor, authorCard, adminTools, review, get supporter() { return !!author.gave; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
+    return { loadFuel, fuelBar, spent, ...SetsCore, load, placeClass, openClass, tools, toClass, showAuthor, authorCard, adminTools, review, get supporter() { return !!author.gave; }, get admin() { return admin; }, get waiting() { return waiting().length + (admin ? author.waiting?.length || 0 : 0); } };
 })();
