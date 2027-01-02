@@ -115,7 +115,7 @@ function addDialogs(set) {
     message.innerHTML = `<div class="message-content msg-dialogs"><strong>${escapeHtml(set.ru)}</strong>${[0, 1, 2, 3, 4, 5].map(i =>
         `<button type="button" data-play="${i}" aria-label="Посмотреть диалог ${i + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>${window.Sets.dialog(set, i).map(l =>
             `<b lang="kk">${escapeHtml(l.kk)}</b><small>${escapeHtml(l.ru)}</small>`).join('')}</span></button>`).join('')}
-        <p>Диалоги составил ИИ, в них бывают ошибки.</p><div class="msg-acts"><button type="button" class="msg-save">＋ В мой набор</button><button type="button" class="msg-save" data-class>Дать классу ссылку</button></div></div>`;
+        <p>Диалоги составил ИИ, в них бывают ошибки.</p><div class="msg-acts"><button type="button" class="msg-save">＋ В мой набор</button><button type="button" class="msg-save" data-class>Дать классу игру</button></div></div>`;
     message.addEventListener('click', e => {
         const play = e.target.closest('[data-play]'), add = message.querySelector('.msg-save'), give = e.target.closest('[data-class]');
         const kept = () => add.dataset.id && window.Learn.sets[add.dataset.id.slice(4)];
@@ -125,7 +125,7 @@ function addDialogs(set) {
             window.Scene.play(set.ru, window.Sets.dialog(set, Number(play.dataset.play)));
         } else if (give) {
             if (!kept()) put();
-            window.Sets.toClass(add.dataset.id.slice(4)).then(why => { give.textContent = why || 'Дать классу ссылку'; });
+            const why = window.Sets.toClass(add.dataset.id.slice(4)); if (why) give.textContent = why;
         } else if (e.target.closest('.msg-save')) {
             if (!kept()) put(); else window.Learn.openSet(add.dataset.id);
         }

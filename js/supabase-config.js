@@ -171,6 +171,12 @@ async function updateAuthUI() {
     console.log('Проверка UI. Пользователь в системе:', user ? 'ДА' : 'НЕТ');
     console.log('Найдены элементы HTML:', { loginBtn: !!loginBtn, logoutBtn: !!logoutBtn, totalSpan: !!totalSpan });
     
+    // Учитель входил со своей страницы, а Google возвращает на главную
+    const back = JSON.parse(localStorage.getItem('tn_back') || 'null');
+    if (user && back) {
+        localStorage.removeItem('tn_back');
+        if (Date.now() - back[0] < 6e5 && /^\/uchitel(\?|$)/.test(back[1]) && !location.pathname.startsWith('/uchitel')) { location.replace(back[1]); return; }
+    }
     if (user) {
         if (loginBtn) loginBtn.style.display = 'none';
         if (logoutBtn) logoutBtn.style.display = 'block';

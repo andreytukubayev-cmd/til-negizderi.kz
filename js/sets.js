@@ -68,7 +68,6 @@ else window.Sets = (() => {
     /* ---------- Урок по ссылке: учитель даёт классу адрес или QR ---------- */
     const KEPT = 'tn_class';
     const kept = () => { try { return JSON.parse(localStorage.getItem(KEPT) || '{}'); } catch { return {}; } };
-    const linkOf = id => `${location.origin}/?lesson=${id}`;
     // Открытые уроки остаются в браузере ученика и работают дальше без ссылки
     function placeClass() {
         for (const [id, s] of Object.entries(kept())) if (SetsCore.valid(s)) window.WHEELS_LIBRARY[`class_${id}`] = SetsCore.theme(s);
@@ -80,17 +79,6 @@ else window.Sets = (() => {
         try { localStorage.setItem(KEPT, JSON.stringify(Object.fromEntries(all))); } catch (e) { console.warn('Урок не сохранён:', e); }
         window.WHEELS_LIBRARY[`class_${s.id}`] = SetsCore.theme(s);
         return `class_${s.id}`;
-    }
-    async function giveLink(id) {
-        const s = window.Learn.sets[id], { data } = await window.supabaseClient.auth.getSession();
-        const r = await fetch('/api/lesson', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
-            body: JSON.stringify({ ru: s.ru, kk: s.kk, p: s.p })
-        });
-        const answer = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(answer.error || 'Не получилось. Попробуйте позже');
-        window.Learn.saveSet({ ...s, link: answer.id }, id);
-        return answer.id;
     }
     /* ---------- Автор: поддержал проект любой суммой или попросил доступ так, хозяин сайта подтвердил ---------- */
     let author = { status: 'none' };
@@ -130,7 +118,7 @@ else window.Sets = (() => {
                 : author.status === 'approved' ? `<h2>Вы автор</h2><p>Создайте набор диалогов и нажмите «Дать классу ссылку».</p>${close}`
                 : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только её подтвердят, откроются функции автора. Загляните сюда позже.</p>${close}`
                 : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Заявку не подтвердили. Проверьте имя и отправьте ещё раз.</p>' : ''}
-                <p>Поддержите проект любой суммой, и вы сможете давать классу свои уроки по ссылке или QR.</p>${window.Support.pay()}
+                <p>Поддержите проект любой суммой, и вы сможете давать классу игру по своим урокам. По готовым темам она бесплатна для всех.</p>${window.Support.pay()}
                 <form><label>Ваше имя, как в Kaspi<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
                 <button type="submit" class="ln-btn wide" value="gave">Поддержка отправлена</button><button type="submit" class="ln-btn ghost wide" value="free">Попросить доступ без взноса</button></form>${close}`;
         };
@@ -142,48 +130,16 @@ else window.Sets = (() => {
     const people = () => admin ? `<h2>Новые авторы</h2>${(author.waiting || []).map(a => `<section class="ln-set check" data-id="${esc(a.user_id)}"><h3>${esc(a.payer)}</h3><p>${new Date(a.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. ${a.gave ? 'Проверьте перевод в Kaspi.' : 'Просит доступ без взноса.'}</p>
             <button type="button" class="ln-btn" data-set="author-yes">Подтвердить</button> <button type="button" class="ln-btn ghost" data-set="author-no">Отклонить</button></section>`).join('') || '<p class="ln-note">Новых заявок нет.</p>'}
         ${author.bot === 'on' ? '<p class="ln-note">Заявки приходят и в ваш Telegram.</p>' : author.bot === 'ready' ? `<section class="ln-set" data-id="bot">${author.link ? `<a class="ln-btn" href="${esc(author.link)}" target="_blank" rel="noopener">Открыть бота и нажать Start</a>` : '<button type="button" class="ln-chip" data-set="bot">Получать заявки в Telegram</button>'}</section>` : ''}` : '';
-    const authorCard = () => author.status === 'approved' ? '' : `<button type="button" class="sup-card aut-card" data-author><span><b>Вы учитель?</b><small>${author.status === 'pending' ? 'Ваша заявка на проверке.' : 'Создавайте свои уроки и давайте классу ссылку.'}</small></span><em>${author.status === 'pending' ? 'Заявка' : 'Стать автором'}</em></button>`;
+    // Игра по готовой теме бесплатна, поэтому учителя сразу ведём к ней
+    const authorCard = () => '<a class="sup-card aut-card" href="/uchitel"><span><b>Вы учитель?</b><small>Дайте классу игру на 7 минут. Баллы соберутся в таблицу.</small></span><em>Открыть</em></a>';
     document.addEventListener('click', e => { if (e.target.closest('[data-author]')) showAuthor(); });
+    if (new URLSearchParams(location.search).has('author')) document.addEventListener('DOMContentLoaded', () => { history.replaceState(null, '', '/'); showAuthor(); });
 
-    let qrReady = null;
-    const loadQr = () => qrReady ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'js/qr.js', onload: ok, onerror: () => { qrReady = null; no(new Error('QR не загрузился')); } })));
-    // Окно для экрана в классе: крупный QR, адрес и кнопки
-    async function showLink(name, id) {
-        let box = document.getElementById('classBox');
-        if (!box) {
-            document.body.append(box = Object.assign(document.createElement('dialog'), { id: 'classBox' }));
-            box.addEventListener('click', async e => {
-                const b = e.target.closest('button');
-                if (e.target === box || b?.dataset.do === 'close') return box.close();
-                if (b?.dataset.do === 'copy') {
-                    try { await navigator.clipboard.writeText(box.dataset.link); b.textContent = 'Ссылка скопирована'; }
-                    catch { getSelection().selectAllChildren(box.querySelector('.cls-link')); }
-                }
-                if (b?.dataset.do === 'send') navigator.share({ title: box.dataset.name, text: `Урок казахского: ${box.dataset.name}`, url: box.dataset.link }).catch(() => {});
-            });
-        }
-        Object.assign(box.dataset, { link: linkOf(id), name });
-        box.setAttribute('aria-label', 'Ссылка на урок для класса');
-        box.innerHTML = `<div class="cls-qr" role="img" aria-label="QR-код со ссылкой на урок"></div><div><h2>${esc(name)}</h2><p>Ученики наводят камеру или открывают ссылку. Входить им не нужно.</p>
-            <p class="cls-link">${esc(linkOf(id).replace(/^https?:\/\//, ''))}</p>
-            ${navigator.share ? '<button type="button" class="ln-btn wide" data-do="send">Отправить ученикам</button>' : ''}<button type="button" class="ln-btn ${navigator.share ? 'ghost ' : ''}wide" data-do="copy">Скопировать ссылку</button><button type="button" class="ln-btn ghost wide" data-do="close">Закрыть</button></div>`;
-        box.showModal();
-        try {
-            await loadQr();
-            const code = window.qrcode(0, 'M');
-            code.addData(linkOf(id));
-            code.make();
-            box.querySelector('.cls-qr').innerHTML = code.createSvgTag({ scalable: true, margin: 2 });
-        } catch (e) { console.warn(e); box.querySelector('.cls-qr').hidden = true; }
-    }
-
-    // Ссылка на свой набор; если чего-то не хватает, возвращает текст с причиной
-    async function toClass(id) {
-        const s = window.Learn.sets[id];
-        if (s.link) showLink(s.ru, s.link);
-        else if (author.status !== 'approved') showAuthor();
-        else if (!SetsCore.complete(s)) return 'Заполните все шесть диалогов, потом можно дать ссылку классу.';
-        else try { showLink(s.ru, await giveLink(id)); } catch (error) { return error.message; }
+    // Игра для класса по своему набору; если чего-то не хватает, возвращает текст с причиной
+    function toClass(id) {
+        if (!SetsCore.complete(window.Learn.sets[id])) return 'Заполните все шесть диалогов, потом можно дать игру классу.';
+        if (author.status === 'approved' || admin) location.href = `/uchitel?set=${encodeURIComponent(id)}`;
+        else showAuthor();
         return '';
     }
 
@@ -196,7 +152,7 @@ else window.Sets = (() => {
         const ask = asking === id && `<p>Набор попадёт в общие темы после проверки. Ваше имя не показывается. Проверьте, что в репликах нет личных данных.</p>
             <button type="button" class="ln-btn" data-set="send">Отправить на проверку</button> <button type="button" class="ln-btn ghost" data-set="cancel">Отмена</button>`;
         return `<section class="ln-set" data-id="${esc(id)}">${ask || `${text ? `<p>${text}</p>` : ''}${note ? `<p role="alert">${note}</p>` : ''}
-            <button type="button" class="ln-btn wide" data-set="class">${s.link ? 'Показать ссылку для класса' : 'Дать классу ссылку'}</button>
+            <button type="button" class="ln-btn wide" data-set="class">Дать классу игру</button>
             ${!state || state === 'rejected' ? '<button type="button" class="ln-chip" data-set="share">Поделиться с другими</button>' : ''}
             <button type="button" class="ln-chip" data-set="edit">Изменить</button>
             <button type="button" class="ln-chip" data-set="delete">${asking === `-${id}` ? 'Точно удалить?' : 'Удалить'}</button>`}</section>`;
@@ -220,7 +176,7 @@ else window.Sets = (() => {
             else asking = id;
         } else if (act === 'class') {
             b.disabled = true;
-            note = await toClass(id);
+            note = toClass(id);
             b.disabled = false;
             if (!note) return window.Learn.refresh();
         } else if (act === 'cancel') asking = null;

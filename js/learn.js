@@ -282,7 +282,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         for (const [id, s] of Object.entries(sets)) window.WHEELS_LIBRARY[`own_${id}`] = window.Sets.theme(s);
     }
     function saveSet(set, id = Date.now().toString(36)) {
-        progress.sets[id] = { ru: set.ru, kk: set.kk, p: set.p, t: Date.now(), ...(set.pub && { pub: set.pub }), ...(set.link && { link: set.link }) };
+        progress.sets[id] = { ru: set.ru, kk: set.kk, p: set.p, t: Date.now(), ...(set.pub && { pub: set.pub }) };
         placeSets();
         save();
         return `own_${id}`;

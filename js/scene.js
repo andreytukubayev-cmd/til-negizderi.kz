@@ -4,35 +4,7 @@
 window.Scene = (() => {
     const $ = s => document.querySelector(`#tvScreen ${s}`);
 
-    // Один фон на все диалоги темы
-    const PLACES = {
-        canteen: 'stud_stolovaya prof_stolovaya', station: 'stud_aeroport', library: 'stud_biblioteka', dorm: 'stud_obshezhitie',
-        gym: 'stud_sportzal', clinic: 'stud_bolnica', street: 'stud_transport', yard: 'stud_vyhodnye prof_subbotnik', police: 'spec_policia',
-        classroom: 'stud_para stud_proekt prof_urok prof_plan_otchet prof_povishenie_kvalif',
-        meeting: 'stud_soveshanie prof_soveshanie prof_konferenciya prof_metodobiedinenie prof_rodit_sobran spec_planovoe_soveschanie spec_tender spec_atestacia',
-        cabinet: 'stud_dekanat prof_zhurnal prof_konflikt_kollegi spec_proverka_kontrol spec_dokumentooborot spec_sluzhebnaya spec_konflikt_nachalnik spec_telefon_grazhdanin spec_telefon_kollegi',
-        office: 'stud_stipendiya spec_priem_grazhdan spec_tson', campus: 'prof_konflikt_stud'
-    };
-    // Что видно над головами: середина кадра у парня, у девушки (доля ширины) и сдвиг вверх (доля высоты)
-    const VIEWS = {
-        canteen: [.45, .67, .2], station: [.75, .22, .1], library: [.7, .17, .16], dorm: [.22, .8, .3], gym: [.72, .12, .15], clinic: [.755, .345, .3],
-        street: [.84, .12, .1], yard: [.2, .78, .1], police: [.35, .74, .24], classroom: [.555, .78, .3], meeting: [.37, .78, .3], cabinet: [.3, .75, .28],
-        office: [.25, .78, .2], campus: [.9, .2, .25]
-    };
-    // У наборов пользователей место угадываем по названию
-    const WORDS = [
-        ['canteen', /столов|кафе|ресторан|магазин|рын(ок|к)|базар|еда|обед|покупк/], ['station', /аэропорт|вокзал|поезд|самол/],
-        ['street', /автобус|такси|дорог|улиц|транспорт|останов/], ['clinic', /аптек|больниц|врач|здоров|поликлиник|лекарств/], ['library', /библиот|книг/],
-        ['gym', /спорт|трениров|фитнес/], ['dorm', /общежит|сосед|дом|квартир|семь/], ['police', /полиц|штраф/], ['yard', /выходн|парк|прогул|погод|знаком|природ/],
-        ['meeting', /совещ|собран|конференц|встреч/], ['classroom', /урок|школ|универ|колледж|заняти|лекци|экзамен/], ['cabinet', /работ|офис|документ|собесед|начальн|телефон|звон/],
-        ['office', /банк|цон|почт|приём|прием/]
-    ];
-    function placeOf(theme) {
-        const ready = Object.keys(PLACES).find(p => PLACES[p].split(' ').includes(theme));
-        if (ready) return ready;
-        const title = String(window.WHEELS_LIBRARY[theme]?.titleRu || theme).toLowerCase();
-        return WORDS.find(([, w]) => w.test(title))?.[0] || 'campus';
-    }
+    const { VIEWS, of: placeOf } = window.Places;   // js/places.js
 
     let set = '', lines = [], at = -1, timer = 0, options = {}, busy = false;
     let russian = localStorage.getItem('tn_scene_ru') !== '0';

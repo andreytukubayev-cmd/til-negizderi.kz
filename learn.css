@@ -648,11 +648,9 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 #supportBox .sup-empty { display: grid; align-items: center; }
 
 /* ---------- Урок по ссылке ---------- */
-#classBox, #authorBox { width: min(94vw, 420px); max-height: 96dvh; margin: auto; padding: 20px; border: 0; border-radius: 22px; background: var(--paper); color: var(--ink); text-align: center; overflow: auto; } #classBox::backdrop, #authorBox::backdrop { background: rgba(10, 22, 28, .7); }
-#classBox h2 { margin: 6px 0; font-size: 1.3rem; } #classBox p { margin: 0 0 10px; line-height: 1.4; } #classBox .ln-btn { margin-top: 8px; } .cls-qr { width: min(260px, 40dvh); aspect-ratio: 1; margin: 0 auto; } .cls-qr svg { display: block; width: 100%; height: 100%; } .cls-link { font-weight: 700; overflow-wrap: anywhere; user-select: all; } a.ln-btn { text-decoration: none; text-align: center; }
-@media (min-width: 900px), (max-height: 500px) { #classBox { width: min(94vw, 860px); } #classBox[open] { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; } .cls-qr { width: min(420px, 82dvh, 40vw); } }
+#authorBox { width: min(94vw, 420px); max-height: 96dvh; margin: auto; padding: 20px; border: 0; border-radius: 22px; background: var(--paper); color: var(--ink); text-align: center; overflow: auto; } #authorBox::backdrop { background: rgba(10, 22, 28, .7); }
 #authorBox h2 { margin: 4px 0 8px; font-size: 1.3rem; } #authorBox p { margin: 0 0 10px; line-height: 1.4; } #authorBox p:empty { margin: 0; } #authorBox .ln-btn { margin-top: 8px; } #authorBox label { display: block; text-align: left; font-size: .9rem; } #authorBox label input { margin: 4px 0 6px; } #authorBox [role=alert], .aut-no { color: var(--bad); font-weight: 600; }
-#authorBox figure { margin: 0 0 10px; } #authorBox img, #authorBox .sup-empty { display: grid; align-items: center; width: min(190px, 32dvh); aspect-ratio: 1; margin: 0 auto 10px; object-fit: contain; } .aut-card { background: #d9ecf0; } .aut-card em { background: var(--teal); }
+#authorBox figure { margin: 0 0 10px; } #authorBox img, #authorBox .sup-empty { display: grid; align-items: center; width: min(190px, 32dvh); aspect-ratio: 1; margin: 0 auto 10px; object-fit: contain; } .aut-card { background: #d9ecf0; text-decoration: none; } .aut-card em { background: var(--teal); }
 #authorBox h2:focus { outline: 0; }
 .ln-set.check p { margin: 2px 0 10px; }
 @media (max-width: 719px) and (max-height: 640px) { #supportBox .sup-empty, #supportBox img { width: 165px; } #authorBox .sup-empty, #authorBox img { width: 145px; } }
