@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Казахский для детей от 3 до 10 лет: игры с картинками и колёсами, всё звучит. Без регистрации и рекламы.">
     <meta name="color-scheme" content="only light">
-    <meta name="theme-color" content="#8fd3ea">
+    <meta name="theme-color" content="#fff6e5">
     <link rel="preload" href="audio/deti/levels.json" as="fetch" crossorigin>
     <link rel="stylesheet" href="deti.css">
     <link rel="icon" href="icon-192.png">
@@ -14,23 +14,17 @@
 <body data-mode="start">
     <header id="bar">
         <button type="button" id="home" aria-label="К выбору картинок"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 25L24 8l18 17" /><path d="M12 22v18h24V22" /><path d="M20 40V29h8v11" /></svg></button>
-        <div id="steps"></div>
-        <button type="button" id="again" aria-label="Повторить голосом"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18v12h8l10 8V10l-10 8z" class="fill"/><path d="M32 17a9 9 0 0 1 0 14M37 11a17 17 0 0 1 0 26"/></svg></button>
+        <button type="button" id="teacher" aria-label="Повторить голосом"><span id="face"></span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18v12h8l10 8V10l-10 8z" class="fill"/><path d="M32 17a9 9 0 0 1 0 14M37 11a17 17 0 0 1 0 26"/></svg></button>
+        <button type="button" id="me" aria-label="Сменить возраст"></button>
+        <div id="dots" aria-hidden="true"></div>
     </header>
-    <section id="screen" aria-label="Экран">
-        <svg class="land" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="240" fill="#bfe8f5"/><circle cx="338" cy="42" r="22" fill="#ffd84d"/><path d="M0 150l60-60 46 46 60-76 70 84 50-44 114 90v60H0z" fill="#9ccfe2"/><path d="M166 60l-20 25 12-4 9 8 8-9 14 7zM60 90l-14 14 9-2 6 6 7-6 8 4z" fill="#fff"/><path d="M0 178q100-32 210-10t190-8v80H0z" fill="#8fd07a"/><path d="M0 206q120-22 240-4t160-6v44H0z" fill="#74bd60"/></svg>
-        <div id="picture" aria-live="polite"></div>
-        <div id="teacher"></div>
-        <p id="caption" lang="kk"></p>
-        <div id="speak" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M6 8h48v34H30L18 54V42H6z"/><path class="lips" d="M17 24q7-7 13-2 6-5 13 2-13 14-26 0z"/></svg></div>
-    </section>
     <main id="deck"></main>
     <div id="hand" aria-hidden="true" hidden><svg viewBox="0 0 48 60"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></div>
     <div id="party" aria-hidden="true"></div>
     <dialog id="adults" aria-labelledby="adultsTitle">
         <h1 id="adultsTitle">Взрослым</h1>
-        <p>Это казахский для детей от 3 до 10 лет. Сначала ребёнок выбирает возраст: 3–5, 6–7 или 8–10. Каждая тема посвящена одной вещи, например яблоку: «дай яблоко», «помой яблоко», «вкусное яблоко». Ведущая говорит по-казахски, потом по-русски, а ребёнок повторяет вслух.</p>
-        <p>Игры у каждого возраста свои. Младшие ищут, раскрашивают и крутят колёса, читать им не нужно. Средние ещё ловят пузыри и собирают пары. Старшие читают короткие фразы и складывают их из слов.</p>
+        <p>Это казахский для детей от 3 до 10 лет. Сначала ребёнок выбирает возраст: 3–5, 6–7 или 8–10. Каждая тема посвящена одной вещи, например яблоку: «дай яблоко», «ешь яблоко», «яблоко сладкое». Ведущая говорит по-казахски, потом по-русски, а ребёнок повторяет вслух.</p>
+        <p>Чтобы послушать ещё раз, нажмите на ведущую. Младшим читать не нужно. Старшие сами читают короткие фразы, собирают их из слов и крутят колесо.</p>
         <p>Лучше всего заниматься вместе и понемногу, по 5-10 минут. Повторяйте слова вслух за ведущей: микрофон не нужен, сайт ничего не записывает.</p>
         <p>Здесь нет регистрации, рекламы и чата с ИИ. Звёзды хранятся только в этом браузере.</p>
         <div class="row"><button type="button" data-close>Понятно</button><a href="/">Сайт для взрослых и школьников</a><button type="button" data-reset>Стереть звёзды</button></div>
