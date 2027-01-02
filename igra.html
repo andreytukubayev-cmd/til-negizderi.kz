@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#e7eef1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="same-origin">
+    <link rel="preload" href="audio/index.json" as="fetch" crossorigin>
+    <link rel="stylesheet" href="klass.css">
+    <link rel="icon" href="icon-192.png">
+    <title>Верните эфир: игра на казахском</title>
+</head>
+<body class="play">
+    <header id="bar" hidden><div id="lamps" role="progressbar" aria-label="Сделано заданий" aria-valuemin="0" aria-valuemax="18"></div><b id="score"></b></header>
+    <div id="tv" hidden></div>
+    <main id="main"><p class="note" role="status">Открываем игру...</p></main>
+    <script src="js/sound.js"></script>
+    <script src="js/talker.js"></script>
+    <script src="js/places.js"></script>
+    <script src="js/answers.js"></script>
+    <script src="js/klass.js"></script>
+    <script src="js/igra.js"></script>
+</body>
+</html>

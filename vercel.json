@@ -1,4 +1,14 @@
 {
+  "rewrites": [
+    {
+      "source": "/igra",
+      "destination": "/igra.html"
+    },
+    {
+      "source": "/uchitel",
+      "destination": "/uchitel.html"
+    }
+  ],
   "functions": {
     "api/chat.mjs": {
       "maxDuration": 45
