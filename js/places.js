@@ -2,12 +2,12 @@
 window.Places = (() => {
     // Один фон на все диалоги темы
     const PLACES = {
-        canteen: 'stud_stolovaya prof_stolovaya', station: 'stud_aeroport', library: 'stud_biblioteka', dorm: 'stud_obshezhitie',
-        gym: 'stud_sportzal', clinic: 'stud_bolnica', street: 'stud_transport', yard: 'stud_vyhodnye prof_subbotnik', police: 'spec_policia',
-        classroom: 'stud_para stud_proekt prof_urok prof_plan_otchet prof_povishenie_kvalif',
+        canteen: 'stud_stolovaya prof_stolovaya shk_stolovaya shk_magazin', station: 'stud_aeroport', library: 'stud_biblioteka shk_domashka', dorm: 'stud_obshezhitie shk_utro shk_prazdnik shk_telefon',
+        gym: 'stud_sportzal shk_kruzhok', clinic: 'stud_bolnica', street: 'stud_transport shk_doroga', yard: 'stud_vyhodnye prof_subbotnik shk_druzya', police: 'spec_policia',
+        classroom: 'stud_para stud_proekt prof_urok prof_plan_otchet prof_povishenie_kvalif shk_urok shk_kontrolnaya',
         meeting: 'stud_soveshanie prof_soveshanie prof_konferenciya prof_metodobiedinenie prof_rodit_sobran spec_planovoe_soveschanie spec_tender spec_atestacia',
         cabinet: 'stud_dekanat prof_zhurnal prof_konflikt_kollegi spec_proverka_kontrol spec_dokumentooborot spec_sluzhebnaya spec_konflikt_nachalnik spec_telefon_grazhdanin spec_telefon_kollegi',
-        office: 'stud_stipendiya spec_priem_grazhdan spec_tson', campus: 'prof_konflikt_stud'
+        office: 'stud_stipendiya spec_priem_grazhdan spec_tson', campus: 'prof_konflikt_stud shk_peremena'
     };
     // Что видно над головами: середина кадра у парня, у девушки (доля ширины) и сдвиг вверх (доля высоты)
     const VIEWS = {

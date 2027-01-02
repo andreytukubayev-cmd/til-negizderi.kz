@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Казахский для малышей: колёса с картинками, всё звучит, читать не нужно. Без регистрации и рекламы.">
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#8fd3ea">
+    <link rel="preload" href="audio/deti/levels.json" as="fetch" crossorigin>
+    <link rel="stylesheet" href="deti.css">
+    <link rel="icon" href="icon-192.png">
+    <title>Казахский для малышей: Тіл негіздері</title>
+</head>
+<body data-mode="start">
+    <header id="bar">
+        <button type="button" id="home" aria-label="К выбору картинок"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 25L24 8l18 17" /><path d="M12 22v18h24V22" /><path d="M20 40V29h8v11" /></svg></button>
+        <div id="steps"></div>
+        <button type="button" id="again" aria-label="Повторить голосом"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18v12h8l10 8V10l-10 8z" class="fill"/><path d="M32 17a9 9 0 0 1 0 14M37 11a17 17 0 0 1 0 26"/></svg></button>
+    </header>
+    <section id="screen" aria-label="Экран">
+        <svg class="land" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="240" fill="#bfe8f5"/><circle cx="338" cy="42" r="22" fill="#ffd84d"/><path d="M0 150l60-60 46 46 60-76 70 84 50-44 114 90v60H0z" fill="#9ccfe2"/><path d="M166 60l-20 25 12-4 9 8 8-9 14 7zM60 90l-14 14 9-2 6 6 7-6 8 4z" fill="#fff"/><path d="M0 178q100-32 210-10t190-8v80H0z" fill="#8fd07a"/><path d="M0 206q120-22 240-4t160-6v44H0z" fill="#74bd60"/></svg>
+        <div id="picture" aria-live="polite"></div>
+        <div id="teacher"></div>
+        <div id="speak" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M6 8h48v34H30L18 54V42H6z"/><path class="lips" d="M17 24q7-7 13-2 6-5 13 2-13 14-26 0z"/></svg></div>
+    </section>
+    <main id="deck"></main>
+    <div id="hand" aria-hidden="true" hidden><svg viewBox="0 0 48 60"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></div>
+    <div id="party" aria-hidden="true"></div>
+    <dialog id="adults" aria-labelledby="adultsTitle">
+        <h1 id="adultsTitle">Взрослым</h1>
+        <p>Это казахский для тех, кто ещё не читает, примерно с 3 до 7 лет. Ведущая называет картинку по-казахски, потом по-русски. Ребёнок повторяет вслух, находит картинку на слух и складывает фразы на колёсах.</p>
+        <p>Лучше всего заниматься вместе и понемногу, по 5-10 минут. Повторяйте слова вслух за ведущей: микрофон не нужен, сайт ничего не записывает.</p>
+        <p>Здесь нет регистрации, рекламы и чата с ИИ. Звёзды хранятся только в этом браузере.</p>
+        <div class="row"><button type="button" data-close>Понятно</button><a href="/">Сайт для взрослых и школьников</a><button type="button" data-reset>Стереть звёзды</button></div>
+    </dialog>
+    <noscript>Чтобы открыть игру, включите JavaScript в браузере.</noscript>
+    <script>window.LEVELS = 'audio/deti/levels.json';</script>
+    <script src="js/sound.js"></script>
+    <script src="js/talker.js"></script>
+    <script src="js/deti-words.js"></script>
+    <script>window.Kids = KidsCore;</script>
+    <script src="js/deti-art.js"></script>
+    <script src="js/deti.js"></script>
+</body>
+</html>

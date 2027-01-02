@@ -9,13 +9,13 @@
   node tools/phrases.js > phrases.json
   python tools/make-audio-women.py <папка Supertonic> <папка распознавателя> phrases.json
 """
-import difflib, glob, json, re, subprocess, sys
+import difflib, glob, json, os, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 import sherpa_onnx as so
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / 'audio'
+OUT = Path(os.environ.get('AUDIO') or HERE.parent / 'audio')
 source = (HERE / 'make-audio.py').read_text('utf8')
 scope = {'re': re}
 exec(source[source.index('RU = {'):source.index('def main(')], scope)   # те же правила чтения чисел

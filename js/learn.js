@@ -354,7 +354,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
     const bank = () => C.buildBank(window.WHEELS_LIBRARY, progress.saved);
     const GROUPS = [
         ['stud', 'Учёба', 'Я учусь', 'столовая, пары, общежитие'], ['prof', 'Преподавание', 'Я преподаю', 'уроки, собрания, педсовет'],
-        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['class', 'Уроки учителя'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
+        ['spec', 'Госслужба', 'Я на госслужбе', 'приём граждан, документы, звонки'], ['shk', 'Школа', 'Я учусь в школе', 'уроки, перемена, друзья'],
+        ['class', 'Уроки учителя'], ['own', 'Мои наборы'], ['custom', 'Общие темы']
     ];
     // Две темы называются одинаково, различаем их собеседником
     const TITLES = { spec_telefon_grazhdanin: 'Звонок гражданина', spec_telefon_kollegi: 'Звонок коллеге' };
@@ -487,6 +488,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         window.Guide?.visit();
     }
     function render() {
+        // Школьникам чат с ИИ не показываем: условия DeepSeek не рассчитаны на детей младше 14 лет
+        document.body.dataset.group = group || '';
         renderHeader();
         if (view === 'chat' || view === 'wheel') return;
         ({ learn: renderRoute, dict: renderDict, stats: renderStats })[view]();
@@ -582,6 +585,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const shown = !chosen ? '' : extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
             .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
+            <a class="ln-chip" href="/deti">Малышам</a>
             ${window.Sets.admin ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>Проверка${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : ''}</div>`;
         if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
         const themes = themesOf(shown);
@@ -720,7 +724,8 @@ if (typeof document !== 'undefined') window.Learn = (() => {
             <h2>Заговорите по‑казахски с первого диалога</h2>
             <p>Сначала вы слушаете и понимаете, потом отвечаете сами. Без правил и таблиц.</p>
             <h3>Где вам нужен казахский?</h3>
-            ${GROUPS.slice(0, 3).map(g => `<button type="button" class="ln-choice" data-group="${g[0]}"><b>${g[2]}</b><span>${g[3]}</span></button>`).join('')}
+            ${GROUPS.slice(0, 4).map(g => `<button type="button" class="ln-choice" data-group="${g[0]}"><b>${g[2]}</b><span>${g[3]}</span></button>`).join('')}
+            <a class="ln-kids" href="/deti"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffcf33"/><path d="M24 24V2a22 22 0 0 1 19 11z" fill="#ff6b5e"/><path d="M24 24l19 11a22 22 0 0 1-19 11z" fill="#5ccf72"/><path d="M24 24L5 35a22 22 0 0 1 0-22z" fill="#4f8df7"/><circle cx="24" cy="24" r="6" fill="#14232b"/></svg><span><b>Малышам</b>картинки и голос, читать не нужно</span></a>
             ${tourButton('Показать, как всё работает')}
         </section>${author}`;
     }

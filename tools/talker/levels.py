@@ -3,12 +3,12 @@
 Запуск после tools/make-audio.py: python tools/talker/levels.py
 Результат audio/levels.json читает js/talker.js.
 """
-import json, subprocess
+import json, os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 
-AUDIO = Path(__file__).resolve().parents[2] / 'audio'
+AUDIO = Path(os.environ.get('AUDIO') or Path(__file__).resolve().parents[2] / 'audio')
 RATE, FPS = 12000, 24
 
 def levels(name):

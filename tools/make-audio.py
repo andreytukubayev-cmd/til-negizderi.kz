@@ -13,14 +13,14 @@
 он говорит короткое «да...», а запись отрезается ровно там, где начинается нужное слово: длительность звуков
 сообщает сама модель. Распознаватель (sherpa-onnx-small-zipformer-ru-2024-09-18) проверяет, что первый звук слышен.
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 import onnxruntime
 from piper import PiperVoice, SynthesisConfig
 
 SPEAKERS = {'m': 1, 'f': 3}  # Исеке и Рая
-OUT = Path(__file__).resolve().parent.parent / 'audio'
+OUT = Path(os.environ.get('AUDIO') or Path(__file__).resolve().parent.parent / 'audio')   # AUDIO=audio/deti для раздела малышей
 
 def spoken(t):
     """Числа и сокращения пишем так, как их произносят."""

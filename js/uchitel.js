@@ -2,7 +2,7 @@
 (() => {
     const K = window.Klass, { esc, wait } = K, main = document.getElementById('main'), nav = document.getElementById('nav');
     const params = new URLSearchParams(location.search), auth = window.supabaseClient.auth;
-    const GROUPS = [['stud', 'Учёба'], ['prof', 'Преподавание'], ['spec', 'Госслужба']];
+    const GROUPS = [['stud', 'Учёба'], ['prof', 'Преподавание'], ['spec', 'Госслужба'], ['shk', 'Школа']];
     let user = null, game = null, pupils = [], view = '', timer = 0, seen = 0, showing = false, opens = false, scale = Number(localStorage.getItem('tn_scale')) || 5;
 
     const token = async () => (await auth.getSession()).data.session?.access_token || '';

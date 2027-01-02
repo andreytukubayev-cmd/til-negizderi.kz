@@ -79,7 +79,7 @@ else window.Talker = (() => {
     const { FPS, guess, plan } = TalkerCore;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let levels = {};
-    fetch('audio/levels.json', { priority: 'low' }).then(r => r.json()).then(l => { levels = l; }).catch(e => console.warn('Громкость фраз не загружена:', e));
+    fetch(window.LEVELS || 'audio/levels.json', { priority: 'low' }).then(r => r.json()).then(l => { levels = l; }).catch(e => console.warn('Громкость фраз не загружена:', e));
 
     const VERTEX = 'attribute vec2 p; varying vec2 v; void main() { v = vec2(p.x + 1., 1. - p.y) / 2.; gl_Position = vec4(p, 0, 1); }';
     // Сдвигает и наклоняет голову, плечи остаются на месте; два кадра на стыке смешиваются
