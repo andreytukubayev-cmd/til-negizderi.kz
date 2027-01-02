@@ -85,6 +85,18 @@
         $('kk').innerHTML = painted(parts);
         $('kk').classList.toggle('long', parts.join('').length > 22);
         $('ru').textContent = ru;
+        const now = deck.querySelector('.now span');
+        if (now) now.innerHTML = painted(parts);
+    }
+    // Задание на месте фразы: крупно, на жёлтом. Появляется заново на каждое задание
+    function goalOf(p) {
+        $('said').classList.remove('asking');
+        if (!p) return;
+        const b = $('goal').querySelector('b');
+        b.textContent = p.ru;
+        b.classList.toggle('long', p.ru.length > 22);
+        void $('said').offsetWidth;
+        $('said').classList.add('asking');
     }
     let last = null;
     const replay = p => { last = p; $('again').disabled = !p; };
@@ -123,7 +135,7 @@
     window.addEventListener('resize', () => hand(null));
 
     /* ---------- Начало ---------- */
-    const mode = name => { document.body.dataset.mode = name; hand(null); replay(null); screen.classList.remove('riding'); $('ride').hidden = true; };
+    const mode = name => { goalOf(null); document.body.dataset.mode = name; hand(null); replay(null); screen.classList.remove('riding'); $('ride').hidden = true; };
     const next = () => F.WORLDS.find(w => !done.has(w.id));
     function start() {
         run++;
@@ -380,8 +392,8 @@
         const sizes = F.sizes(w), pos = sizes.map(() => 0), tasks = 3, used = new Set([w.joke.at.join()]);
         const lamps = n => `<span class="lamps" role="img" aria-label="Собрано ${n} из ${tasks}">${Array.from({ length: tasks }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
         mode('wheel');
-        write(F.phrase(w, [...w.joke.at]).parts);
-        const d = device(w, pos, `<small>Соберите фразу</small>${lamps(0)}`);
+        const d = device(w, pos, `<span class="now"><small>Сейчас:</small><span></span></span>${lamps(0)}`);
+        write(F.phrase(w, d.at()).parts);
         showRide(w, d.at());
         for (let n = 0; n < tasks; n++) {
             // Сначала меняется одно кольцо, потом все
@@ -391,8 +403,15 @@
             used.add(goal.join());
             const p = F.phrase(w, goal);
             ahead(p);
-            deck.querySelector('.task').innerHTML = n ? `«${esc(p.ru)}» ${lamps(n)}` : `<small>Соберите фразу</small>${lamps(0)}`;
-            if (!n) { d.locked = true; hand(d.el, (d.radii[0][0] + d.radii[0][1]) / 2); await speak('wheel'); deck.querySelector('.task').innerHTML = `«${esc(p.ru)}» ${lamps(n)}`; d.locked = false; }
+            // Сначала взгляд на задание, колёса приглушены. Потом рука показывает, какое кольцо крутить
+            const panel = deck.querySelector('.device');
+            d.locked = true;
+            panel.classList.add('later');
+            goalOf(p);
+            if (!n) await speak('wheel');
+            await here(say(p.ru, F.voiceRu(p.who)));
+            panel.classList.remove('later');
+            d.locked = false;
             let misses = 0;
             const hint = () => { const at = d.at(), k = goal.findIndex((g, i) => g !== at[i]); if (k >= 0 && !d.drag) hand(d.el, (d.radii[k][0] + d.radii[k][1]) / 2); };
             const ask = () => say(p.ru, 'w' === F.voiceRu(p.who) ? 'w' : 'r');
@@ -413,11 +432,12 @@
                     await say(q.kk, q.who);
                 };
                 nudge();
-                ask();
+                if (n < 2) hint();
             }));
             d.settled = d.touched = () => {};
             hand(null);
             right();
+            goalOf(null);
             d.el.classList.add('won');
             replay(null);
             deck.querySelector('.lamps').outerHTML = lamps(n + 1);
