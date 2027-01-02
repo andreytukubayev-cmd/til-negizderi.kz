@@ -131,9 +131,10 @@ else window.Talker = (() => {
         return pictures.get(url);
     }
 
+    const small = () => Math.min(window.innerWidth, window.innerHeight) < 720;
     function create(name) {
-        const canvas = Object.assign(document.createElement('canvas'), { className: 'face on', width: 640, height: 640 });
-        let clip = null, gl = null, set = null, textures = [], loading = null, first = null;
+        const canvas = Object.assign(document.createElement('canvas'), { className: 'face on', ...(small() ? { width: 400, height: 400 } : { width: 640, height: 640 }) });
+        let clip = null, gl = null, set = null, images = [], slots = [], use = 0, loading = null, first = null;
         let path = null, clock = null, alive = false, raf = 0, before = 0;
         let now = 0, old = 0, fade = 1, energy = 0, seen = [0, 0, 0];
 
@@ -160,39 +161,50 @@ else window.Talker = (() => {
             gl.uniform2f(set('neck'), clip.neck[0] / clip.size, clip.neck[1] / clip.size);
         }
         // На телефоне окно маленькое: берём уменьшенные кадры, они легче для связи и памяти
-        const folder = () => `scene/${name}/${Math.min(window.innerWidth, window.innerHeight) < 720 ? 's/' : ''}`;
-        function picture(i, img) {
-            const texture = gl.createTexture();
+        const folder = () => `scene/${name}/${small() ? 's/' : ''}`;
+        // В видеопамяти только последние кадры: все сразу занимают десятки мегабайт, и слабый телефон рисует вместо страницы цветной шум
+        const SLOTS = 8;
+        function texture(i) {
+            let slot = slots.find(s => s.frame === i);
+            if (!slot) {
+                if (slots.length < SLOTS) slots.push(slot = { texture: gl.createTexture() });
+                else slot = slots.reduce((a, b) => a.used < b.used ? a : b);
+                slot.frame = i;
+                upload(slot.texture, images[i]);
+            }
+            slot.used = ++use;
+            return slot.texture;
+        }
+        function upload(texture, img) {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
             for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-            textures[i] = texture;
         }
         function load() {
             return loading ||= (async () => {
                 await (first = (async () => {
                     clip ||= await fetch(`scene/${name}/clip.json`).then(r => r.json());
                     start();
-                    picture(0, await fetchPicture(`${folder()}00.webp`, true));
+                    images[0] = await fetchPicture(`${folder()}00.webp`, true);
                     draw();
                 })());
                 // Сначала редкие кадры по всему ролику: с ними рот уже двигается, пока грузятся остальные
                 await Promise.all(['a', 'b'].map(async part => {
-                    for (const [i, img] of await fetchPicture(`${folder()}${part}.bin?${PACK}`)) picture(i, img);
+                    for (const [i, img] of await fetchPicture(`${folder()}${part}.bin?${PACK}`)) images[i] = img;
                 }));
             })().catch(e => { loading = null; console.warn('Персонаж не загружен:', e); });
         }
-        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); textures = []; now = old = 0; });
+        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); images = []; slots = []; now = old = 0; });
         canvas.addEventListener('webglcontextrestored', () => { loading = null; load(); });
 
         function draw() {
-            if (!textures[now]) return;
-            const side = clip.size;
-            for (const [unit, frame, move, mid] of [[gl.TEXTURE0, textures[old] ? old : now, 'moveA', 'midA'], [gl.TEXTURE1, now, 'moveB', 'midB']]) {
-                const [x, y, turn] = clip.head[frame];
+            if (!images[now]) return;
+            const side = clip.size, shown = [images[old] ? old : now, now], ready = shown.map(texture);
+            for (const [unit, n, move, mid] of [[gl.TEXTURE0, 0, 'moveA', 'midA'], [gl.TEXTURE1, 1, 'moveB', 'midB']]) {
+                const [x, y, turn] = clip.head[shown[n]];
                 gl.activeTexture(unit);
-                gl.bindTexture(gl.TEXTURE_2D, textures[frame]);
+                gl.bindTexture(gl.TEXTURE_2D, ready[n]);
                 gl.uniform3f(set(move), (seen[0] - x) / side, (seen[1] - y) / side, seen[2] - turn);
                 gl.uniform2f(set(mid), 0.5 + x / side, (clip.face + y) / side);
             }
@@ -201,20 +213,20 @@ else window.Talker = (() => {
         }
         // Если кадр ещё не загружен, берём загруженный с похоже открытым ртом
         function have(i) {
-            if (textures[i]) return i;
+            if (images[i]) return i;
             let best = 0;
-            for (let k = 0; k < clip.count; k++) if (textures[k] && Math.abs(clip.open[k] - clip.open[i]) < Math.abs(clip.open[best] - clip.open[i])) best = k;
+            for (let k = 0; k < clip.count; k++) if (images[k] && Math.abs(clip.open[k] - clip.open[i]) < Math.abs(clip.open[best] - clip.open[i])) best = k;
             return best;
         }
         function tick(time) {
             raf = 0;
-            if (!clip || !textures[0]) { if (alive) wake(); return; }
+            if (!clip || !images[0]) { if (alive) wake(); return; }
             const passed = Math.min(0.1, (time - before) / 1000);
             before = time;
             // Губы чуть опережают звук, как у живого человека
             const at = path && clock ? Math.floor((clock() + 0.04) * FPS) : 0;
             const next = have(path && clock ? path[Math.min(Math.max(at, 0), path.length - 1)] : 0);
-            if (next !== now && textures[next]) {
+            if (next !== now && images[next]) {
                 const near = Math.abs(next - now) <= 3 && now && next;
                 old = near ? next : now;
                 fade = near ? 1 : 0;
@@ -241,7 +253,7 @@ else window.Talker = (() => {
             // sound: имя записи голоса и проигрыватель; без записи ритм берётся из текста
             async speak(text, seconds, sound) {
                 if (calm.matches) return;
-                if (!textures[0]) { load(); await (first || loading); }
+                if (!images[0]) { load(); await (first || loading); }
                 if (!clip) return;
                 const began = performance.now();
                 let base = null;

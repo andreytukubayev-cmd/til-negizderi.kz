@@ -193,31 +193,8 @@ function switchToSector(sectorIndex) {
  * Подсвечивает активный сектор на всех трёх колёсах рамкой
  */
 function highlightActiveSector(sectorIndex) {
-    document.querySelectorAll('.segment-cell path[data-constructor-highlight]').forEach(el => {
-        el.removeAttribute('data-constructor-highlight');
-        el.setAttribute('stroke', 'white');
-        el.setAttribute('stroke-width', '2');
-        el.style.filter = 'none';
-    });
-
-    const idx = sectorIndex - 1;
-
-    ['originalOuterWheel', 'originalMiddleWheel', 'originalInnerWheel'].forEach(wheelId => {
-        const wheel = document.getElementById(wheelId);
-        if (!wheel) return;
-
-        const cells = wheel.querySelectorAll('.segment-cell');
-        const cell = cells[idx];
-        if (!cell) return;
-
-        const path = cell.querySelector('path');
-        if (path) {
-            path.setAttribute('data-constructor-highlight', '1');
-            path.setAttribute('stroke', '#ffffff');
-            path.setAttribute('stroke-width', '4');
-            path.style.filter = 'drop-shadow(0 0 6px rgba(255,255,255,0.9))';
-        }
-    });
+    document.querySelectorAll('#wheelsContainer .segment-cell').forEach(cell =>
+        cell.classList.toggle('edit', Number(cell.dataset.i) === sectorIndex - 1));
 }
 
 /**
