@@ -49,5 +49,5 @@ window.Support = (() => {
     });
     // Тот же способ перевода для взноса автора
     const pay = () => `${PAY.link ? `<a class="ln-btn wide" href="${PAY.link}" target="_blank" rel="noopener">Перевести через Kaspi</a>` : ''}${PAY.qr ? `<figure><img src="${PAY.qr}" alt="QR-код для перевода через Kaspi"></figure>` : ''}${!PAY.qr && !PAY.link ? '<figure class="sup-empty">Здесь будет QR Kaspi</figure>' : ''}`;
-    return { card, pay };
+    return { card, pay, on };   // on: есть куда переводить
 })();

@@ -118,9 +118,9 @@ else window.Sets = (() => {
                 : author.status === 'approved' ? `<h2>Вы автор</h2><p>Создайте набор диалогов и нажмите «Дать классу ссылку».</p>${close}`
                 : author.status === 'pending' ? `<h2>Заявка отправлена</h2><p>Как только её подтвердят, откроются функции автора. Загляните сюда позже.</p>${close}`
                 : `<h2 tabindex="-1" autofocus>Стать автором</h2>${author.status === 'rejected' ? '<p class="aut-no">Заявку не подтвердили. Проверьте имя и отправьте ещё раз.</p>' : ''}
-                <p>Поддержите проект любой суммой, и вы сможете давать классу игру по своим урокам. По готовым темам она бесплатна для всех.</p>${window.Support.pay()}
-                <form><label>Ваше имя, как в Kaspi<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
-                <button type="submit" class="ln-btn wide" value="gave">Поддержка отправлена</button><button type="submit" class="ln-btn ghost wide" value="free">Попросить доступ без взноса</button></form>${close}`;
+                <p>${window.Support.on ? 'Поддержите проект любой суммой, и вы сможете давать классу игру по своим урокам.' : 'Автор даёт классу игру по своим урокам. Отправьте заявку, и мы откроем доступ.'} По готовым темам она бесплатна для всех.</p>${window.Support.on ? window.Support.pay() : ''}
+                <form><label>${window.Support.on ? 'Ваше имя, как в Kaspi' : 'Ваше имя'}<input class="ln-search" required minlength="2" maxlength="60" autocomplete="name" placeholder="Например, Айгүл С."></label><p role="alert"></p>
+                ${window.Support.on ? '<button type="submit" class="ln-btn wide" value="gave">Поддержка отправлена</button>' : ''}<button type="submit" class="ln-btn ${window.Support.on ? 'ghost ' : ''}wide" value="free">Попросить доступ${window.Support.on ? ' без взноса' : ''}</button></form>${close}`;
         };
         draw();
         box.showModal();
