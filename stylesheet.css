@@ -206,10 +206,6 @@ body {
 .wheel:active { cursor: grabbing; }
 
 .wheel-svg { pointer-events: none; }
-.wheel-svg path {
-    fill-opacity: 1 !important;
-    stroke-opacity: 1 !important;
-}
 
 .outer-wheel { width: 640px; height: 640px; z-index: 1; }
 .middle-wheel {
@@ -394,7 +390,6 @@ body {
     border-left: 10px solid transparent;
     border-right: 10px solid transparent;
     border-top: 15px solid var(--cyan);
-    filter: drop-shadow(0 0 5px var(--cyan));
     z-index: 40;
 }
 
@@ -468,7 +463,6 @@ body {
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.5);
-    backdrop-filter: blur(2px);
     z-index: 9999;
     display: none;
     opacity: 0;

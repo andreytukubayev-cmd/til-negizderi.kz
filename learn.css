@@ -254,7 +254,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .calc-wheels-deck[data-mode=ruler] #wheelsContainer { inset: 0; width: auto; height: auto; transform: none !important; background: none !important; border-radius: 0 !important; }
 .device-body { width: 640px; height: 640px; }
 .wheel { transition: none; touch-action: none; user-select: none; -webkit-user-select: none; border: 0; box-shadow: 0 0 0 3px #14202a, 0 5px 16px #0009; cursor: pointer; background: #14202a; }
-.segment-cell { transform-origin: 50% 50%; }
+/* Тень сектора через заливку: opacity на 12 секторах заставляет видеочип держать 12 больших слоёв */
+.segment-cell { --o: 1; opacity: 1 !important; transform-origin: 50% 50%; } .wheel-svg text { fill-opacity: calc(.6 + var(--o) * .4); } .wheel-svg path { stroke-opacity: var(--o) !important; fill-opacity: var(--o) !important; }
 .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .svg-text-kk { fill: #0b161d; font-weight: 800; }
 .svg-text-ru { fill: #1d3039; font-weight: 600; }
@@ -263,17 +264,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .segment-cell.hot path[fill]:not([fill=none]) { fill: #fff; stroke: #ffcf33; stroke-width: 7; }
 .strip-cell.hot { background-color: #fff !important; box-shadow: inset 0 0 0 6px #ffcf33; opacity: 1; }
 /* Игра: крутится одно среднее колесо, остальные уходят в тень */
-.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell, .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .55; }
-.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .5; }
-.in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .middle-wheel [aria-current], .solved .strip-middle .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; }
+.in-game .outer-wheel .segment-cell, .in-game .strip-outer .strip-cell, .solved .middle-wheel .segment-cell, .solved .strip-middle .strip-cell { opacity: .55; --o: .55; }
+.in-game .inner-wheel .segment-cell, .in-game .strip-inner .strip-cell { opacity: .5; --o: .5; }
+.in-game .outer-wheel [aria-current], .in-game .strip-outer .current, .solved .middle-wheel [aria-current], .solved .strip-middle .current, .solved .inner-wheel [aria-current], .solved .strip-inner .current { opacity: 1; --o: 1; }
 .in-game .middle-wheel { box-shadow: 0 0 0 7px #ffcf33, 0 0 26px #ffcf3399; } .solved .middle-wheel { box-shadow: 0 0 0 3px #14202a; }
 /* Рамка идёт по обоим краям кольца, которое крутят. У внутреннего колеса край один */
 .in-game:not(.solved) .inner-wheel, .react .inner-wheel { box-shadow: 0 0 0 7px #ffcf33; }
-.react .inner-wheel .segment-cell, .react .strip-inner .strip-cell { opacity: 1; } .react .inner-wheel, .react .strip-inner { cursor: pointer; }
+.react .inner-wheel .segment-cell, .react .strip-inner .strip-cell { opacity: 1; --o: 1; } .react .inner-wheel, .react .strip-inner { cursor: pointer; }
 .react .strip-inner { border-color: #ffcf33; border-block-width: 6px; } .react .strip-middle { border-color: #0a0d10; }
 .in-game .strip-middle { border-color: #ffcf33; border-block-width: 6px; }
 .in-game .outer-wheel { box-shadow: none; }
-.segment-cell.won { z-index: 5; opacity: 1; } .segment-cell.won path[fill]:not([fill=none]) { fill: #5ccf72; stroke: #fff; stroke-width: 7; } .strip-cell.won { background-color: #5ccf72 !important; box-shadow: inset 0 0 0 6px #fff; }
+.segment-cell.won { z-index: 5; opacity: 1; --o: 1; } .segment-cell.won path[fill]:not([fill=none]) { fill: #5ccf72; stroke: #fff; stroke-width: 7; } .strip-cell.won { background-color: #5ccf72 !important; box-shadow: inset 0 0 0 6px #fff; }
 .fly { position: absolute; left: 50%; top: 190px; z-index: 40; padding: 8px 24px; border-radius: 30px; background: #1f6b34; color: #fff; font-size: 34px; font-weight: 800; white-space: nowrap; transform: translateX(-50%); pointer-events: none; animation: fly 1.3s ease-out forwards; }
 @keyframes fly { 0% { transform: translate(-50%, 50px) scale(.6); opacity: 0; } 25% { transform: translate(-50%, 0) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -130px); opacity: 0; } }
 /* Показ перед игрой: рука на экране, трогать пока нечего, только «Пропустить» */
@@ -407,13 +408,14 @@ body[data-view=learn] .quiz .calc-wheels-deck, body[data-view=learn] .quiz .turn
 #tvScreen { color: #fff; position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size; cursor: pointer; background: #0a1116; border-radius: 52px / 44px; border: 12px solid #0b0f12; outline: 3px solid #55636d; outline-offset: 0; isolation: isolate; }
 /* Разделённый экран: два окна рядом, говорящий раскрывается шире */
 .tv-split { position: absolute; inset: 0; display: flex; gap: 6px; background: #0b0f12; }
-.tv-near, .tv-far { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex-grow .5s ease, filter .5s ease; }
-#tvScreen .place { position: absolute; left: 0; width: 100%; height: 130%; max-width: none; object-fit: cover; filter: blur(1.2px); }
+.tv-near, .tv-far { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transition: flex-grow .5s ease; }
+#tvScreen .place { position: absolute; left: 0; width: 100%; height: 130%; max-width: none; object-fit: cover; }
 #tvScreen .face { position: absolute; left: 50%; bottom: 0; height: 86%; width: auto; max-width: none; transform: translateX(-50%); visibility: hidden; }
 #tvScreen .face.on { visibility: visible; }
 #tvScreen canvas.face { min-width: 100%; object-fit: cover; object-position: 50% 0; }
 [data-focus=near] .tv-near, [data-focus=far] .tv-far { flex-grow: 1.45; }
-[data-focus=near] .tv-far, [data-focus=far] .tv-near { filter: brightness(.68) saturate(.8); }
+/* Без filter: такие эффекты на слабых телефонах ломают рисунок всей страницы */
+.tv-near::before, .tv-far::before { content: ''; position: absolute; inset: 0; z-index: 1; background: #0b0f12; opacity: 0; transition: opacity .5s ease; pointer-events: none; } [data-focus=near] .tv-far::before, [data-focus=far] .tv-near::before { opacity: .36; }
 [data-focus=near] .tv-near::after, [data-focus=far] .tv-far::after { content: ''; position: absolute; inset: 0; border-top: 7px solid #ffcf33; }
 .tv-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(125deg, #ffffff24, transparent 26%), radial-gradient(ellipse at center, transparent 62%, #0008); }
 .tv-play { position: absolute; right: 22px; top: 20px; display: flex; align-items: center; gap: 4px; padding: 8px 20px 8px 10px; border-radius: 32px; background: #061018cc; color: #fff; font-size: 21px; font-weight: 700; }
