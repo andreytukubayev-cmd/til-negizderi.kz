@@ -96,11 +96,6 @@ function loadTheme(themeName) {
 }
 
 /* ---------- Отрисовка ---------- */
-function svgSectorPath(c, rIn, rOut) {
-    const point = (r, deg) => `${c + r * Math.cos(deg * Math.PI / 180)} ${c + r * Math.sin(deg * Math.PI / 180)}`;
-    return `M ${point(rOut, -120)} A ${rOut} ${rOut} 0 0 1 ${point(rOut, -60)} L ${point(rIn, -60)} A ${rIn} ${rIn} 0 0 0 ${point(rIn, -120)} Z`;
-}
-
 function splitLines(text, limit) {
     const words = String(text || '').split(' ');
     if (String(text || '').length <= limit || words.length < 2) return [String(text || '')];
@@ -130,31 +125,119 @@ function mixColors() {
 }
 const colorOf = (ring, i) => PALETTE[ring][wrap6(i + device.tint[ring])];
 
-function drawWheel(el, items, ring) {
-    const g = WHEEL_GEOMETRY[ring], c = g.size / 2;
-    el.innerHTML = items.map((item, i) => {
-        let svg = `<path d="${svgSectorPath(c, g.rIn, g.rOut)}" fill="${colorOf(ring, i)}" stroke="#14202a" stroke-width="2"/>`;
-        let r = g.top, n = 0;
-        const line = (text, max, cls) => {
-            // Кегль подбирается под длину дуги, чтобы текст не обрезался
-            const size = Math.max(8, Math.min(max, (r - max) * 0.94 / (Math.max(text.length, 1) * 0.57)));
-            r -= size;
-            const a = 29 * Math.PI / 180, x = r * Math.sin(a), y = r * Math.cos(a), id = `arc_${ring}_${i}_${n++}`;
-            svg += `<path id="${id}" d="M ${c - x} ${c - y} A ${r} ${r} 0 0 1 ${c + x} ${c - y}" fill="none" stroke="none"/>
-                <text class="${cls}" style="font-size:${size.toFixed(1)}px"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${escapeMarkup(text)}</textPath></text>`;
-            r -= size * 0.25;
-        };
-        const kk = splitLines(item.kk, g.limit), ru = splitLines(item.ru, g.limit + 4);
-        // В среднее кольцо четыре строки помещаются только мельче
-        const k = ring === 'middle' ? [1, 1, 1, 0.88, 0.74][kk.length + ru.length] : 1;
-        kk.forEach(t => line(t, g.kk * k, 'svg-text-kk'));
-        r -= 2;
-        ru.forEach(t => line(t, g.ru * k, 'svg-text-ru'));
-        // Ступень «На слух»: вместо слов динамик
-        svg += `<path class="svg-ear" transform="translate(${c - 26} ${c - (g.rIn + g.rOut) / 2 - (ring === 'inner' ? 34 : 26)}) scale(${ring === 'outer' ? 1.9 : 2.2})" d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>`;
-        return `<div class="segment-cell" data-i="${i}" style="transform:rotate(${i * 60}deg)"><svg class="wheel-svg" viewBox="0 0 ${g.size} ${g.size}">${svg}</svg></div>`;
-    }).join('');
+// Колесо нарисовано на своём холсте и дальше только поворачивается. Рисует процессор (willReadFrequently):
+// когда контуры и буквы на каждом кадре рисовал видеочип, на Redmi Note 8 колёса превращались в цветной шум.
+// Ячейки пустые: на них держатся классы (hot, won) и правила из learn.css, по которым холст узнаёт, как красить сектор
+function drawWheel(el, ring) {
+    el.innerHTML = window.dataset[ring].map((_, i) =>
+        `<div class="segment-cell" data-i="${i}"><b class="svg-text-kk"></b><i class="svg-text-ru"></i><u class="svg-ear"></u></div>`).join('');
 }
+
+const EAR_SHAPE = new Path2D('M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11');
+
+// Строки сектора: кегль подбирается под длину дуги, чтобы текст не обрезался
+function sectorLines(item, ring) {
+    const g = WHEEL_GEOMETRY[ring], kk = splitLines(item.kk, g.limit), ru = splitLines(item.ru, g.limit + 4);
+    // В среднее кольцо четыре строки помещаются только мельче
+    const k = ring === 'middle' ? [1, 1, 1, 0.88, 0.74][kk.length + ru.length] : 1;
+    let r = g.top;
+    const line = (text, max, lang) => {
+        const size = Math.max(8, Math.min(max, (r - max) * 0.94 / (Math.max(text.length, 1) * 0.57)));
+        const at = r -= size;
+        r -= size * 0.25;
+        return { text, size, r: at, lang };
+    };
+    const top = kk.map(t => line(t, g.kk * k, 'kk'));
+    r -= 2;
+    return [...top, ...ru.map(t => line(t, g.ru * k, 'ru'))];
+}
+
+// Буквы вдоль дуги по одной. Ширина считается по началу строки, чтобы сохранить расстояния между парами букв
+function arcText(ctx, { text, r }) {
+    const letters = [...text], ends = letters.map((_, n) => ctx.measureText(letters.slice(0, n + 1).join('')).width);
+    const half = (ends[ends.length - 1] || 0) / 2;
+    letters.forEach((letter, n) => {
+        const from = n ? ends[n - 1] : 0, width = ends[n] - from;
+        ctx.save();
+        ctx.rotate((from + width / 2 - half) / r);
+        ctx.fillText(letter, -width / 2, -r);
+        ctx.restore();
+    });
+}
+
+const WHEEL_MARGIN = 26;   // место вокруг колеса под рамку и свечение
+const faceOf = ring => document.querySelector(`#wheelsContainer [data-face="${ring}"]`);
+function paintWheel(el) {
+    const ring = el.dataset.ring, g = WHEEL_GEOMETRY[ring], canvas = faceOf(ring);
+    if (!canvas) return;
+    const scale = Math.min(2.5, Math.max(0.5, stageScale * (window.devicePixelRatio || 1))), whole = g.size + WHEEL_MARGIN * 2, side = Math.round(whole * scale);
+    const looks = [...el.querySelectorAll('.segment-cell')].map(cell => {
+        const [kk, ru, ear] = [...cell.children].map(x => getComputedStyle(x)), is = name => cell.classList.contains(name);
+        return { i: Number(cell.dataset.i), o: Number(getComputedStyle(cell).getPropertyValue('--o')) || 1,
+            kk: kk.visibility !== 'hidden', ru: ru.visibility !== 'hidden', ear: ear.display !== 'none' && ear.visibility !== 'hidden',
+            state: is('won') ? 'won' : is('hot') ? 'hot' : is('edit') ? 'edit' : '' };
+    });
+    const style = getComputedStyle(el), [rim, rimWidth, glow] = ['--rim', '--rim-width', '--glow'].map(name => style.getPropertyValue(name).trim());
+    const key = JSON.stringify([side, looks, rim, rimWidth, glow]);
+    if (canvas.dataset.key === key) return;
+    canvas.dataset.key = key;
+    canvas.style.width = canvas.style.height = `${whole}px`;
+    if (canvas.width !== side) canvas.width = canvas.height = side;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }), font = style.fontFamily, k = side / whole, turn = Math.PI * 2;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, side, side);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    // Свечение, рамка и тёмная основа тоже на холсте: отдельные слои с тенями занимали бы видеопамять
+    ctx.setTransform(k, 0, 0, k, side / 2, side / 2);
+    const edge = g.size / 2, halo = ctx.createRadialGradient(0, 0, edge, 0, 0, edge + WHEEL_MARGIN);
+    halo.addColorStop(0, glow);
+    halo.addColorStop(1, 'transparent');
+    for (const [radius, fill] of [[edge + WHEEL_MARGIN, halo], [edge + Number(rimWidth), rim], [edge, '#14202a']]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, turn);
+        ctx.fillStyle = fill;
+        ctx.fill();
+    }
+    // Выделенные секторы рисуются последними: их контур лежит поверх соседей
+    for (const look of looks.sort((a, b) => !!a.state - !!b.state)) {
+        const item = window.dataset[ring][look.i];
+        if (!item) continue;
+        const [fill, stroke, width] = {
+            won: ['#5ccf72', '#fff', 7], hot: ['#fff', '#ffcf33', 7], edit: [colorOf(ring, look.i), '#fff', 7]
+        }[look.state] || [colorOf(ring, look.i), '#14202a', 2];
+        ctx.setTransform(k, 0, 0, k, side / 2, side / 2);
+        ctx.rotate(look.i * Math.PI / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, g.rOut, -Math.PI * 2 / 3, -Math.PI / 3);
+        if (g.rIn) ctx.arc(0, 0, g.rIn, -Math.PI / 3, -Math.PI * 2 / 3, true); else ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.globalAlpha = look.o;
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.stroke();
+        ctx.globalAlpha = 0.6 + look.o * 0.4;
+        for (const line of sectorLines(item, ring)) {
+            if (!look[line.lang]) continue;
+            ctx.font = `${line.lang === 'kk' ? 800 : 600} ${line.size.toFixed(1)}px ${font}`;
+            ctx.fillStyle = line.lang === 'kk' ? '#0b161d' : '#1d3039';
+            arcText(ctx, line);
+        }
+        // Ступень «На слух»: вместо слов динамик
+        if (look.ear) {
+            const z = ring === 'outer' ? 1.9 : 2.2;
+            ctx.translate(-26, -(g.rIn + g.rOut) / 2 - (ring === 'inner' ? 34 : 26));
+            ctx.scale(z, z);
+            ctx.globalAlpha = look.o;
+            ctx.strokeStyle = '#14202a';
+            ctx.lineWidth = 2;
+            ctx.stroke(EAR_SHAPE);
+        }
+    }
+    ctx.globalAlpha = 1;
+}
+const paintWheels = () => document.querySelectorAll('#wheelsContainer .wheel').forEach(paintWheel);
 
 function regenerateWheels() {
     device.dragging = false;   // старые колёса исчезают вместе с незаконченным касанием
@@ -171,8 +254,8 @@ function regenerateWheels() {
             `<div class="strip-cell" data-i="${i}" style="background-color:${colorOf(r, i)}"><b>${escapeMarkup(item.kk)}</b><span class="svg-text-ru">${escapeMarkup(item.ru)}</span></div>`).join('')}</div>`).join('')}
             <div class="ruler-cursor"></div></div>`;
     } else {
-        container.innerHTML = `<div class="device-body">${RINGS.map(r => `<div class="wheel ${r}-wheel" id="${RING_EL[r]}" ${attrs(r)}></div>`).join('')}<div class="pointer-needle"></div></div>`;
-        for (const r of RINGS) drawWheel(document.getElementById(RING_EL[r]), window.dataset[r], r);
+        container.innerHTML = `<div class="device-body">${RINGS.map(r => `<canvas class="wheel-face" data-face="${r}" aria-hidden="true"></canvas>`).join('')}${RINGS.map(r => `<div class="wheel ${r}-wheel" id="${RING_EL[r]}" ${attrs(r)}></div>`).join('')}<div class="pointer-needle"></div></div>`;
+        for (const r of RINGS) drawWheel(document.getElementById(RING_EL[r]), r);
     }
     container.querySelectorAll('[data-ring]').forEach(setupRing);
     device.shown = {};
@@ -185,8 +268,8 @@ function paint() {
         const el = document.querySelector(`#wheelsContainer [data-ring="${r}"]`);
         if (!el) continue;
         if (el.classList.contains('wheel')) {
-            el.style.transform = `rotate(${-device.pos[r] * 60}deg)`;
-            for (const cell of el.children) cell.toggleAttribute('aria-current', Number(cell.dataset.i) === indexOf(r));
+            faceOf(r).style.transform = `rotate(${-device.pos[r] * 60}deg)`;
+            for (const cell of el.querySelectorAll('.segment-cell')) cell.toggleAttribute('aria-current', Number(cell.dataset.i) === indexOf(r));
         } else {
             for (const cell of el.children) {
                 const d = wrap6(Number(cell.dataset.i) - device.pos[r] + 3) - 3;
@@ -854,10 +937,15 @@ function fitDevice() {
     stage.style.setProperty('--scale', stageScale);
     stage.style.setProperty('--tv', `${playing ? Math.max(424, height - 64 - 80 - 92 - 650) : Math.max(440, height - 64 - 96 - 668)}px`);
     stage.style.transform = `translate(${(w - width * stageScale) / 2}px, ${(h - height * stageScale) / 2}px) scale(${stageScale})`;
+    paintWheels();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     new ResizeObserver(fitDevice).observe(document.getElementById('deviceRoom'));
+    // Любая смена подсветки или состояния игры перерисовывает затронутое колесо
+    const look = new MutationObserver(paintWheels), watch = ['class', 'aria-current', 'data-hard', 'data-view'];
+    look.observe(document.getElementById('wheelsContainer'), { subtree: true, childList: true, attributes: true, attributeFilter: watch });
+    for (let el = document.getElementById('wheelsContainer').parentElement; el; el = el.parentElement) look.observe(el, { attributes: true, attributeFilter: watch });
     fitDevice();
     const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
     on('keyMode', () => {

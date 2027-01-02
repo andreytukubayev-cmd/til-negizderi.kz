@@ -205,7 +205,6 @@ body {
 }
 .wheel:active { cursor: grabbing; }
 
-.wheel-svg { pointer-events: none; }
 
 .outer-wheel { width: 640px; height: 640px; z-index: 1; }
 .middle-wheel {
@@ -221,18 +220,6 @@ body {
     border: 2px solid rgba(0,0,0,0.05);
 }
 
-.segment-cell {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
-    overflow: visible;
-    background: transparent !important;
-}
-
-.svg-text-kk { font-size: 14px; font-weight: 800; fill: #1a1d24; }
-.svg-text-ru { font-size: 11px; font-weight: 600; fill: #4a5568; }
 
 /* ======================================================
    7. КАЛЬКУЛЯТОР (ИНДУСТРИАЛЬНЫЙ СТИЛЬ)
