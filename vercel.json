@@ -11,6 +11,10 @@
     {
       "source": "/deti",
       "destination": "/deti.html"
+    },
+    {
+      "source": "/veselo",
+      "destination": "/veselo.html"
     }
   ],
   "functions": {

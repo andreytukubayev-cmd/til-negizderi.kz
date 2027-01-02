@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Весёлый казахский: нулевой уровень для тех, кто начинает. Знакомые слова с казахскими окончаниями, всё звучит.">
+    <meta name="color-scheme" content="only light">
+    <meta name="theme-color" content="#e7eef1">
+    <link rel="preload" href="audio/veselo/levels.json" as="fetch" crossorigin>
+    <link rel="stylesheet" href="veselo.css">
+    <link rel="icon" href="icon-192.png">
+    <title>Весёлый казахский: Тіл негіздері</title>
+</head>
+<body data-mode="start">
+    <header id="bar">
+        <a href="/" class="plain">На главную</a>
+        <ol id="steps" aria-label="Пройдено"></ol>
+        <button type="button" id="sound" class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
+        <button type="button" id="again" class="round" aria-label="Повторить фразу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15a8 8 0 1 0 1-8M5 4v4h4"/></svg></button>
+    </header>
+    <section id="screen" aria-label="Экран" data-focus="">
+        <div class="side near"><img class="place" alt=""></div>
+        <div class="side far"><img class="place" alt=""><div id="ride" hidden></div></div>
+    </section>
+    <div id="said"><p id="kk" lang="kk" aria-live="polite"></p><p id="ru"></p></div>
+    <main id="deck"></main>
+    <div id="hand" aria-hidden="true" hidden><svg viewBox="0 0 48 60"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></div>
+    <noscript>Чтобы открыть занятие, включите JavaScript в браузере.</noscript>
+    <script>window.LEVELS = 'audio/veselo/levels.json';</script>
+    <script src="js/sound.js"></script>
+    <script src="js/talker.js"></script>
+    <script src="js/places.js"></script>
+    <script src="js/veselo-words.js"></script>
+    <script src="js/veselo-art.js"></script>
+    <script src="js/veselo.js"></script>
+</body>
+</html>
