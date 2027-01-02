@@ -105,7 +105,16 @@ class KazakhEar:
         self.rate, self.known = kk.config.sample_rate, {}
         for who in SPEAKERS.values():
             cfg = SynthesisConfig(speaker_id=who, length_scale=1.2, noise_scale=0.5, noise_w_scale=0.4)
-            self.known[who] = np.concatenate([c.audio_float_array for c in kk.synthesize(self.KNOWN, cfg)] + [np.zeros(int(self.rate * .45), np.float32)])
+            for _ in range(20):   # сама приклеиваемая фраза должна узнаваться и перед другими словами, иначе проверка ничего не значит
+                say = lambda text: np.concatenate([c.audio_float_array for c in kk.synthesize(text, cfg)])
+                self.known[who] = np.concatenate([say(self.KNOWN), np.zeros(int(self.rate * .45), np.float32)])
+                if all(re.search('ойнад', self.hear(np.concatenate([self.known[who], say(t)]))) for t in ('Бұл не?', 'Маған мынау керек', 'Қабылдау қашан?')):
+                    break
+    def hear(self, audio):
+        s = self.net.create_stream()
+        s.accept_waveform(self.rate, np.concatenate([audio, np.zeros(4000, np.float32)]).astype(np.float32))
+        self.net.decode_stream(s)
+        return s.result.text
     def classes(self, text):
         from unidecode import unidecode
         same = {'ә': 'a', 'ө': 'o', 'ү': 'u', 'ұ': 'u', 'і': 'i', 'ы': 'y', 'қ': 'k', 'ғ': 'g', 'ң': 'n', 'һ': 'h'}
@@ -115,10 +124,7 @@ class KazakhEar:
         return re.sub('[aeiouy]+', 'v', text)
     def score(self, text, audio, who):
         import difflib
-        s = self.net.create_stream()
-        s.accept_waveform(self.rate, np.concatenate([self.known[who], audio, np.zeros(4000, np.float32)]).astype(np.float32))
-        self.net.decode_stream(s)
-        tail = re.search(r'ойнад\S*\s*(.*)', s.result.text)
+        tail = re.search(r'ойнад\S*\s*(.*)', self.hear(np.concatenate([self.known[who], audio])))
         if not tail:
             return 0
         want, heard = self.classes(text), self.classes(tail[1])

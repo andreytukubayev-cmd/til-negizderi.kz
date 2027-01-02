@@ -26,8 +26,9 @@
         return sounds.get(name);
     }
     const ahead = (...pairs) => pairs.flat().forEach(([kk, ru]) => { if (kk) load(kk, 'f').catch(() => {}); if (ru) load(ru, 'w').catch(() => {}); });
-    let run = 0, player = null, voice = 0;
-    function hush() { voice++; player?.stop(); player = null; girl.hush(); }
+    let run = 0, player = null, voice = 0, release = null;   // release: отпускает того, кто ждёт конца фразы
+    // Прерванный звук сам о конце не сообщает, поэтому ждущего отпускаем здесь, иначе игра замрёт
+    function hush() { voice++; player?.stop(); player = null; release?.(); girl.hush(); }
     // Договорила до конца: true. Прервали: false
     async function say(text, who = 'f') {
         if (!text) return true;
@@ -36,11 +37,18 @@
         try {
             const blob = await load(text, who);
             if (id !== voice) return false;
-            await new Promise((ok, no) => window.Sound.play(blob, { onEnd: ok, alive: () => id === voice }).then(p => {
-                if (!p) return ok();
-                player = p;
-                girl.speak(text, 0, { name, player: p });
-            }, no));
+            await new Promise((ok, no) => {
+                release = ok;
+                // Звук может зависнуть вместе с телефоном (звонок, блокировка): ждём его не дольше, чем длится фраза
+                let guard = setTimeout(ok, 6000);
+                window.Sound.play(blob, { onEnd: ok, alive: () => id === voice }).then(p => {
+                    if (!p) return ok();
+                    player = p;
+                    clearTimeout(guard);
+                    guard = setTimeout(ok, p.duration * 1000 + 1500);
+                    girl.speak(text, 0, { name, player: p });
+                }, no);
+            });
         } catch (e) {
             console.warn('Голос:', e.message);
             if (id === voice) await wait(1200);
@@ -216,9 +224,7 @@
             const el = deck.firstChild;
             let touched = false;
             answer = () => { touched = true; answer = null; };
-            await tell(phrase(i));
-            if (!alive()) return;
-            if (!touched) { hand(el); if (!n) say(K.TALK.touch[1], 'w'); }
+            tell(phrase(i)).then(ok => { if (ok && alive() && !touched) { hand(el); if (!n) say(K.TALK.touch[1], 'w'); } });
             await until(() => touched, id);
             if (!alive()) return;
             hand(null);
@@ -237,7 +243,7 @@
     }
 
     // Ждёт верную карточку. Ошибка: карточка качается, «Ещё разок!», и вопрос звучит снова. После второй ошибки показывает рука
-    async function seek(question, i, id) {
+    async function seek(question, i, id, intro) {
         let misses = 0;
         const alive = () => id === run && answer, point = () => { if (misses > 1) hand(deck.querySelector(`[data-card="${i}"]`)); };
         answer = async (k, el) => {
@@ -250,7 +256,7 @@
             point();
             tell(question, age.pause);
         };
-        tell(question, age.pause);
+        if (intro) say(intro, 'w').then(ok => { if (ok && alive()) tell(question, age.pause); }); else tell(question, age.pause);
         const nudge = setInterval(() => { if (!alive()) return clearInterval(nudge); misses++; point(); tell(question, 450); }, 12000);
         await until(() => !answer, id);
         clearInterval(nudge);
@@ -273,8 +279,7 @@
         };
         const mine = things.indexOf(theme);
         cards(mix([mine, ...mix(things.map((_, i) => i).filter(i => i !== mine)).slice(0, age.cards - 1)]), i => Art.svg(Art.thing(things[i])));
-        await say(K.TALK.find[1], 'w');
-        if (!alive() || !await seek([`${theme.kk} қайда?`, `Где ${theme.ru.toLowerCase()}?`], mine, id)) return;
+        if (!await seek([`${theme.kk} қайда?`, `Где ${theme.ru.toLowerCase()}?`], mine, id, K.TALK.find[1])) return;
         await win1(K.here(theme));
         for (const i of mix(list)) {
             if (!alive()) return;
@@ -292,13 +297,14 @@
         ahead([K.TALK.paint], colors.map(c => K.painted(theme, c)));
         deck.innerHTML = `<div class="paper">${Art.svg(Art.thing(theme, 'white'))}<div class="says"></div></div><div class="paints p${colors.length}">${colors.map(c => `<button type="button" data-card="${c}" style="--c:${Art.HUES[K.COLORS[c].id]}" aria-label="${K.COLORS[c].ru[0]}"></button>`).join('')}</div>`;
         const paper = deck.querySelector('.paper svg'), fill = c => { paper.innerHTML = Art.thing(theme, K.COLORS[c]?.id || 'white'); deck.querySelector('.says').innerHTML = K.COLORS[c] ? caption(K.painted(theme, c)[0]) : ''; };
-        let used = 0;
-        const free = c => { if (++used > 5) return; hand(null); right(); fill(c); tell(K.painted(theme, c)).then(ok => { if (ok && alive() && used >= 2) answer = null; }); };
-        answer = free;
-        await both(K.TALK.paint);
+        // Сначала красит как хочет. После двух красок, когда палец остановился, начинаются задания
+        let used = 0, touched = 0;
+        answer = c => { used++; touched = Date.now(); hand(null); right(); fill(c); tell(K.painted(theme, c)).then(ok => { if (ok) touched = 0; }); };
+        both(K.TALK.paint).then(ok => { if (ok && alive() && !used) hand(deck.querySelector('.paints button')); });
+        await until(() => used >= 6 || used >= 2 && Date.now() - touched > 6000, id);
+        answer = null;
         if (!alive()) return;
-        if (!used && answer) hand(deck.querySelector('.paints button'));
-        await until(() => !answer, id);
+        if (used >= 6) await wait(900);
         if (!alive()) return;
         forward();
         for (const c of mix(colors).slice(0, 3)) {
@@ -327,7 +333,6 @@
             const who = Math.floor(Math.random() * 6), full = K.ask(theme, i, who), list = full[0].split(' ');
             ahead([full]);
             deck.innerHTML = `<div class="paper wide">${Art.talk(theme, i, who)}</div><div class="build"><p lang="kk" aria-live="polite">${list.map(() => '<i></i>').join('')}</p><div>${mix(list.map((w, n) => [w, n])).map(([w, n]) => `<button type="button" class="tile" data-card="${n}" lang="kk">${esc(w.replace(/[,?!]/g, ''))}</button>`).join('')}</div></div>`;
-            if (!round) { await say(K.TALK.build[1], 'w'); if (!alive()) return; }
             let at = 0, misses = 0;
             answer = (n, el) => {
                 if (n !== at && list[n] !== list[at]) {
@@ -343,7 +348,7 @@
                 deck.querySelectorAll('.build i')[at].textContent = list[at];
                 if (++at === list.length) answer = null;
             };
-            tell(full, age.pause);
+            if (round) tell(full, age.pause); else say(K.TALK.build[1], 'w').then(ok => { if (ok && alive() && answer) tell(full, age.pause); });
             await until(() => !answer, id);
             if (!alive()) return;
             right();
@@ -466,10 +471,8 @@
             rings.forEach((_, k) => paint(k));
             picture();
             ahead([K.TALK.wheel]);
-            showing = true;
             hand(deck.querySelector('.wheel'), 'turn', 77);
             await say(K.TALK.wheel[1], 'w');
-            showing = false;
             if (!alive()) return;
             hand(null);
             for (const turning of [0, 1, 0, 1]) {
