@@ -766,7 +766,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         // Вход для тех, кто не читает: дети, мяч и кошка. Движется только рука, она показывает, куда нажать
         const pic = (name, cls = name) => `<img class="${cls}" src="scene/deti/${name}.svg" alt="">`;
         $('learnView').innerHTML = `${checkButton(true)}<a class="kids-door" href="/deti?go" aria-label="Детям: картинки и голос, читать не нужно"><i class="sun"></i><i class="hill"></i>
-            ${pic('apple')}${pic('small', 'boy b1')}${pic('middle', 'boy b2')}${pic('big', 'boy b3')}${pic('cat')}${pic('ball')}
+            ${pic('apple')}${pic('small', 'boy b1')}${pic('middle', 'boy b2')}${pic('big', 'boy b3')}${pic('kitty', 'cat')}${pic('ball')}
             <svg class="finger" viewBox="0 0 48 60" aria-hidden="true"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></a>
             <section class="ln-welcome">
             <h2>Заговорите по‑казахски с первого диалога</h2>
