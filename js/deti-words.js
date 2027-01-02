@@ -1,77 +1,79 @@
-// Раздел малышей (deti.html): слова, миры и правила. Читать ребёнку не нужно: всё звучит, а картинки рисует js/deti-art.js.
-// Мир это колёса с картинками: два или три кольца, по шесть картинок. Любой поворот складывается в правильную фразу.
+// Раздел малышей (deti.html): темы, возраст и фразы. Рисунки в js/deti-art.js, игры в js/deti.js.
+// Каждая тема это одна вещь (яблоко, мяч, вода...) и только бытовые фразы про неё: их говорят дома каждый день.
+// Колёса: снаружи шесть фраз темы, внутри шесть близких. «Анашым, алманы жуып берші». Любой поворот даёт правильную фразу.
 const KidsCore = (() => {
-    // f: после 1, 2-4 и 5-6 по-русски; to: «кому» по-казахски и по-русски
-    const ANIMALS = [
-        { id: 'cat', kk: 'мысық', ru: 'кошка', f: ['одна кошка', 'кошки', 'кошек'], to: ['мысыққа', 'кошке'] },
-        { id: 'dog', kk: 'ит', ru: 'собака', f: ['одна собака', 'собаки', 'собак'], to: ['итке', 'собаке'] },
-        { id: 'horse', kk: 'жылқы', ru: 'лошадь', f: ['одна лошадь', 'лошади', 'лошадей'], to: ['жылқыға', 'лошади'] },
-        { id: 'sheep', kk: 'қой', ru: 'овца', f: ['одна овца', 'овцы', 'овец'], to: ['қойға', 'овце'] },
-        { id: 'camel', kk: 'түйе', ru: 'верблюд', f: ['один верблюд', 'верблюда', 'верблюдов'], to: ['түйеге', 'верблюду'] },
-        { id: 'bird', kk: 'құс', ru: 'птица', f: ['одна птица', 'птицы', 'птиц'], to: ['құсқа', 'птице'] }
+    // old: к старшим просьба вежливая. call: обращение
+    const FAMILY = [
+        { id: 'mama', kk: 'Ана', call: 'Анашым', ru: 'Мама' }, { id: 'papa', kk: 'Әке', call: 'Әке', ru: 'Папа' },
+        { id: 'granny', kk: 'Әже', call: 'Әже', ru: 'Бабушка', old: true }, { id: 'grandpa', kk: 'Ата', call: 'Ата', ru: 'Дедушка', old: true },
+        { id: 'sister', kk: 'Әпке', call: 'Әпке', ru: 'Сестра' }, { id: 'brother', kk: 'Аға', call: 'Аға', ru: 'Брат' }
     ];
     const COLORS = [   // ru: мужской, женский, средний род
-        { id: 'red', kk: 'қызыл', ru: ['красный', 'красная', 'красное'] }, { id: 'yellow', kk: 'сары', ru: ['жёлтый', 'жёлтая', 'жёлтое'] },
-        { id: 'blue', kk: 'көк', ru: ['синий', 'синяя', 'синее'] }, { id: 'green', kk: 'жасыл', ru: ['зелёный', 'зелёная', 'зелёное'] },
-        { id: 'white', kk: 'ақ', ru: ['белый', 'белая', 'белое'] }, { id: 'black', kk: 'қара', ru: ['чёрный', 'чёрная', 'чёрное'] }
+        { id: 'red', kk: 'Қызыл', ru: ['Красный', 'Красная', 'Красное'] }, { id: 'yellow', kk: 'Сары', ru: ['Жёлтый', 'Жёлтая', 'Жёлтое'] },
+        { id: 'blue', kk: 'Көк', ru: ['Синий', 'Синяя', 'Синее'] }, { id: 'green', kk: 'Жасыл', ru: ['Зелёный', 'Зелёная', 'Зелёное'] },
+        { id: 'white', kk: 'Ақ', ru: ['Белый', 'Белая', 'Белое'] }, { id: 'black', kk: 'Қара', ru: ['Чёрный', 'Чёрная', 'Чёрное'] }
     ];
-    const THINGS = [
-        { id: 'apple', kk: 'алма', ru: 'яблоко', g: 2 }, { id: 'ball', kk: 'доп', ru: 'мяч', g: 0 }, { id: 'car', kk: 'машина', ru: 'машина', g: 1 },
-        { id: 'flower', kk: 'гүл', ru: 'цветок', g: 0 }, { id: 'balloon', kk: 'шар', ru: 'шарик', g: 0 }, { id: 'house', kk: 'үй', ru: 'домик', g: 0 }
-    ];
-    const NUMBERS = [
-        { id: '1', kk: 'бір', ru: 'один' }, { id: '2', kk: 'екі', ru: 'два' }, { id: '3', kk: 'үш', ru: 'три' },
-        { id: '4', kk: 'төрт', ru: 'четыре' }, { id: '5', kk: 'бес', ru: 'пять' }, { id: '6', kk: 'алты', ru: 'шесть' }
-    ];
-    const ACTIONS = [
-        { id: 'sleep', kk: 'ұйықтайды', ru: 'спит' }, { id: 'run', kk: 'жүгіреді', ru: 'бежит' }, { id: 'jump', kk: 'секіреді', ru: 'прыгает' },
-        { id: 'eat', kk: 'тамақ жейді', ru: 'ест' }, { id: 'sing', kk: 'ән айтады', ru: 'поёт' }, { id: 'dance', kk: 'билейді', ru: 'танцует' }
-    ];
-    const FOODS = [
-        { id: 'water', kk: 'су', ru: 'вода', give: 'воды' }, { id: 'milk', kk: 'сүт', ru: 'молоко', give: 'молока' }, { id: 'pear', kk: 'алмұрт', ru: 'груша', give: 'грушу' },
-        { id: 'bread', kk: 'нан', ru: 'хлеб', give: 'хлеба' }, { id: 'meat', kk: 'ет', ru: 'мясо', give: 'мяса' }, { id: 'carrot', kk: 'сәбіз', ru: 'морковка', give: 'морковку' }
-    ];
-    const big = s => s[0].toUpperCase() + s.slice(1);
-    const count = (n, a) => n === 0 ? a.f[0] : `${NUMBERS[n].ru === 'два' && a.id !== 'camel' ? 'две' : NUMBERS[n].ru} ${a.f[n < 4 ? 1 : 2]}`;
-    const where = w => `${big(w.kk)} қайда?`;
-
-    // rings: от внешнего кольца к внутреннему. ask: вопрос «найди» к слову кольца. say: фраза целиком, номера по кольцам
-    const WORLDS = [
+    // Сценка: что происходит, по-казахски (для старших вторым), по-русски
+    const scene = (id, kk, ru, polite) => ({ id, kk, ru, polite: polite || kk });
+    const THEMES = [
         {
-            id: 'colors', kk: 'Түстер', ru: 'Цвета', rings: [
-                { kind: 'thing', words: THINGS, ask: where }, { kind: 'color', words: COLORS, ask: w => `${big(w.kk)} түс қайда?` }],
-            say: ([t, c]) => [big(`${COLORS[c].kk} ${THINGS[t].kk}`), big(`${COLORS[c].ru[THINGS[t].g]} ${THINGS[t].ru}`)]
+            id: 'apple', kk: 'Алма', ru: 'Яблоко', paint: ['алма', 'яблоко', 2], scenes: [
+                scene('want', 'Алма жегім келеді', 'Хочу яблоко'), scene('give', 'Алма берші', 'Дай яблоко', 'Алма беріңізші'),
+                scene('wash', 'Алманы жуып берші', 'Помой яблоко', 'Алманы жуып беріңізші'), scene('cut', 'Алманы кесіп берші', 'Порежь яблоко', 'Алманы кесіп беріңізші'),
+                scene('yummy', 'Алма тәтті', 'Яблоко сладкое'), scene('over', 'Алма бітті', 'Яблоко кончилось')]
         },
         {
-            id: 'numbers', kk: 'Сандар', ru: 'Числа', rings: [
-                { kind: 'animal', words: ANIMALS, ask: where }, { kind: 'number', words: NUMBERS, ask: w => `${big(w.kk)} саны қайда?` }],
-            say: ([a, n]) => [big(`${NUMBERS[n].kk} ${ANIMALS[a].kk}`), big(count(n, ANIMALS[a]))]
+            id: 'ball', kk: 'Доп', ru: 'Мяч', paint: ['доп', 'мяч', 0], scenes: [
+                scene('mine', 'Бұл менің добым', 'Это мой мяч'), scene('give', 'Допты берші', 'Дай мяч', 'Допты беріңізші'),
+                scene('throw', 'Допты лақтыршы', 'Брось мяч', 'Допты лақтырыңызшы'), scene('catch', 'Допты ұстап ал', 'Поймай мяч', 'Допты ұстап алыңыз'),
+                scene('play', 'Доп ойнайық', 'Давай играть в мяч'), scene('lost', 'Доп жоғалып қалды', 'Мяч потерялся')]
         },
         {
-            id: 'actions', kk: 'Кім не істейді?', ru: 'Кто что делает?', rings: [
-                { kind: 'animal', words: ANIMALS, ask: where }, { kind: 'action', words: ACTIONS, ask: w => `Кім ${w.kk}?` }],
-            say: ([a, d]) => [big(`${ANIMALS[a].kk} ${ACTIONS[d].kk}`), big(`${ANIMALS[a].ru} ${ACTIONS[d].ru}`)]
+            id: 'water', kk: 'Су', ru: 'Вода', paint: ['кесе', 'чашка', 1], scenes: [
+                scene('want', 'Су ішкім келеді', 'Хочу воды'), scene('give', 'Су берші', 'Дай воды', 'Су беріңізші'),
+                scene('pour', 'Су құйып берші', 'Налей воды', 'Су құйып беріңізші'), scene('cold', 'Су суық', 'Вода холодная'),
+                scene('hot', 'Су ыстық', 'Вода горячая'), scene('spill', 'Су төгіліп қалды', 'Вода разлилась')]
         },
         {
-            id: 'feed', kk: 'Тамақ бер!', ru: 'Накорми!', rings: [
-                { kind: 'animal', words: ANIMALS, ask: where }, { kind: 'food', words: FOODS, ask: where }],
-            say: ([a, f]) => [big(`${ANIMALS[a].to[0]} ${FOODS[f].kk} бер`), big(`дай ${ANIMALS[a].to[1]} ${FOODS[f].give}`)]
+            id: 'cat', kk: 'Мысық', ru: 'Кошка', paint: ['мысық', 'кошка', 1], scenes: [
+                scene('sleep', 'Мысық ұйықтап жатыр', 'Кошка спит'), scene('play', 'Мысық ойнап жүр', 'Кошка играет'),
+                scene('hungry', 'Мысықтың қарны ашты', 'Кошка проголодалась'), scene('milk', 'Мысыққа сүт берші', 'Дай кошке молока', 'Мысыққа сүт беріңізші'),
+                scene('pet', 'Мысықты сипашы', 'Погладь кошку', 'Мысықты сипаңызшы'), scene('run', 'Мысық қашып кетті', 'Кошка убежала')]
         },
-        {   // Большое колесо: три кольца, 216 картинок. Новых слов нет, поэтому перевода тоже нет
-            id: 'big', kk: 'Үлкен дөңгелек', ru: 'Большое колесо', rings: [
-                { kind: 'animal', words: ANIMALS }, { kind: 'color', words: COLORS }, { kind: 'number', words: NUMBERS }],
-            say: ([a, c, n]) => [big(`${NUMBERS[n].kk} ${COLORS[c].kk} ${ANIMALS[a].kk}`), '']
+        {
+            id: 'hat', kk: 'Бөрік', ru: 'Шапка', paint: ['бөрік', 'шапка', 1], scenes: [
+                scene('give', 'Бөрікті берші', 'Дай шапку', 'Бөрікті беріңізші'), scene('on', 'Бөрікті кигізіп қойшы', 'Надень мне шапку', 'Бөрікті кигізіп қойыңызшы'),
+                scene('off', 'Бөрікті шешіп берші', 'Сними с меня шапку', 'Бөрікті шешіп беріңізші'), scene('warm', 'Бөрік жылы', 'Шапка тёплая'),
+                scene('small', 'Бөрік кішкентай', 'Шапка маленькая'), scene('big', 'Бөрік үлкен', 'Шапка большая')]
+        },
+        {
+            id: 'book', kk: 'Кітап', ru: 'Книга', paint: ['кітап', 'книга', 1], scenes: [
+                scene('give', 'Кітапты берші', 'Дай книгу', 'Кітапты беріңізші'), scene('read', 'Кітап оқып берші', 'Почитай книгу', 'Кітап оқып беріңізші'),
+                scene('open', 'Кітапты ашшы', 'Открой книгу', 'Кітапты ашыңызшы'), scene('close', 'Кітапты жапшы', 'Закрой книгу', 'Кітапты жабыңызшы'),
+                scene('good', 'Кітап қызық', 'Книга интересная'), scene('torn', 'Кітап жыртылып қалды', 'Книга порвалась')]
         }
+    ];
+    // Возраст выбирают по картинке: маленький, средний и большой зверь. games: шаги темы по порядку
+    const AGES = [
+        { id: 'small', years: [3, 4, 5], animal: 'cat', say: ['', 'Мне три, четыре или пять лет'], games: ['words', 'hide', 'paint', 'wheel'] },
+        { id: 'middle', years: [6, 7], animal: 'sheep', say: ['', 'Мне шесть или семь лет'], games: ['words', 'bubbles', 'pairs', 'wheel'] },
+        { id: 'big', years: [8, 9, 10], animal: 'horse', say: ['', 'Мне восемь, девять или десять лет'], games: ['words', 'pairs', 'bubbles', 'build', 'wheel'] }
     ];
     // Что говорит ведущая: сначала по-казахски, потом по-русски
     const TALK = {
-        hello: ['Сәлем!', 'Привет! Выбирай картинку.'], repeat: ['', 'Слушай и повторяй за мной!'], find: ['', 'А теперь найди картинку!'],
-        turn: ['', 'Крути колёса! Сложи картинку, которую я назову.'], free: ['', 'А теперь крути сам, как хочешь!'],
-        good: ['Жарайсың!', 'Молодец!'], great: ['Өте жақсы!', 'Отлично!'], yes: ['Дұрыс!', 'Правильно!'], again: ['Тағы да!', 'Ещё раз!']
+        age: ['Сәлем!', 'Привет! Сколько тебе лет?'], hello: ['Сәлем!', 'Привет! Во что будем играть?'],
+        words: ['', 'Слушай и повторяй за мной!'], find: ['', 'А теперь найди картинку!'],
+        hide: ['Жасырынбақ ойнайық!', 'Давай играть в прятки!'], empty: ['Мұнда жоқ', 'Здесь нет'],
+        paint: ['Бояйық!', 'Давай раскрашивать!'], bubbles: ['Көпіршікті ұста!', 'Лови пузырь, который я назову!'],
+        pairs: ['Жұбын тап!', 'Найди пару!'], build: ['', 'Собери фразу по порядку!'], wheel: ['', 'Крути колёса! Сложи картинку, которую я назову.'], free: ['', 'А теперь крути сам, как хочешь!'],
+        good: ['Жарайсың!', 'Молодец!'], great: ['Өте жақсы!', 'Отлично!']
     };
-    const wordRu = (ring, w) => big([].concat(w.ru)[0]);
-    // Сколько шагов в мире: слова каждого кольца, потом колёса
-    const stepsOf = w => w.id === 'big' ? ['wheel'] : [0, 1, 'wheel'];
+    const low = s => s[0].toLowerCase() + s.slice(1);
+    const sceneOf = (t, i) => [t.scenes[i].kk, t.scenes[i].ru];
+    const ask = (t, i, who) => { const f = FAMILY[who], s = t.scenes[i]; return [`${f.call}, ${low(f.old ? s.polite : s.kk)}`, `${f.ru}, ${low(s.ru)}`]; };
+    const where = t => [`${t.kk} қайда?`, t.id === 'ball' ? 'Где мяч?' : `Где ${low(t.ru)}?`];
+    const here = t => [`Міне, ${low(t.kk)}`, `Вот ${low(t.ru)}`];
+    const painted = (t, c) => [`${COLORS[c].kk} ${t.paint[0]}`, `${COLORS[c].ru[t.paint[2]]} ${t.paint[1]}`];
 
     function audioName(text, voice) {   // как в js/learn.js
         let h = 0x811c9dc5;
@@ -79,18 +81,18 @@ const KidsCore = (() => {
         for (const c of norm) h = Math.imul(h ^ c.codePointAt(0), 0x01000193) >>> 0;
         return voice + h.toString(16).padStart(8, '0');
     }
-    const combos = w => w.rings.reduce((all, r) => all.flatMap(c => r.words.map((_, i) => [...c, i])), [[]]);
     // Все фразы для озвучки: казахские голосом f, русские голосом w
     function phrases() {
-        const list = [], add = (kk, ru) => { if (kk) list.push([kk, 'f']); if (ru) list.push([ru, 'w']); };
-        for (const t of Object.values(TALK)) add(...t);
-        for (const w of WORLDS) {
-            add(w.kk, w.ru);
-            for (const r of w.rings) for (const x of r.words) add(big(x.kk), wordRu(r, x)), r.ask && add(r.ask(x));
-            for (const c of combos(w)) add(...w.say(c));
+        const list = [], add = ([kk, ru]) => { if (kk) list.push([kk, 'f']); if (ru) list.push([ru, 'w']); };
+        Object.values(TALK).forEach(add);
+        AGES.forEach(a => add(a.say));
+        for (const t of THEMES) {
+            add([t.kk, t.ru]); add(where(t)); add(here(t));
+            COLORS.forEach((_, c) => add(painted(t, c)));
+            t.scenes.forEach((_, i) => { add(sceneOf(t, i)); FAMILY.forEach((_, who) => add(ask(t, i, who))); });
         }
         return [...new Map(list.map(([text, voice]) => [audioName(text, voice), { text, voice, name: audioName(text, voice) }])).values()];
     }
-    return { WORLDS, TALK, ANIMALS, COLORS, THINGS, NUMBERS, ACTIONS, FOODS, big, wordRu, stepsOf, combos, audioName, phrases };
+    return { THEMES, FAMILY, COLORS, AGES, TALK, sceneOf, ask, where, here, painted, audioName, phrases };
 })();
 if (typeof module !== 'undefined') module.exports = KidsCore;

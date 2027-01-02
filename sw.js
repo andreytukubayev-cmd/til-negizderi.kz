@@ -1,7 +1,7 @@
 // Уроки работают без интернета: сначала сеть, при её отсутствии сохранённая копия
-const CACHE = 'til-v45';
+const CACHE = 'til-v46';
 // Голос и картинки почти не меняются: берём сохранённые сразу. Если запись переделана под тем же именем, поднимите номер
-const FILES = 'til-files-1', heavy = path => /^\/(audio\/.+\.mp3|scene\/)/.test(path);
+const FILES = 'til-files-2', heavy = path => /^\/(audio\/.+\.mp3|scene\/)/.test(path);
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(

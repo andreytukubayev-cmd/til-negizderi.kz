@@ -52,65 +52,100 @@ window.KidsArt = (() => {
         balloon: ([c, d]) => line('M50 70q-9 9 0 15t0 13', '#7c8d96', 2.5) + oval(50, 37, 28, 33, c) + p('M66 11q13 26-10 58 22-5 22-32 0-18-12-26z', d, 'opacity=".4"') + p('M44 75l6-7 6 7z', d) + oval(38, 25, 6, 10, '#fff', 'opacity=".65" transform="rotate(25 38 25)"'),
         house: ([c, d]) => `<rect x="66" y="16" width="10" height="24" fill="#8a5a3b"/>` + p('M17 46h66v46H17z', c) + p('M17 46h66v8H17z', d, 'opacity=".4"') + p('M8 50L50 10l42 40z', '#9b5a3c') + p('M8 50L50 10l42 40h-9L50 18 17 50z', '#c27c55') + `<rect x="26" y="60" width="18" height="17" rx="2" fill="#bfe6f5" stroke="${d}" stroke-width="2.5"/>` + line('M35 60v17M26 68.500h18', d, 2) + p('M55 92V64q0-3 3-3h13q3 0 3 3v28z', '#7a4b26') + dot(70, 78, 2, '#ffcb2e')
     };
-    const FOODS = {
-        water: () => p('M24 18h52l-6 68q-1 6-7 6H37q-6 0-7-6z', '#e6f6fc') + p('M27 38q11-6 23 0t24 0l-4.400 48q-1 4-6 4H37q-5 0-6-4z', '#56b9ec') + p('M24 18h52l-6 68q-1 6-7 6H37q-6 0-7-6z', 'none', 'stroke="#8fb9ca" stroke-width="3"') + line('M36 48l2 30', '#fff', 4),
-        milk: () => p('M26 38l10-18h28l10 18v50q0 4-4 4H30q-4 0-4-4z', '#fff') + p('M26 38l10-18h28l10 18z', '#7fb6ff') + `<rect x="35" y="11" width="30" height="10" rx="2" fill="#3f86f2"/>` + p('M26 62q12-9 24 0t24 0v26q0 4-4 4H30q-4 0-4-4z', '#3f86f2') + p('M26 38l10-18h28l10 18v50q0 4-4 4H30q-4 0-4-4z', 'none', 'stroke="#9db6c8" stroke-width="2.500"') + p('M50 42q-7 9-7 13a7 7 0 0 0 14 0q0-4-7-13z', '#cfe3f5'),
-        pear: () => p('M50 20q12 0 13 17 1 8 9 17 9 11 4 24-6 14-26 14T24 78q-5-13 4-24 8-9 9-17 1-17 13-17z', '#c5d84a') + p('M62 34q0 10 9 20 9 11 4 24-5 11-17 13 16-24 4-57z', '#98ab24', 'opacity=".55"') + line('M50 21q0-9 5-14', '#7a4b26', 5) + p('M54 15q6-11 20-8-5 12-20 8z', '#4cbf63') + oval(37, 62, 5, 9, '#fff', 'opacity=".5" transform="rotate(15 37 62)"'),
-        bread: () => p('M10 56q0-26 40-26t40 26q0 9-7 10v18q0 6-6 6H23q-6 0-6-6V66q-7-1-7-10z', '#c97b35') + p('M17 56q0-19 33-19t33 19q0 5-6 5v18q0 4-4 4H27q-4 0-4-4V61q-6 0-6-5z', '#f5cd8c') + line('M36 46l6 8M50 44l6 8M64 46l6 8', '#d99a50', 4),
-        meat: () => line('M70 70l15 14', '#f0d9ae', 9) + dot(84, 88, 6, '#f0d9ae') + dot(89, 82, 6, '#f0d9ae') + p('M14 42q2-26 32-26 34 2 36 32 0 27-26 30Q14 78 14 42z', '#a8452f') + p('M22 42q2-18 24-18 24 2 26 22 0 20-18 22-32 0-32-26z', '#d9694c') + line('M34 40q8-8 18-4M36 54q10 6 20 0', '#f3a38c', 4),
-        carrot: () => p('M50 30q-4-18-16-20 0 14 12 22zM50 30q0-18 4-24 9 8 2 24zM52 30q6-16 20-14-3 13-18 18z', '#4cbf63') + p('M32 38q4-10 19-10t18 10q3 12-12 48-6 11-12 0-16-36-13-48z', '#ff8a2b') + line('M36 46h12M52 56h12M42 68h9', '#d9650c', 3.500)
-    };
-    // Число: точки, как на кубике, и цифра под ними
-    const DICE = [[[50, 36]], [[32, 36], [68, 36]], [[26, 24], [50, 36], [74, 48]], [[32, 22], [68, 22], [32, 50], [68, 50]], [[30, 20], [70, 20], [50, 36], [30, 52], [70, 52]], [[26, 24], [50, 24], [74, 24], [26, 50], [50, 50], [74, 50]]];
-    const number = i => DICE[i].map(([x, y]) => dot(x, y, 9, INK)).join('') + `<text x="50" y="94" text-anchor="middle" font-size="36" font-weight="800" fill="${INK}" font-family="system-ui, sans-serif">${i + 1}</text>`;
-    const color = id => p('M50 8q34 0 38 32 4 22-12 24-10 2-8 14t-20 14Q12 90 10 52 12 10 50 8z', HUES[id][0], `stroke="${HUES[id][1]}" stroke-width="4"`) + oval(34, 32, 8, 12, '#fff', 'opacity=".5" transform="rotate(35 34 32)"');
+    const at = (inner, x, y, k, more = '') => `<g ${more}><g transform="translate(${x} ${y}) scale(${k})">${inner}</g></g>`;
+    const glass = ([c, d]) => p('M24 18h52l-6 68q-1 6-7 6H37q-6 0-7-6z', '#eef9fd') + p('M27 38q11-6 23 0t24 0l-4.4 48q-1 4-6 4H37q-5 0-6-4z', c) + p('M24 18h52l-6 68q-1 6-7 6H37q-6 0-7-6z', 'none', 'stroke="#8fb9ca" stroke-width="3"') + line('M36 48l2 30', '#fff', 4);
+    const WATER = ['#56b9ec', '#2f8fc4'];
+    const cup = ([c, d]) => `<path d="M74 42h8q12 0 12 13t-12 14h-9" fill="none" stroke="${d}" stroke-width="7"/>` + p('M16 32h60v34q0 24-24 24H40Q16 90 16 66z', c, `stroke="${d}" stroke-width="3"`) + oval(46, 33, 30, 8, d) + oval(46, 34, 26, 6, '#8ed3f2') + line('M27 50v18', '#ffffff99', 5);
+    const hat = ([c, d]) => p('M20 62Q18 20 50 10q32 10 30 52z', c) + p('M50 12q-14 16-14 46h28q0-30-14-46z', d, 'opacity=".45"') + line('M50 28q-7 6 0 12 7-6 0-12M50 42v8', '#fff3c4', 3) + dot(50, 10, 5, '#ffcb2e') + [18, 31, 44, 57, 70, 82].map(x => dot(x, 68, 10, '#8a5a3b')).join('') + `<rect x="14" y="64" width="72" height="14" rx="7" fill="#8a5a3b"/>` + line('M22 70l4 5M38 69l3 6M54 69l3 6M70 69l3 6', '#b07a4f', 2.5);
+    const book = ([c, d]) => p('M22 12h54q6 0 6 6v60H28q-8 0-8 7V16q0-4 2-4z', c) + p('M28 78h54v10H28q-8 0-8-5t8-5z', '#fffaf0', `stroke="${d}" stroke-width="2.5"`) + line('M30 13v64', d, 3) + p('M56 30l4 8 9 1-6.5 6 1.700 9-8.200-4.500-8.200 4.500 1.700-9-6.500-6 9-1z', '#fff6d8');
+    const openBook = ([c, d]) => p('M4 30q24-10 46 2 22-12 46-2v50q-24-9-46 3-22-12-46-3z', c) + p('M9 27q22-8 41 4v46q-19-11-41-4zM91 27q-22-8-41 4v46q19-11 41-4z', '#fffaf0', `stroke="${d}" stroke-width="1.500"`) + line('M16 37q14-3 27 4M16 48q14-3 27 4M57 41q13-7 27-4M57 52q13-7 27-4', '#b9c6cc', 2.6) + dot(71, 64, 5, '#ffcb2e');
+    // Вещь каждой темы: своим цветом или перекрашенная
+    const HAT = HUES.red, BOOK = HUES.blue;
+    const THING = { apple: h => THINGS.apple(h || HUES.red), ball: h => THINGS.ball(h || HUES.blue), water: h => h ? cup(h) : glass(WATER), cat: h => ANIMALS.cat(h || OWN.cat, !h), hat: h => hat(h || HAT), book: h => book(h || BOOK) };
 
-    // Зверь занят делом: движение описано в deti.css, предмет рисуется рядом
-    const PROPS = {
-        sleep: g(['M78 30h11l-11 13h11', 'M90 12h7l-7 8h7'].map((d, i) => line(d, '#4f6bd6', 4 - i)).join(''), 'class="zzz"'),
-        run: g(line('M2 50h14M-2 64h13M4 78h12', '#8fa9b5', 3.5), 'class="wind"'),
-        jump: g(line('M30 97h40', '#8fa9b5', 4), 'class="shadow"'),
-        eat: p('M66 78h34l-5 14H71z', '#e5483b') + p('M68 78q4-10 15-10t15 10z', '#ffcb2e'),
-        sing: g(p('M84 8v17a5 5 0 1 1-3-4V5l14-4v17a5 5 0 1 1-3-4V4z', '#a24fd0'), 'class="note"') + g(p('M6 20v13a4 4 0 1 1-3-3V18z', '#2c8ad6', 'transform="translate(4 -6) scale(1.2)"'), 'class="note late"'),
-        dance: g(line('M10 20l5 5M16 10l2 7M90 16l-5 5M84 6l-2 7', '#ff9f1c', 4), 'class="spark"')
+    /* ---------- Люди: голова 100 на 100, плечи внизу ---------- */
+    const SKIN = '#f2c49b', HAIR = '#2b2320', LIP = '#b5482f';
+    const MOUTH = { smile: line('M42 62q8 7 16 0', LIP, 3.2), open: oval(50, 64, 7, 7, LIP) + oval(50, 67, 4, 3, '#f0857a'), sad: line('M43 66q7-6 14 0', LIP, 3.2), eat: oval(50, 63, 5, 5, LIP) };
+    const face = (mood, { eyes = true } = {}) => dot(23, 50, 5, SKIN) + dot(77, 50, 5, SKIN) + oval(50, 46, 27, 28, SKIN) + (eyes ? eye(40, 48, 4) + eye(60, 48, 4) : '') + dot(33, 58, 4, '#f2a58a') + dot(67, 58, 4, '#f2a58a') + MOUTH[mood];
+    const bust = c => p('M14 100q0-24 24-25h24q24 1 24 25z', c) + `<rect x="42" y="68" width="16" height="12" rx="5" fill="#e5b288"/>`;
+    const boyHair = p('M22 44q-3-30 28-30t28 30q-6-14-16-15-14 8-40 15z', HAIR), girlHair = oval(17, 54, 8, 14, HAIR) + oval(83, 54, 8, 14, HAIR) + dot(20, 42, 4, '#f0473a') + dot(80, 42, 4, '#f0473a') + p('M21 46q-3-32 29-32t29 32q-10-18-29-18t-29 18z', HAIR);
+    const kid = (mood = 'smile', { girl, over = '', eyes, shirt = '#ff9f1c' } = {}) => bust(girl ? '#a24fd0' : shirt) + (girl ? girlHair.slice(0, girlHair.indexOf('<path')) : '') + face(mood, { eyes }) + (girl ? girlHair.slice(girlHair.indexOf('<path')) : boyHair) + over;
+    const PEOPLE = {
+        mama: () => p('M16 92Q8 12 50 10t34 82z', HAIR) + bust('#f06a8a') + face('smile') + p('M22 46q0-32 30-32 27 2 26 32-14-3-24-20-8 16-32 20z', HAIR) + dot(22, 62, 3, '#ffcb2e') + dot(78, 62, 3, '#ffcb2e'),
+        papa: () => bust('#3f86f2') + p('M42 78l8 10 8-10z', '#fff') + face('smile') + p('M24 50q2 26 26 26t26-26q-2 14-12 12-14-4-28 0-10 2-12-12z', HAIR, 'opacity=".28"') + line('M41 57q9-5 18 0', HAIR, 4) + p('M21 42q-2-29 29-29t29 29q-5-12-14-13H36q-10 1-15 13z', HAIR),
+        granny: () => p('M12 100Q10 8 50 8t38 92z', '#fff', 'stroke="#d5dee2" stroke-width="2.500"') + oval(50, 48, 25, 27, SKIN) + eye(40, 48, 3.600) + eye(60, 48, 3.600) + `<g fill="none" stroke="#7a5a3a" stroke-width="2.200"><circle cx="40" cy="48" r="8"/><circle cx="60" cy="48" r="8"/><path d="M48 47h4"/></g>` + MOUTH.smile + p('M26 34q24-16 48 0l-2 7q-22-14-44 0z', '#e9c46a') + line('M30 90q20 8 40 0', '#e9c46a', 3),
+        grandpa: () => bust('#5c8a5a') + face('smile') + p('M25 54q0 34 25 36 25-2 25-36-7 10-16 7-9-4-18 0-9 3-16-7z', '#eef1f2') + line('M42 66q8 5 16 0', LIP, 2.600) + line('M33 40q6-4 12 0M55 40q6-4 12 0', '#dfe4e6', 3.500) + p('M22 34q0-24 28-24t28 24z', '#1f6f8b') + `<rect x="20" y="31" width="60" height="7" rx="3" fill="#ffcb2e"/>` + line('M36 24q4-7 8 0M56 24q4-7 8 0', '#ffcb2e', 2.500),
+        sister: () => kid('smile', { girl: true }),
+        brother: () => kid('smile', { shirt: '#4cbf63' }) + p('M20 36q0-26 30-26t30 26z', '#f0473a') + p('M48 30h40q4 7-3 8H48z', '#b92b20')
     };
-    const acting = (id, act) => (act === 'sleep' ? '' : act === 'eat' || act === 'sing' || act === 'dance' ? '' : PROPS[act]) + g(g(animal(id), `class="body"`), `class="do do-${act} ${act === 'sleep' ? 'sleeping' : ''}"`) + (['sleep', 'eat', 'sing', 'dance'].includes(act) ? PROPS[act] : '');
 
-    // Действие на кольце показывает ребёнок, чтобы его не путали со зверями внешнего кольца. Руки и ноги это ломаные
-    const SKIN = '#f2c49b', TOP = '#3f86f2', DOWN = '#2359b8';
-    const head = (x, y, mouth, shut) => dot(x, y, 17, SKIN) + p(`M${x - 18} ${y - 1}q-1-19 18-19t18 19q-6-9-13-9-12 4-23 9z`, '#2b2320') + g(eye(x - 6, y + 3, 2.6) + eye(x + 7, y + 3, 2.6), shut ? 'class="sleeping"' : '') + mouth(x, y + 9);
-    const smile = (x, y) => line(`M${x - 4} ${y}q4 4 8 0`, '#b5482f', 2.2), open = (x, y) => oval(x, y + 1, 4, 4.5, '#b5482f');
-    const body = (arms, legs, x = 50) => legs.map(l => line(l, DOWN, 8)).join('') + arms.map(a => line(a, SKIN, 6.5)).join('') + `<rect x="${x - 11}" y="42" width="22" height="27" rx="8" fill="${TOP}"/>`;
-    const KID = {
-        sleep: () => `<rect x="4" y="40" width="7" height="46" rx="3" fill="#8a5a3b"/><rect x="6" y="66" width="88" height="14" rx="4" fill="#b07a4f"/>` + p('M12 52h26v15H12z', '#fff', 'stroke="#c3cfd6" stroke-width="2"') + head(30, 46, smile, true) + p('M40 52q30-10 54 6v14H40z', '#a24fd0') + g(line('M62 26h11l-11 13h11', '#4f6bd6', 4) + line('M80 8h8l-8 9h8', '#4f6bd6', 3)),
-        run: () => g(body(['M48 48L66 56 74 46', 'M52 48L34 56 28 66'], ['M52 66L68 74 64 90', 'M48 66L36 78 20 76']) + head(56, 24, smile), 'transform="rotate(8 50 60)"') + line('M2 40h14M0 54h12', '#8fa9b5', 3.5),
-        jump: () => g(body(['M46 48L28 32 22 18', 'M54 48L72 32 78 18'], ['M46 66L32 72 38 84', 'M54 66L68 72 62 84']) + head(50, 24, open), 'transform="translate(0 -5)"') + line('M34 96h32', '#8fa9b5', 4),
-        eat: () => body(['M46 50L32 62 40 72', 'M54 50L74 58 64 40'], []) + head(50, 24, open) + line('M64 40l-6-5', '#8f9ba3', 4) + p('M8 72h84v8H8z', '#b07a4f') + p('M28 58h32l-5 14H33z', '#e5483b') + p('M30 58q14-12 28 0z', '#ffcb2e') + line('M16 80v14M84 80v14', '#8a5a3b', 6),
-        sing: () => body(['M46 50L36 60 48 54', 'M54 50L72 52 80 40'], ['M46 66V92', 'M54 66V92']) + head(50, 24, open) + line('M46 54l3-10', '#22313a', 5) + dot(50, 41, 5, '#5b6b75') + p('M84 8v17a5 5 0 1 1-3-4V5l14-4v17a5 5 0 1 1-3-4V4z', '#a24fd0') + p('M12 20v15a5 5 0 1 1-3-4V19z', '#2c8ad6'),
-        dance: () => g(body(['M46 48L26 46 20 28', 'M54 48L72 58 84 48'], ['M46 66L42 92', 'M54 66L74 70 72 86']) + head(48, 24, smile), 'transform="rotate(-7 50 60)"') + line('M6 14l5 5M14 6l2 7M92 20l-6 4M86 8l-3 7', '#ff9f1c', 4)
+    /* ---------- Сценки: что происходит с вещью ---------- */
+    const arrow = (d, tip, color = '#2fa84a') => line(d, color, 6) + p(tip, color, `stroke="${color}" stroke-width="4" stroke-linejoin="round"`);
+    const heart = (x, y, k = 1) => p('M0 6q-9-7-5-12 4-3 5 2 1-5 5-2 4 5-5 12z', '#f0473a', `transform="translate(${x} ${y}) scale(${k})"`);
+    const flake = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${[0, 60, 120].map(a => `<path d="M0 -8V8M-3 -6l3 3 3-3M-3 6l3-3 3 3" transform="rotate(${a})" fill="none" stroke="#4aa8dd" stroke-width="2.200" stroke-linecap="round"/>`).join('')}</g>`;
+    const ask = (x, y, size = 40) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="900" fill="#f0473a" font-family="system-ui, sans-serif">?</text>`;
+    const dream = thing => at(kid('open'), -6, 34, .66) + dot(50, 46, 3.500, '#fff') + dot(56, 38, 5, '#fff') + p('M50 22q-2-16 14-17 6-7 16-2 16-1 16 14 6 12-6 18-6 8-17 3-14 4-18-6-8-3-5-10z', '#fff', 'stroke="#b9cdd6" stroke-width="2"') + at(thing, 58, 5, .32);
+    // Ладошки просят: дай
+    const please = thing => at(thing, 24, 0, .52, 'class="bob"') + p('M6 66q2-8 10-5l20 11h28l20-11q8-3 10 5-4 14-26 24H32Q10 80 6 66z', SKIN, 'stroke="#d79f70" stroke-width="2.500" stroke-linejoin="round"') + line('M36 73q14 8 28 0', '#d79f70', 2.500) + p('M30 88h40v12H30z', '#ff9f1c');
+    const zzz = g(line('M78 30h11l-11 13h11', '#4f6bd6', 4) + line('M90 12h7l-7 8h7', '#4f6bd6', 3), 'class="zzz"'), cat = (more = '') => g(animal('cat'), more), bowl = (x, y, c) => p(`M${x} ${y}h30l-5 13H${x + 5}z`, '#3f86f2') + oval(x + 15, y, 15, 4, c);
+    const SCENES = {
+        apple: {
+            want: () => dream(THING.apple()), give: () => please(THING.apple()),
+            wash: () => p('M10 8h42q14 0 14 14v8H52v-5q0-4-4-4H10z', '#9fb2bc') + `<rect x="24" y="0" width="16" height="10" rx="4" fill="#7c929d"/>` + line('M59 32v16', '#56b9ec', 11) + at(THING.apple(), 32, 40, .56) + [[28, 58], [90, 56], [24, 78], [95, 80]].map(([x, y]) => p(`M${x} ${y}q-6 8 0 11 6-3 0-11z`, '#56b9ec')).join('') + [[40, 50, 4], [80, 48, 5], [74, 90, 5], [42, 90, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#9fd4ee" stroke-width="1.500"/>`).join(''),
+            cut: () => p('M4 86h92v9H4z', '#c98d58') + [[28, 1], [72, -1]].map(([x, k]) => `<g transform="translate(${x} 60) scale(${k} 1)">${p('M14 -26Q-22 -30 -20 4q2 22 34 22z', '#f0473a')}${p('M14 -21Q-16 -24 -14 4q2 17 28 17z', '#fff3c9')}${oval(3, 0, 3, 5, '#7a4b26')}</g>`).join('') + g(p('M46 2h9v56q-9-4-9-16z', '#dfe7eb', 'stroke="#9fb2bc" stroke-width="1.500"') + `<rect x="45" y="-20" width="11" height="24" rx="4" fill="#7a4b26"/>`, 'transform="translate(0 16)"'),
+            yummy: () => at(kid('smile'), -4, 12, .84) + at(THINGS.apple(HUES.red) + dot(20, 40, 16, '#fff3c9') + dot(8, 36, 9, '#fff3c9'), 58, 50, .42) + heart(84, 24, 1.500) + heart(68, 10, 1),
+            over: () => p('M30 24q20 12 40 0-4 12-12 16-4 14 0 26 10 4 14 16-22 12-44 0 4-12 14-16 4-12 0-26-8-4-12-16z', '#fff3c9', 'stroke="#e5d39a" stroke-width="2"') + p('M28 22q22 14 44 0l-2 9q-20 10-40 0z', '#f0473a') + p('M29 82q21 12 42 0l2 7q-23 13-46 0z', '#f0473a') + line('M50 26V10', '#7a4b26', 5) + oval(46, 52, 2.500, 4.500, '#7a4b26') + oval(54, 52, 2.500, 4.500, '#7a4b26')
+        },
+        ball: {
+            mine: () => at(kid('smile'), 4, -4, .92) + at(THING.ball(), 24, 50, .5) + dot(24, 78, 8, SKIN) + dot(76, 78, 8, SKIN) + heart(88, 18, 1.400), give: () => please(THING.ball()),
+            throw: () => at(kid('open'), -8, 32, .7) + line('M42 88L62 62', SKIN, 9) + at(THING.ball(), 56, 2, .42) + line('M56 54l6-8M66 58l5-7M48 48l7-7', '#7c929d', 3.500),
+            catch: () => at(kid('open'), 17, 36, .66) + line('M24 92L12 52M76 92L88 52', SKIN, 9) + dot(12, 48, 7, SKIN) + dot(88, 48, 7, SKIN) + at(THING.ball(), 31, 0, .38) + line('M22 4v14M78 4v14M14 12v12M86 12v12', '#7c929d', 3.500),
+            play: () => at(kid('smile'), -8, 30, .56) + at(kid('smile', { girl: true }), 52, 30, .56) + at(THING.ball(), 34, 0, .32, 'class="bob"') + line('M26 30q6-10 10-12M74 30q-6-10-10-12', '#7c929d', 3),
+            lost: () => at(THING.ball(), 44, 32, .48) + p('M2 92q-4-26 16-26 4-18 20-14 16-6 20 12 14 2 12 28z', '#3f9c52') + dot(20, 76, 3, '#8fd07a') + dot(40, 70, 3, '#8fd07a') + dot(54, 82, 3, '#8fd07a') + ask(28, 42, 48)
+        },
+        water: {
+            want: () => dream(THING.water()), give: () => please(THING.water()),
+            pour: () => `<g transform="rotate(62 62 26)">${p('M44 4h32l4 42H40z', '#dff3fb', 'stroke="#8fb9ca" stroke-width="3"')}${p('M43 20h34l3 26H40z', '#56b9ec')}<path d="M77 12h12v24H80" fill="none" stroke="#8fb9ca" stroke-width="5"/></g>` + line('M33 26q-3 20-3 40', '#56b9ec', 7) + at(glass(WATER), 2, 42, .58),
+            cold: () => at(glass(['#9bdcf7', '#56b9ec']), 14, 14, .82) + [[46, 50, -12], [62, 54, 14], [52, 66, 30]].map(([x, y, a]) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" fill="#fff" stroke="#8fc9e4" stroke-width="2" transform="rotate(${a} ${x} ${y})"/>`).join('') + flake(14, 24, 1.400) + flake(90, 34, 1.500) + flake(88, 78, 1),
+            hot: () => at(cup(HUES.red), 6, 26, .82) + [26, 44, 62].map(x => line(`M${x} 44q-8-9 0-18t0-18`, '#8fa3ac', 4)).join(''),
+            spill: () => oval(46, 84, 44, 10, '#56b9ec') + oval(24, 82, 12, 4, '#9bdcf7') + `<g transform="rotate(-82 62 62)">${at(glass(['#9bdcf7', '#56b9ec']), 30, 34, .6)}</g>` + p('M10 62q-5 7 0 10 5-3 0-10zM88 48q-5 7 0 10 5-3 0-10z', '#56b9ec')
+        },
+        cat: {
+            sleep: () => cat('class="sleeping"') + zzz,
+            play: () => at(cat(), 24, 0, .78) + dot(20, 74, 17, '#f06a8a') + line('M8 68q12-10 24 0M6 78q14-8 28 0M14 60q10 12 4 30', '#b93c5d', 2.500) + line('M34 84q16 14 34 4', '#f06a8a', 3),
+            hungry: () => at(cat(), 0, 26, .7) + bowl(66, 84, '#dfe7eb') + p('M58 18q-1-14 12-14 20-6 24 10 4 14-10 16-22 4-26-12z', '#fff', 'stroke="#b9cdd6" stroke-width="2"') + p('M66 17q8-9 18 0l6-5v10l-6-5q-10 9-18 0z', '#56b9ec') + dot(60, 36, 3.500, '#fff'),
+            milk: () => at(cat(), -2, 14, .78) + bowl(66, 80, '#fff') + `<g transform="rotate(-38 84 30)">${p('M74 14l4-8h14l4 8v28H74z', '#fff', 'stroke="#9db6c8" stroke-width="2"')}${p('M74 24h22v9H74z', '#3f86f2')}</g>` + line('M76 50q3 14 4 26', '#fff', 5),
+            pet: () => at(cat(), 0, 18, .8) + p('M100 2v20q-14 0-22 8-10 8-26 8-6-2-1-7l12-3q4-16 20-24z', SKIN, 'stroke="#d79f70" stroke-width="2.500" stroke-linejoin="round"') + heart(20, 20, 1.700) + heart(36, 8, 1.100),
+            run: () => at(cat('transform="rotate(-10 50 60)"'), 22, 6, .76) + line('M2 40h18M-2 54h18M4 68h16', '#7c929d', 4) + dot(14, 88, 5, '#d5c9b6') + dot(26, 91, 4, '#d5c9b6')
+        },
+        hat: {
+            give: () => please(THING.hat()),
+            on: () => at(kid('smile'), 12, 34, .72) + at(THING.hat(), 27, -4, .44) + arrow('M90 12v26', 'M84 34l6 9 6-9z'),
+            off: () => at(kid('smile'), 12, 32, .74) + at(THING.hat(), 30, -3, .44, 'transform="rotate(14 50 10)"') + arrow('M90 42V16', 'M84 20l6-9 6 9z', '#f08a1f'),
+            warm: () => at(kid('smile'), 10, 18, .82) + at(THING.hat(), 19, -6, .62) + p('M26 78h50v10H26z', '#f0473a') + p('M62 84h11v16H62z', '#b92b20') + flake(10, 20, 1.200) + flake(92, 30, 1.400) + flake(6, 56, 1) + flake(94, 64, 1.100),
+            small: () => at(kid('sad'), 8, 14, .86) + at(THING.hat(), 37, 0, .28),
+            big: () => at(kid('open', { eyes: false }), 8, 14, .86) + at(THING.hat(), -2, -12, 1.040)
+        },
+        book: {
+            give: () => please(THING.book()),
+            read: () => at(PEOPLE.mama(), -4, 0, .6) + at(kid('smile'), 50, 10, .5) + at(openBook(BOOK), 14, 40, .72),
+            open: () => at(openBook(BOOK), 10, 20, .8) + arrow('M42 20Q28 4 14 14', 'M19 7l-9 11 13 0z') + arrow('M58 20Q72 4 86 14', 'M81 7l9 11-13 0z'),
+            close: () => at(THING.book(), 20, 24, .62) + arrow('M2 50h12', 'M12 43l9 7-9 7z', '#f08a1f') + arrow('M98 50H86', 'M88 43l-9 7 9 7z', '#f08a1f'),
+            good: () => at(kid('open'), 14, -6, .72) + at(openBook(BOOK), 12, 40, .76) + [[10, 20], [90, 16], [94, 42]].map(([x, y]) => p('M0-8l2.400 5.300 5.800.600-4.300 3.900 1.200 5.700L0 4.600-5.100 7.500l1.200-5.700-4.300-3.900 5.800-.600z', '#ffb52e', `transform="translate(${x} ${y})"`)).join(''),
+            torn: () => g(p('M4 30q20-9 38 0l-7 11 9 10-8 10 7 14q-18-8-39-2z', '#fffaf0', 'stroke="#3f86f2" stroke-width="4"') + line('M12 42h16M12 53h18', '#b9c6cc', 3), 'transform="rotate(-7 30 60)"') + g(p('M96 30q-20-9-38 0l7 11-9 10 8 10-7 14q18-8 39-2z', '#fffaf0', 'stroke="#3f86f2" stroke-width="4"') + line('M72 42h16M70 53h18', '#b9c6cc', 3), 'transform="rotate(9 70 60)"') + ask(50, 24, 0)
+        }
     };
     const svg = (inner, box = '0 0 100 100', more = '') => `<svg viewBox="${box}" aria-hidden="true" ${more}>${inner}</svg>`;
-    // Рисунок одного слова: для кольца, карточки и экрана
-    function word(kind, i) {
-        const K = window.Kids, id = { animal: K.ANIMALS, thing: K.THINGS, color: K.COLORS, number: K.NUMBERS, action: K.ACTIONS, food: K.FOODS }[kind][i].id;
-        return { animal: () => animal(id), thing: () => THINGS[id](({ apple: HUES.red, ball: HUES.blue, car: HUES.green, flower: HUES.yellow, balloon: HUES.red, house: HUES.yellow })[id]), color: () => color(id), number: () => number(i), action: () => KID[id](), food: () => FOODS[id]() }[kind]();
-    }
-    // Ряды зверей: от одного до шести
-    const ROWS = [[1], [2], [3], [2, 2], [3, 2], [3, 3]];
-    function herd(n, draw) {
-        const rows = ROWS[n], most = Math.max(...rows), size = 100, w = most * size, h = rows.length * 98;
-        let k = 0;
-        return svg(rows.map((c, r) => Array.from({ length: c }, (_, x) => g(g(draw(), `class="pop" style="animation-delay:${k++ * 90}ms"`), `transform="translate(${(w - c * size) / 2 + x * size} ${r * 98})"`)).join('')).join(''), `-4 -4 ${w + 8} ${h + 4}`);
-    }
-    // Картинка всей фразы для экрана
-    function picture(world, at) {
-        const K = window.Kids, [a, b, c] = at;
-        if (world === 'colors') return svg(g(THINGS[K.THINGS[a].id](HUES[K.COLORS[b].id]), 'class="pop"'));
-        if (world === 'numbers') return herd(b, () => animal(K.ANIMALS[a].id));
-        if (world === 'actions') return svg(acting(K.ANIMALS[a].id, K.ACTIONS[b].id), '-10 -14 120 116');
-        if (world === 'feed') return svg(g(animal(K.ANIMALS[a].id), 'class="do do-chew"') + g(g(FOODS[K.FOODS[b].id](), 'transform="translate(108 38) scale(.56)"'), 'class="bring"') + g(p('M0 6q-9-7-5-12 4-3 5 2 1-5 5-2 4 5-5 12z', '#f0473a', 'transform="translate(104 20) scale(1.4)"'), 'class="love"'), '-4 -4 174 104');
-        return herd(c, () => animal(K.ANIMALS[a].id, K.COLORS[b].id));
-    }
-    const trio = () => svg(['red', 'yellow', 'green'].map((c, i) => g(THINGS.balloon(HUES[c]), `transform="translate(${i * 56} ${i % 2 * -14}) rotate(${i * 8 - 8} 50 90)"`)).join(''), '8 -14 196 116');
-    return { word, picture, trio, svg };
+    const theme = i => typeof i === 'string' ? i : window.Kids.THEMES[i].id;
+    const sceneArt = (t, i) => SCENES[t.id][t.scenes[i].id]();
+    const person = i => PEOPLE[window.Kids.FAMILY[i].id]();
+    // На экране тот, кого просят, и то, о чём просят
+    const talk = (t, i, who) => svg(g(g(person(who), 'transform="translate(0 22) scale(.78)"'), 'class="pop"') + g(at(sceneArt(t, i), 84, 0, 1), 'class="pop" style="animation-delay:120ms"'), '-2 -4 190 106');
+    const SPOTS = [   // за чем прячутся
+        p('M4 94q-6-30 18-30 2-24 24-20 20-10 28 12 24 0 20 38z', '#3f9c52') + dot(28, 70, 4, '#8fd07a') + dot(52, 58, 4, '#8fd07a') + dot(70, 74, 4, '#8fd07a') + dot(42, 82, 4, '#ffcb2e') + dot(80, 86, 3.500, '#ffcb2e'),
+        p('M12 46h76v48H12z', '#d79a5b') + p('M6 30h88v18H6z', '#b97c40') + line('M50 30v64', '#8f5d2c', 4) + p('M40 58h20v10H40z', '#fff3d8'),
+        p('M22 40h56l-6 54H28z', '#f08a4b') + p('M16 28h68v16H16z', '#d06c2e') + line('M34 60q8-8 16 0t16 0', '#fff3d8', 4)
+    ];
+    const spot = i => SPOTS[i % 3];
+    return { svg, sceneArt, person, talk, spot, thing: (t, hue) => THING[t.id](hue && HUES[hue]), animal: id => animal(id), HUES, drop: id => p('M50 6q30 36 30 56a30 30 0 0 1-60 0q0-20 30-56z', HUES[id][0], `stroke="${HUES[id][1]}" stroke-width="4"`) + oval(38, 62, 6, 11, '#fff', 'opacity=".55"') };
 })();

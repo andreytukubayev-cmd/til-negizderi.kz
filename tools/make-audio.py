@@ -94,9 +94,45 @@ class Ear:
         want, heard = words(text), words(s.result.text)
         return bool(heard) and heard[0][0] == want[0][0]
 
+class KazakhEar:
+    """Проверяет казахскую запись: слышен ли первый звук и похоже ли слово. Модель omnilingual-asr-1600-languages-300M-ctc-int8
+    (релиз asr-models k2-fsa/sherpa-onnx), папку задаёт KK_EAR. Одиночное слово она узнаёт плохо, поэтому перед ним
+    приклеивается известная фраза тем же голосом, а сравниваются не буквы, а классы звуков: похожие буквы модель путает."""
+    KNOWN = 'Біз далада ойнадық.'
+    def __init__(self, folder, kk):
+        import sherpa_onnx
+        self.net = sherpa_onnx.OfflineRecognizer.from_omnilingual_asr_ctc(model=f'{folder}/model.int8.onnx', tokens=f'{folder}/tokens.txt', num_threads=2)
+        self.rate, self.known = kk.config.sample_rate, {}
+        for who in SPEAKERS.values():
+            cfg = SynthesisConfig(speaker_id=who, length_scale=1.2, noise_scale=0.5, noise_w_scale=0.4)
+            self.known[who] = np.concatenate([c.audio_float_array for c in kk.synthesize(self.KNOWN, cfg)] + [np.zeros(int(self.rate * .45), np.float32)])
+    def classes(self, text):
+        from unidecode import unidecode
+        same = {'ә': 'a', 'ө': 'o', 'ү': 'u', 'ұ': 'u', 'і': 'i', 'ы': 'y', 'қ': 'k', 'ғ': 'g', 'ң': 'n', 'һ': 'h'}
+        text = re.sub('[^a-z]', '', unidecode(''.join(same.get(c, c) for c in text.lower())).lower())
+        for n, group in enumerate(['kqghx', 'td', 'pbfvw', 'szjc', 'mn', 'lr']):
+            text = re.sub(f'[{group}]', str(n), text)
+        return re.sub('[aeiouy]+', 'v', text)
+    def score(self, text, audio, who):
+        import difflib
+        s = self.net.create_stream()
+        s.accept_waveform(self.rate, np.concatenate([self.known[who], audio, np.zeros(4000, np.float32)]).astype(np.float32))
+        self.net.decode_stream(s)
+        tail = re.search(r'ойнад\S*\s*(.*)', s.result.text)
+        if not tail:
+            return 0
+        want, heard = self.classes(text), self.classes(tail[1])
+        return difflib.SequenceMatcher(None, want, heard).ratio() + (want[:1] == heard[:1])   # от 0 до 2, больше 1 значит первый звук слышен
+
+def mp3(path, rate):
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(path), '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
 def main(kazakh, russian, phrases, ear=None):
     kk, ru_voice, ear = PiperVoice.load(kazakh), Russian(russian), ear and Ear(ear)
-    doubtful = []
+    kk_ear = os.environ.get('KK_EAR') and KazakhEar(os.environ['KK_EAR'], kk)
+    pace = float(os.environ.get('PACE', 1.1))   # малышам медленнее: PACE=1.5
+    doubtful, redone = [], []
     OUT.mkdir(exist_ok=True)
     names = []
     for p in json.loads(Path(phrases).read_text('utf8')):
@@ -104,9 +140,12 @@ def main(kazakh, russian, phrases, ear=None):
         if p['voice'] == 'w':  # переводы девушки записывает make-audio-women.py
             continue
         target = OUT / f"{p['name']}.mp3"
-        if target.exists():  # имя зависит от текста, поэтому старый файл подходит
-            continue
         ru = p['voice'] == 'r'
+        if target.exists():  # имя зависит от текста, поэтому старый файл подходит
+            # RECHECK=1: казахские записи с непонятным началом переписываются (потом поднять FILES в sw.js)
+            if ru or not (kk_ear and os.environ.get('RECHECK')) or kk_ear.score(spoken(p['text']), mp3(target, kk.config.sample_rate), SPEAKERS[p['voice']]) >= 1.5:
+                continue
+            redone.append(p['name'])
         if ru:
             text, rate = spoken_ru(p['text']), ru_voice.rate
             for _ in range(8):   # каждая запись немного другая, берём первую с отчётливым началом
@@ -117,9 +156,19 @@ def main(kazakh, russian, phrases, ear=None):
                 doubtful.append(text)
         else:
             rate = kk.config.sample_rate
-            cfg = SynthesisConfig(speaker_id=SPEAKERS[p['voice']], length_scale=1.1, noise_scale=0.5, noise_w_scale=0.6)
-            audio = np.concatenate([c.audio_float_array for c in kk.synthesize(spoken(p['text']), cfg)])
-        audio = np.pad(audio / max(0.01, np.abs(audio).max()) * (0.7 if ru else 0.85), (1100, 2200))
+            cfg = SynthesisConfig(speaker_id=SPEAKERS[p['voice']], length_scale=pace, noise_scale=0.5, noise_w_scale=0.4 if kk_ear else 0.6)
+            best = (-1, None)
+            for _ in range(8 if kk_ear else 1):   # короткие слова модель иногда начинает не с начала: берём запись, где первый звук слышен
+                audio = np.concatenate([c.audio_float_array for c in kk.synthesize(spoken(p['text']), cfg)])
+                mark = kk_ear.score(spoken(p['text']), audio, SPEAKERS[p['voice']]) if kk_ear else 2
+                if mark > best[0]:
+                    best = (mark, audio)
+                if mark >= 1.85:
+                    break
+            audio = best[1]
+            if best[0] < 1.5:
+                doubtful.append(f"{best[0]:.2f} {p['text']}")
+        audio = np.pad(audio / max(0.01, np.abs(audio).max()) * (0.7 if ru else 0.85), (int(rate * .18) if kk_ear and not ru else 1100, 2200))   # телефон открывает звук не сразу, тишина бережёт первую букву
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '1',
                         '-i', '-', '-b:a', '40k', str(target)],
                        input=(audio * 32767).astype('<i2').tobytes(), check=True)
@@ -128,6 +177,8 @@ def main(kazakh, russian, phrases, ear=None):
             f.unlink()
     (OUT / 'index.json').write_text(json.dumps(sorted(names)))
     print(len(names), 'фраз')
+    if redone:
+        print('переписано:', len(redone), *redone)
     print('проверить слухом:', *doubtful, sep='\n')
 
 if __name__ == '__main__':

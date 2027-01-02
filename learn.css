@@ -664,12 +664,11 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 
 /* ---------- Вход к малышам: понятен без чтения. Двигаются только небольшие картинки ---------- */
 .kids-door { position: relative; display: block; height: 112px; margin-bottom: 10px; overflow: hidden; border: 4px solid #22313a; border-radius: 22px; background: #bfe8f5; }
-.kids-door > *, .kids-door .who, .kids-door .paw { position: absolute; }
+.kids-door > *, .kids-door .who { position: absolute; }
 .kids-door .sun { right: 12px; top: 8px; width: 26px; height: 26px; border-radius: 50%; background: #ffd84d; }
 .kids-door .hill { left: -6%; right: -6%; bottom: -46px; height: 84px; border-radius: 50%; background: #7cc767; }
 .kids-door .wheel { left: 10px; top: 6px; width: 92px; animation: kd-spin 6s cubic-bezier(.5, 0, .3, 1) infinite; }
-.kids-door .cat { left: 33%; bottom: 6px; width: 80px; height: 74px; animation: kd-hop 1.6s ease-in-out infinite; } .cat .who { inset: 0; width: 100%; } .cat .paw { left: 74%; top: 22%; width: 24px; }
-.kids-door .paw, .kids-mini .paw { transform-origin: 40% 92%; animation: kd-wave .5s ease-in-out infinite alternate; }
+.kids-door .cat { left: 33%; bottom: 6px; width: 80px; height: 74px; animation: kd-hop 1.6s ease-in-out infinite; } .cat .who { inset: 0; width: 100%; }
 .kids-door .dog { left: 57%; bottom: 8px; width: 58px; animation: kd-hop 1.3s .4s ease-in-out infinite; }
 .kids-door .camel { right: 4px; bottom: 8px; width: 74px; transform-origin: 50% 100%; animation: kd-dance .9s ease-in-out infinite alternate; }
 .kids-door .bird { left: 56%; top: 4px; width: 34px; animation: kd-hop 1s ease-in-out infinite; }
@@ -678,14 +677,13 @@ body:has(#lessonTv.task:not([hidden])) #learnView > :is(.ln-sound, .ln-phrase) :
 /* Подсказка для взрослых не мешает ребёнку нажать */
 #learnView > .kids-door { z-index: 301; }
 .kids-mini { position: relative; flex: none; width: 76px; height: 42px; border-radius: 16px; background: #bfe8f5; box-shadow: inset 0 0 0 2.5px #22313a; }
-.kids-mini img { position: absolute; } .kids-mini .wheel { left: 5px; top: 5px; width: 32px; animation: kd-spin 6s cubic-bezier(.5, 0, .3, 1) infinite; } .kids-mini .who { left: 33px; bottom: 3px; width: 38px; animation: kd-hop 2.400s ease-in-out infinite; } .kids-mini .paw { right: -6px; top: -4px; width: 14px; }
+.kids-mini img { position: absolute; } .kids-mini .wheel { left: 5px; top: 5px; width: 32px; animation: kd-spin 6s cubic-bezier(.5, 0, .3, 1) infinite; } .kids-mini .who { left: 33px; bottom: 3px; width: 38px; animation: kd-hop 2.400s ease-in-out infinite; }
 .chat-header:has(~ #learnView > .kids-door) .kids-mini { display: none; }
 /* На узком телефоне очки уступают место, они есть в «Итогах» */
 @media (max-width: 430px) { .chat-header:has(.kids-mini) { gap: 10px; } .kids-mini + #learnBadges > :not(:nth-child(2)) { display: none; } }
 @media (max-width: 380px), (min-width: 720px) and (max-width: 1600px) and (min-height: 501px) { .kids-mini + #learnBadges > * { display: none; } }
 @keyframes kd-spin { 0%, 12% { transform: rotate(0); } 30%, 45% { transform: rotate(120deg); } 63%, 78% { transform: rotate(240deg); } 96%, 100% { transform: rotate(360deg); } }
 @keyframes kd-hop { 0%, 55%, 100% { transform: none; } 75% { transform: translateY(-10%); } }
-@keyframes kd-wave { from { transform: rotate(-14deg); } to { transform: rotate(24deg); } }
 @keyframes kd-dance { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @keyframes kd-tap { 50% { transform: translate(-5px, -7px) scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .kids-door *, .kids-mini * { animation: none !important; } }
