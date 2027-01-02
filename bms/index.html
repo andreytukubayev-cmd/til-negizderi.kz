@@ -69,7 +69,11 @@
     <script>
         const SUPABASE_URL = 'https://dozirkpilsfxthhzlfiv.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_lRzYypPaoMrWUgbznU2zKg_T4kW_nkB';
-        const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // Вход на сайт уроков хранится в этом же браузере. Здесь его не используем:
+        // вошедшему база отдаёт пустой список, показания читаются как у обычного посетителя
+        const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'bms-monitor' }
+        });
 
         let currentPeriod = '6hours';
 
