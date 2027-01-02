@@ -395,4 +395,10 @@
     });
     document.addEventListener('contextmenu', e => { if (!e.target.closest('dialog')) e.preventDefault(); });   // долгое нажатие ребёнка не открывает меню
     start();
+    // Пришли с главной страницы, где уже нажали на зверёнка: если браузер разрешает звук, второй раз нажимать не нужно
+    if (location.search === '?go') {
+        history.replaceState(null, '', location.pathname);
+        const sound = window.Sound.context();
+        Promise.race([sound.resume().catch(() => {}), wait(500)]).then(() => { if (sound.state === 'running' && document.body.dataset.mode === 'start') { girl.live(true); home(true); } });
+    }
 })();

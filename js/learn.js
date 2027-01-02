@@ -585,7 +585,7 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         const shown = !chosen ? '' : extra(group) ? 'stud' : group;
         const chips = () => `<div class="ln-chips" role="group" aria-label="Сменить маршрут">${GROUPS.filter(g => !extra(g[0]))
             .map(g => `<button type="button" class="ln-chip ${g[0] === shown && !checking ? 'active' : ''}" data-group="${g[0]}">${g[1]}</button>`).join('')}
-            <a class="ln-chip" href="/deti">Малышам</a>
+            <a class="ln-chip" href="/deti?go">Малышам</a>
             ${window.Sets.admin ? `<button type="button" class="ln-chip ${checking ? 'active' : ''}" data-check-sets>Проверка${window.Sets.waiting ? `: ${window.Sets.waiting}` : ''}</button>` : ''}</div>`;
         if (checking) { $('learnView').innerHTML = window.Sets.review() + chips(); return; }
         const themes = themesOf(shown);
@@ -720,12 +720,16 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').scrollTop = 0;
     }
     function renderWelcome() {
-        $('learnView').innerHTML = `${checkButton(true)}<section class="ln-welcome">
+        // Вход для тех, кто не читает: зверята машут, рука показывает, куда нажать
+        const pic = (name, cls = name) => `<img class="${cls}" src="scene/deti/${name}.svg" alt="">`;
+        $('learnView').innerHTML = `${checkButton(true)}<a class="kids-door" href="/deti?go" aria-label="Малышам: картинки и голос, читать не нужно"><i class="sun"></i><i class="hill"></i>
+            ${pic('wheel')}<span class="cat">${pic('paw')}${pic('cat', 'who')}</span>${pic('dog')}${pic('camel')}${pic('bird')}
+            <svg class="finger" viewBox="0 0 48 60" aria-hidden="true"><path d="M17 4a5 5 0 0 1 10 0v19l12 3c4 1 6 4 5 8l-3 15c-1 5-4 8-9 8H21c-4 0-6-2-8-5L3 37c-3-5 3-9 7-5l7 7z"/></svg></a>
+            <section class="ln-welcome">
             <h2>Заговорите по‑казахски с первого диалога</h2>
             <p>Сначала вы слушаете и понимаете, потом отвечаете сами. Без правил и таблиц.</p>
             <h3>Где вам нужен казахский?</h3>
             ${GROUPS.slice(0, 4).map(g => `<button type="button" class="ln-choice" data-group="${g[0]}"><b>${g[2]}</b><span>${g[3]}</span></button>`).join('')}
-            <a class="ln-kids" href="/deti"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#ffcf33"/><path d="M24 24V2a22 22 0 0 1 19 11z" fill="#ff6b5e"/><path d="M24 24l19 11a22 22 0 0 1-19 11z" fill="#5ccf72"/><path d="M24 24L5 35a22 22 0 0 1 0-22z" fill="#4f8df7"/><circle cx="24" cy="24" r="6" fill="#14232b"/></svg><span><b>Малышам</b>картинки и голос, читать не нужно</span></a>
             ${tourButton('Показать, как всё работает')}
         </section>${author}`;
     }
@@ -1225,6 +1229,19 @@ if (typeof document !== 'undefined') window.Learn = (() => {
         $('learnView').addEventListener('click', onClick);
         $('tvBar').addEventListener('click', onBar);
         document.querySelectorAll('.ln-tab').forEach(t => t.addEventListener('click', () => t.dataset.view === 'learn' && view === 'learn' ? goHome() : show(t.dataset.view)));
+        // Вход к малышам: зверёк здоровается и сразу открывается раздел
+        document.addEventListener('click', e => {
+            const door = e.target.closest('a[href="/deti?go"]');
+            if (!door || e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            hush();
+            door.classList.add('hi');
+            let gone = false;
+            const leave = () => { if (!gone) { gone = true; location.href = door.href; } };
+            setTimeout(leave, 1300);
+            fetch(`audio/deti/${C.audioName('Сәлем!', 'f')}.mp3`).then(r => r.blob()).then(b => window.Sound.play(b, { onEnd: leave })).catch(() => {});
+        });
+        window.addEventListener('pageshow', () => document.querySelectorAll('.hi').forEach(d => d.classList.remove('hi')));
         document.querySelector('.chat-header h1').addEventListener('click', () => { show('learn'); goHome(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) push(); });
         placeSets();
