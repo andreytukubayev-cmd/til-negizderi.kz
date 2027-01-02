@@ -4,7 +4,7 @@
 [hidden] { display: none !important; }
 :root { --ink: #3d3029; --paper: #fffdf8; --bg: #fff6e5; --main: #2bb3a3; --hot: #f29a2e; --star: #ffc93c; --line: 4px solid var(--ink); }
 html, body { height: 100%; overflow: hidden; }
-body { height: 100dvh; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 12px; padding: 10px 14px 14px;
+body { height: 100dvh; background: radial-gradient(ellipse 90% 100% at 20% 100%, #d3e8bd 99.500%, #0000) 0 100% / 100% 17dvh no-repeat, radial-gradient(ellipse 95% 100% at 85% 100%, #e1f0cf 99.500%, #0000) 0 100% / 100% 24dvh no-repeat, var(--bg); color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, 'Noto Sans', sans-serif; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 12px; padding: 10px 14px 14px;
     user-select: none; -webkit-user-select: none; touch-action: manipulation; overscroll-behavior: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 button:focus-visible, a:focus-visible, .ring:focus-visible { outline: 4px solid var(--main); outline-offset: 3px; }
@@ -12,8 +12,11 @@ button:focus-visible, a:focus-visible, .ring:focus-visible { outline: 4px solid 
 svg { display: block; overflow: visible; }
 
 /* Верх: домик, ведущая, мальчик-возраст, точки */
-#bar { display: grid; grid-template: auto auto / 64px minmax(0, 1fr) 64px; align-items: center; justify-items: center; gap: 6px; }
+#bar { display: grid; grid-template: auto auto / 1fr auto 1fr; align-items: center; justify-items: center; gap: 6px; }
 #home, #me { width: 64px; height: 64px; border-radius: 50%; background: var(--paper); border: var(--line); display: grid; place-items: center; overflow: hidden; }
+#home, #me { grid-area: 1 / 1; justify-self: start; } #teacher { grid-area: 1 / 2; }
+/* Котёнок справа от ведущей */
+#kitten { grid-area: 1 / 3; justify-self: end; align-self: end; width: min(100%, 15dvh, 110px); transform-origin: 50% 100%; } #kitten svg { width: 100%; } #kitten.joy { animation: hop .5s ease-in-out 2; } #kitten.think { transform: rotate(-7deg); transition: transform .2s; } [data-mode=start] #kitten { display: none; }
 #home svg { width: 36px; fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 #me svg { width: 52px; height: 52px; }
 #teacher { position: relative; width: clamp(92px, 19dvh, 150px); aspect-ratio: 1; }
@@ -26,9 +29,10 @@ svg { display: block; overflow: visible; }
 /* Низ */
 #deck { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; container-type: size; }
 #play { width: min(40cqh, 44cqw); min-width: 96px; aspect-ratio: 1; border-radius: 50%; background: var(--hot); border: 6px solid var(--ink); display: grid; place-items: center; } #play svg { width: 62%; fill: var(--paper); }
-.adults { position: absolute; right: 0; bottom: 0; min-height: 40px; padding: 0 12px; border-radius: 20px; font-size: .85rem; color: #7b6a5c; }
+.adults { position: absolute; right: 0; bottom: 0; min-height: 40px; padding: 0 12px; border-radius: 20px; font-size: .85rem; color: #5d4f44; }
 .card { position: relative; min-width: 0; min-height: 0; border-radius: 28px; border: var(--line); background: var(--paper); transition: transform .15s, opacity .25s; } .card:active { transform: scale(.96); }
 .card svg { position: absolute; left: 7%; top: 7%; width: 86%; height: 86%; } .card b { position: absolute; left: 4px; right: 4px; bottom: 6px; line-height: 1.100; font-size: clamp(.85rem, 4cqw, 1.150rem); } .card:has(b) svg { height: 68%; top: 5%; }
+.card.hot { transform: scale(1.060); background: #fff0c4; } .paints .hot { transform: scale(1.120); }
 .card.ok { background: #d6f0d8; border-color: #3f9a50; } .card.no, .tile.no { animation: shake .3s; } .away { opacity: .22; }
 .star { position: absolute; right: -8px; top: -8px; width: 44px; height: 44px; } .card .star svg, .star svg { position: static; width: 100%; height: 100%; fill: var(--star); stroke: var(--ink); stroke-width: 1.800; stroke-linejoin: round; }
 
@@ -50,7 +54,7 @@ svg { display: block; overflow: visible; }
 
 /* Цвет */
 .paper { position: relative; flex: 1 1 0; min-height: 0; width: min(100%, 460px); border-radius: 28px; border: var(--line); background: var(--paper); } .paper > svg { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; } .paper:has(.caption) > svg { height: 74%; } .paper .caption { position: absolute; left: 0; right: 0; bottom: 2px; background: none; }
-.paints { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; max-width: 300px; } .paints.p4 { max-width: none; } .paints button { width: 72px; height: 72px; border-radius: 50%; border: var(--line); background: var(--c); } .paints .ok { outline: 5px solid var(--main); outline-offset: 2px; } .paints .no { animation: shake .3s; }
+.paints { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; max-width: 300px; } .paints.p4 { max-width: none; } .paints button { width: 72px; height: 72px; border-radius: 50%; border: var(--line); background: var(--c); transition: transform .15s; } .paints .ok { outline: 5px solid var(--main); outline-offset: 2px; } .paints .no { animation: shake .3s; }
 
 /* Собери фразу */
 .build { flex: none; width: min(100%, 620px); display: grid; gap: 14px; } .build p, .build div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -79,12 +83,13 @@ dialog h1 { font-size: 1.4rem; margin-bottom: 10px; } dialog p { margin-bottom: 
 @keyframes tap { 50% { transform: translate(5px, 10px) scale(.92); } }
 @keyframes turn { 0% { transform: rotate(-32deg) translateY(calc(var(--r) * -1)) rotate(32deg); } 75%, 100% { transform: rotate(32deg) translateY(calc(var(--r) * -1)) rotate(-32deg); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(calc(var(--r) * 360deg)); } }
+@keyframes hop { 50% { transform: translateY(-12%); } }
 @keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.150); } }
 
 /* Лёжа и на компьютере: ведущая слева, игра справа */
 @media (orientation: landscape) {
     body { grid-template: minmax(0, 1fr) / clamp(150px, 24vw, 300px) minmax(0, 1fr); gap: 16px; }
-    #bar { grid-template: auto auto auto / 1fr 1fr; align-content: center; gap: 12px; } #teacher { grid-area: 1 / 1 / 2 / 3; width: min(100%, 50dvh); } #home { grid-area: 2 / 1; } #me { grid-area: 2 / 2; } #dots { grid-area: 3 / 1 / 4 / 3; flex-wrap: wrap; height: auto; justify-content: center; }
+    #bar { grid-template: auto auto auto / 1fr 1fr; align-content: center; gap: 12px; } #teacher { grid-area: 1 / 1 / 2 / 3; width: min(100%, 50dvh); } #home { grid-area: 2 / 1; } #me { grid-area: 2 / 1; justify-self: center; } #home { justify-self: center; } #kitten { grid-area: 2 / 2; justify-self: center; width: min(100%, 24dvh, 130px); } #dots { grid-area: 3 / 1 / 4 / 3; flex-wrap: wrap; height: auto; justify-content: center; }
     [data-mode=start] #teacher { width: min(100%, 60dvh); }
     .grid.n2 { --n: 2; --r: 1; } .grid.n3 { --n: 3; --r: 1; } .grid.n4 { --n: 4; --r: 1; } .grid.n5, .grid.n6 { --n: 3; --r: 2; }
     .card.big { width: min(100cqw, 100cqh - 50px); } .card b { font-size: .9rem; } .card:has(b) svg { height: 60%; }

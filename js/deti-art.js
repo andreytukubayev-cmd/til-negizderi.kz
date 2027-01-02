@@ -28,6 +28,9 @@ window.KidsArt = (() => {
         }${c === CAT ? line('M0-20v8M-8-19l1 6M8-19l-1 6', STRIPE, 3) : ''}${mood === 'shut' ? line('M-14 0q4 5 8 0M6 0q4 5 8 0', INK, 2.800) : dot(-10, -1, 3.600, INK) + dot(10, -1, 3.600, INK) + dot(-9, -2.400, 1.200, '#fff') + dot(11, -2.400, 1.200, '#fff')
         }${f('M-3.500 6h7L0 10z', '#e2605a')}${line('M0 10q-1 5-6 4M0 10q1 5 6 4', INK, 2)}${line('M-17 7l-12-2M-17 11l-11 3M17 7l12-2M17 11l11 3', INK, 1.600)}</g>`;
     const cat = (c = CAT, mood) => limb('M66 84q24 2 20-18-2-9-8-7', c, 7) + o('M28 90q-3-40 22-40t22 40q-22 6-44 0z', c) + (c === CAT ? line('M34 68l7 2M33 76l7 1M66 68l-7 2M67 76l-7 1', STRIPE, 3) : '') + o('M38 92q-1-9 6-9t6 9zM50 92q-1-9 6-9t6 9z', c === CAT ? '#fff4dc' : c) + catFace(50, 38, c, mood);
+    // Котёнок рядом с ведущей: не рыжий, чтобы не путать с кошкой на карточках. calm сидит, blink моргнул, joy лапы вверх
+    const GREY = '#c3cbd6', kitten = mood => limb('M66 86q22 2 19-16-2-8-7-6', GREY, 7) + o('M28 92q-3-36 22-36t22 36q-22 6-44 0z', GREY) + o('M39 92q-2-22 11-22t11 22q-11 3-22 0z', '#fffdf8', 2.400) + o('M34 95q-1-8 7-8t7 8zM52 95q-1-8 7-8t7 8z', '#fffdf8', 2.800)
+        + (mood === 'joy' ? limb('M34 66L17 50M66 66L83 50', GREY, 7) : '') + catFace(50, 36, GREY, mood === 'calm' ? '' : 'shut') + (mood === 'joy' ? o('M43 45h14q0 9-7 9t-7-9z', '#b5483d', 2.200) : '') + o('M31 55q19 9 38 0l1 8q-20 9-40 0z', '#2bb3a3', 2.800);
     const hat = (c = HUES.red) => o('M20 64Q18 22 50 12q32 10 30 52z', c) + line('M50 14v46', '#ffffff90', 3) + line('M34 44q6-12 0-18M66 44q-6-12 0-18', '#ffd56b', 3.500) + o('M14 64q-1-9 9-9h54q10 0 9 9v7q1 9-9 9H23q-10 0-9-9z', '#a3714b') + line('M27 63l3 8M40 62l2 9M54 62l2 9M68 62l2 9', '#7e5233', 2.600) + oval(50, 11, 6, 6, '#ffc93c');
     const book = (c = HUES.blue) => o('M22 12h54q6 0 6 6v60H28q-9 0-9 7V16q0-4 3-4z', c) + o('M28 78h54v11H28q-9 0-9-5t9-6z', '#fffaf0') + line('M31 13v64', INK, 2.400) + f('M57 28l5 10 11 1.500-8 7.500 2 11-10-5-10 5 2-11-8-7.500 11-1.500z', '#ffe08a');
     const openBook = () => o('M4 32q24-11 46 2 22-13 46-2v50q-24-10-46 3-22-13-46-3z', HUES.blue) + o('M10 27q22-8 40 5v46q-18-12-40-4zM90 27q-22-8-40 5v46q18-12 40-4z', '#fffaf0', 2.800) + line('M18 39q12-3 24 4M18 50q12-3 24 4M58 43q12-7 24-4', '#b9a998', 2.600) + dot(70, 59, 6, '#ffc93c');
@@ -109,5 +112,5 @@ window.KidsArt = (() => {
     const SHIRTS = ['#f29a2e', '#2bb3a3', '#4a90e2'];
     const TALL = [0, 28, 58], grown = (i, wave) => { const t = TALL[i]; return svg(boy({ shirt: SHIRTS[i], tall: t, mood: wave ? 'open' : 'smile', hands: [[24 + t * .05, 74 + t * .2], wave ? [84, 42] : [76 - t * .05, 74 + t * .2]] }), `14 2 72 ${96 + t}`); };
     const face = i => svg(boy({ shirt: SHIRTS[i] }), '16 0 68 66');
-    return { svg, scene, sceneArt, person, talk, thing, grown, face, cat: () => cat(), HUES };
+    return { svg, scene, sceneArt, person, talk, thing, grown, face, kitten: mood => svg(kitten(mood), '6 -2 88 102'), HUES };
 })();

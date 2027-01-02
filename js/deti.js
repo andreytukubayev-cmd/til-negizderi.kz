@@ -80,8 +80,26 @@
             }
         } catch { /* без звука */ }
     }
-    const right = () => tones([[659, 0, .2], [988, .11, .4]]), wrong = () => tones([[247, 0, .16], [208, .13, .24]], 'triangle', .12);
-    const win = () => tones([[523, 0, .25], [659, .13, .25], [784, .26, .25], [1047, .39, .7]]);
+    /* ---------- Котёнок: сидит рядом, моргает, радуется верному ответу. При ошибке только наклоняет голову ---------- */
+    const kitten = (() => {
+        const el = $('kitten');
+        let back = 0;
+        function look(mood, ms, cls = '') {
+            clearTimeout(back);
+            el.innerHTML = Art.kitten(mood);
+            el.className = cls;
+            back = setTimeout(rest, ms);
+        }
+        function rest() {
+            el.innerHTML = Art.kitten('calm');
+            el.className = '';
+            back = setTimeout(() => look('blink', 170), 2500 + Math.random() * 3000);
+        }
+        rest();
+        return { joy: (ms = 1500) => look('joy', ms, 'joy'), think: () => look('calm', 900, 'think') };
+    })();
+    const right = () => { kitten.joy(); tones([[659, 0, .2], [988, .11, .4]]); }, wrong = () => { kitten.think(); tones([[247, 0, .16], [208, .13, .24]], 'triangle', .12); };
+    const win = () => { kitten.joy(3200); tones([[523, 0, .25], [659, .13, .25], [784, .26, .25], [1047, .39, .7]]); };
     function party() {
         $('party').innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="left:${8 + i * 12}%;--c:${['#ef5b4c', '#ffc93c', '#4a90e2', '#58b368', '#a678d6'][i % 5]};--d:${(i * 7 % 10) / 20}s;--r:${i % 2 ? 1 : -1}"></i>`).join('');
         clearTimeout(party.timer);
@@ -97,7 +115,7 @@
         h.className = way;
         h.style.setProperty('--r', `${radius * r.width / 206}px`);   // на каком кольце стоит палец
         h.style.left = `${r.left + r.width / 2}px`;
-        h.style.top = `${r.top + r.height / 2}px`;
+        h.style.top = `${r.top + r.height * (way === 'tap' && r.height > 90 ? .7 : .5)}px`;   // большую картинку рука не закрывает
     }
     window.addEventListener('resize', () => hand(null));
 
@@ -120,6 +138,21 @@
         ahead([K.TALK.hello, age ? K.TALK.choose : K.TALK.age]);
     }
 
+    // Показывает, из чего можно выбрать: рука переходит с одного на другое, оно подрастает, голос его называет.
+    // name: что сказать про n-й предмет (два круга, дальше рука ходит молча). Нажатие или другой шаг останавливает показ
+    const unhot = () => deck.querySelectorAll('.hot').forEach(k => k.classList.remove('hot'));
+    async function show(els, id, { name, stop = () => false } = {}) {
+        for (let i = 0; id === run && !stop(); i++) {
+            if ($('adults').open) { await wait(500); i--; continue; }
+            const el = els[i % els.length], began = Date.now();
+            els.forEach(k => k.classList.toggle('hot', k === el));
+            hand(el.querySelector('.kid') || el);
+            if (name && i < els.length * 2) await both(name(i % els.length), 250);
+            await wait(Math.max(300, (name ? 1500 : 900) - (Date.now() - began)));
+        }
+        if (id === run) unhot();
+    }
+
     /* ---------- Какой ты: три мальчика разного роста у линейки ---------- */
     async function ages() {
         hush();
@@ -136,17 +169,12 @@
         await both(K.TALK.hello);
         if (!alive()) return;
         await tell(K.TALK.age);
-        // Рука и имя по очереди у каждого: выбирать можно любого
-        for (let i = 0; alive(); i++) {
-            const el = kids[i % 3];
-            kids.forEach(k => k.classList.toggle('hot', k === el));
-            hand(el.querySelector('.kid'));
-            if (i < 3) { const ok = await both(K.AGES[i].say, 250); if (!ok && alive()) await wait(1200); } else await wait(1800);
-        }
+        if (alive()) show(kids, id, { name: i => K.AGES[i].say });
     }
     async function setAge(id, el) {
         hush();
         const mine = ++run;
+        unhot();
         age = K.AGES.find(a => a.id === id);
         keep();
         hand(null);
@@ -170,15 +198,17 @@
         deck.innerHTML = `<div class="grid n${themes.length}">${themes.map(t => `<button type="button" class="card" data-theme="${t.id}" aria-label="${t.ru}">${Art.svg(Art.thing(t))}${isDone(t) ? `<span class="star">${star}</span>` : ''}</button>`).join('')}</div>${bottom}`;
         ahead(themes.map(t => [t.kk, t.ru]), [K.TALK.choose]);
         await tell(K.TALK.choose);
-        const fresh = themes.find(t => !isDone(t));
-        if (id === run && fresh) hand(deck.querySelector(`[data-theme=${fresh.id}]`));
+        if (id !== run) return;
+        // Сначала непройденные темы: с них и начинается показ
+        const cards = themes.map((t, i) => ({ t, el: deck.querySelectorAll('.card')[i] })).sort((a, b) => isDone(a.t) - isDone(b.t));
+        show(cards.map(c => c.el), id, { name: i => [cards[i].t.kk, cards[i].t.ru] });
     }
     async function open(id, el) {
         hush();
         const mine = ++run;
         theme = K.THEMES.find(t => t.id === id);
         hand(null);
-        deck.querySelectorAll('.card').forEach(c => c.classList.toggle('away', c !== el));
+        deck.querySelectorAll('.card').forEach(c => { c.classList.remove('hot'); c.classList.toggle('away', c !== el); });
         await both([theme.kk, theme.ru]);
         if (mine !== run) return;
         const n = K.scenesFor(theme, age).length;
@@ -244,11 +274,14 @@
 
     // Ждёт верную карточку. Ошибка: карточка качается, «Ещё разок!», и вопрос звучит снова. После второй ошибки показывает рука
     async function seek(question, i, id, intro) {
-        let misses = 0;
+        let misses = 0, explained = !intro;
         const alive = () => id === run && answer, point = () => { if (misses > 1) hand(deck.querySelector(`[data-card="${i}"]`)); };
         answer = async (k, el) => {
-            if (k === i) { answer = null; hand(null); el.classList.add('ok'); return; }
+            if (k === i) { answer = null; hand(null); unhot(); el.classList.add('ok'); return; }
             misses++;
+            explained = true;
+            hand(null);
+            unhot();
             wrong();
             el.classList.add('no');
             setTimeout(() => el.classList.remove('no'), 400);
@@ -256,8 +289,12 @@
             point();
             tell(question, age.pause);
         };
-        if (intro) say(intro, 'w').then(ok => { if (ok && alive()) tell(question, age.pause); }); else tell(question, age.pause);
-        const nudge = setInterval(() => { if (!alive()) return clearInterval(nudge); misses++; point(); tell(question, 450); }, 12000);
+        // В первый раз, пока звучит объяснение, рука проходит по всем карточкам: нажимать можно любую
+        if (intro) {
+            show([...deck.querySelectorAll('.card')], id, { stop: () => explained || !answer });
+            say(intro, 'w').then(ok => { explained = true; hand(null); unhot(); if (ok && alive()) tell(question, age.pause); });
+        } else tell(question, age.pause);
+        const nudge = setInterval(() => { if (!alive()) return clearInterval(nudge); misses += 2; point(); tell(question, 450); }, 9000);   // молчит: рука сразу показывает верную
         await until(() => !answer, id);
         clearInterval(nudge);
         return id === run;
@@ -299,8 +336,8 @@
         const paper = deck.querySelector('.paper svg'), fill = c => { paper.innerHTML = Art.thing(theme, K.COLORS[c]?.id || 'white'); deck.querySelector('.says').innerHTML = K.COLORS[c] ? caption(K.painted(theme, c)[0]) : ''; };
         // Сначала красит как хочет. После двух красок, когда палец остановился, начинаются задания
         let used = 0, touched = 0;
-        answer = c => { used++; touched = Date.now(); hand(null); right(); fill(c); tell(K.painted(theme, c)).then(ok => { if (ok) touched = 0; }); };
-        both(K.TALK.paint).then(ok => { if (ok && alive() && !used) hand(deck.querySelector('.paints button')); });
+        answer = c => { used++; touched = Date.now(); hand(null); unhot(); right(); fill(c); tell(K.painted(theme, c)).then(ok => { if (ok) touched = 0; }); };
+        both(K.TALK.paint).then(ok => { if (ok && alive() && !used) show([...deck.querySelectorAll('.paints button')], id, { stop: () => used }); });
         await until(() => used >= 6 || used >= 2 && Date.now() - touched > 6000, id);
         answer = null;
         if (!alive()) return;
@@ -348,7 +385,7 @@
                 deck.querySelectorAll('.build i')[at].textContent = list[at];
                 if (++at === list.length) answer = null;
             };
-            if (round) tell(full, age.pause); else say(K.TALK.build[1], 'w').then(ok => { if (ok && alive() && answer) tell(full, age.pause); });
+            if (round) tell(full, age.pause); else say(K.TALK.build[1], 'w').then(ok => { if (ok && alive() && answer) tell(full, 450).then(ok => { if (ok && alive() && answer && !at) hand(deck.querySelector('.tile[data-card="0"]')); }); });
             await until(() => !answer, id);
             if (!alive()) return;
             right();
@@ -511,6 +548,7 @@
         if (b.id === 'play') { girl.live(true); return age ? home() : ages(); }
         if (b.id === 'home') return home();
         if (b.id === 'me') return ages();
+        if (b.id === 'kitten') return kitten.joy();
         if (b.id === 'teacher') return document.body.dataset.mode === 'start' ? $('play').click() : again();
         if (b.dataset.age) return setAge(b.dataset.age, b);
         if (b.dataset.theme) return open(b.dataset.theme, b);
